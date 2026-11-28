@@ -169,8 +169,7 @@ class _AuthDialogState extends State<_AuthDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Something went wrong during sign up. Please try again.';
+        _errorMessage = 'error_something_went_wrong_signup'.tr;
       });
     } finally {
       if (mounted) {
@@ -201,7 +200,7 @@ class _AuthDialogState extends State<_AuthDialog> {
       if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Signed in successfully.')),
+        SnackBar(content: Text('signed_in_successfully'.tr)),
       );
     } on AuthApiException catch (e) {
       if (!mounted) return;
@@ -211,8 +210,7 @@ class _AuthDialogState extends State<_AuthDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Unable to sign in. Please check your credentials and try again.';
+        _errorMessage = 'error_unable_sign_in'.tr;
       });
     } finally {
       if (mounted) {
@@ -229,14 +227,14 @@ class _AuthDialogState extends State<_AuthDialog> {
 
     if (email.isEmpty || !GetUtils.isEmail(email)) {
       setState(() {
-        _errorMessage = 'Please provide a valid email address.';
+        _errorMessage = 'error_provide_valid_email'.tr;
       });
       return;
     }
 
     if (otpCode.length < _otpLength) {
       setState(() {
-        _errorMessage = 'Please enter the full 6-digit verification code.';
+        _errorMessage = 'error_full_otp'.tr;
       });
       return;
     }
@@ -262,7 +260,7 @@ class _AuthDialogState extends State<_AuthDialog> {
           content: Text(
             result.message.isNotEmpty
                 ? result.message
-                : 'Email verified and signed in!',
+                : 'email_verified'.tr,
           ),
         ),
       );
@@ -274,7 +272,7 @@ class _AuthDialogState extends State<_AuthDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Failed to verify code. Please try again.';
+        _errorMessage = 'error_failed_verify'.tr;
       });
     } finally {
       if (mounted) {
@@ -291,7 +289,7 @@ class _AuthDialogState extends State<_AuthDialog> {
     final email = _emailController.text.trim();
     if (email.isEmpty || !GetUtils.isEmail(email)) {
       setState(() {
-        _errorMessage = 'Please enter a valid email address first.';
+        _errorMessage = 'error_provide_valid_email'.tr;
       });
       return;
     }
@@ -323,7 +321,7 @@ class _AuthDialogState extends State<_AuthDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Could not resend verification code. Please try again.';
+        _errorMessage = 'error_could_not_resend'.tr;
       });
     } finally {
       if (mounted) {
@@ -411,7 +409,9 @@ class _AuthDialogState extends State<_AuthDialog> {
               children: [
                 Expanded(
                   child: Text(
-                    isSignUp ? 'Create an account' : 'Sign in to Release Today',
+                    isSignUp
+                        ? 'create_an_account'.tr
+                        : 'sign_in_title'.tr,
                     style: textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
@@ -428,8 +428,8 @@ class _AuthDialogState extends State<_AuthDialog> {
             const SizedBox(height: 4),
             Text(
               isSignUp
-                  ? 'Sign up with your email and password to receive a verification code.'
-                  : 'Welcome back! Enter your email and password to continue.',
+                  ? 'sign_up_desc'.tr
+                  : 'welcome_back'.tr,
               style: textTheme.bodyMedium?.copyWith(
                 color: AppColors.ink.withValues(alpha: 0.7),
               ),
@@ -456,17 +456,17 @@ class _AuthDialogState extends State<_AuthDialog> {
               autofillHints: const [AutofillHints.email],
               enabled: !_isSubmitting,
               decoration: _inputDecoration(
-                label: 'Email address',
-                hint: 'you@example.com',
+                label: 'email_address'.tr,
+                hint: 'hint_email'.tr,
                 prefixIcon: Icons.mail_outline,
               ),
               validator: (value) {
                 final v = (value ?? '').trim();
                 if (v.isEmpty) {
-                  return 'Please enter your email address';
+                  return 'please_enter_email'.tr;
                 }
                 if (isSignUp && !GetUtils.isEmail(v)) {
-                  return 'Please enter a valid email address';
+                  return 'please_enter_valid_email'.tr;
                 }
                 return null;
               },
@@ -485,9 +485,9 @@ class _AuthDialogState extends State<_AuthDialog> {
                 if (!isSignUp) _handleSignIn();
               },
               decoration: _inputDecoration(
-                label: 'Password',
+                label: 'password'.tr,
                 hint:
-                    isSignUp ? 'At least 8 characters' : 'Enter your password',
+                    isSignUp ? 'hint_password_signup'.tr : 'hint_password_signin'.tr,
                 prefixIcon: Icons.lock_outline,
                 suffixIcon: IconButton(
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
@@ -507,13 +507,13 @@ class _AuthDialogState extends State<_AuthDialog> {
               validator: (value) {
                 final v = value ?? '';
                 if (v.isEmpty) {
-                  return 'Please enter a password';
+                  return 'please_enter_password'.tr;
                 }
                 if (isSignUp && v.length < 8) {
-                  return 'Password must be at least 8 characters';
+                  return 'password_min_length'.tr;
                 }
                 if (v.length > 128) {
-                  return 'Password must be 128 characters or fewer';
+                  return 'password_max_length'.tr;
                 }
                 return null;
               },
@@ -528,13 +528,13 @@ class _AuthDialogState extends State<_AuthDialog> {
                 enabled: !_isSubmitting,
                 onFieldSubmitted: (_) => _handleSignUp(),
                 decoration: _inputDecoration(
-                  label: 'Confirm password',
-                  hint: 'Re-enter your password',
+                  label: 'password'.tr,
+                  hint: 'hint_confirm_password'.tr,
                   prefixIcon: Icons.lock_reset_outlined,
                   suffixIcon: IconButton(
                     tooltip: _obscureConfirmPassword
-                        ? 'Show password'
-                        : 'Hide password',
+                        ? 'show_password'.tr
+                        : 'hide_password'.tr,
                     icon: Icon(
                       _obscureConfirmPassword
                           ? Icons.visibility_outlined
@@ -551,10 +551,10 @@ class _AuthDialogState extends State<_AuthDialog> {
                 validator: (value) {
                   final v = value ?? '';
                   if (v.isEmpty) {
-                    return 'Please confirm your password';
+                    return 'please_confirm_password'.tr;
                   }
                   if (v != _passwordController.text) {
-                    return 'Passwords do not match';
+                    return 'passwords_do_not_match'.tr;
                   }
                   return null;
                 },
@@ -582,7 +582,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                         ),
                       )
                     : Text(
-                        isSignUp ? 'Sign up' : 'Sign in',
+                        isSignUp ? 'sign_up'.tr : 'sign_in'.tr,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
@@ -604,9 +604,9 @@ class _AuthDialogState extends State<_AuthDialog> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: isSignUp
-                    ? const Text(
-                        'Have a verification code?',
-                        style: TextStyle(fontSize: 13),
+                    ? Text(
+                        'have_verification_code'.tr,
+                        style: const TextStyle(fontSize: 13),
                       )
                     : const SizedBox.shrink(),
               ),
@@ -618,7 +618,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
-                    'OR',
+                    'or'.tr,
                     style: textTheme.labelSmall?.copyWith(
                       color: AppColors.ink.withValues(alpha: 0.5),
                       letterSpacing: 0.8,
@@ -631,7 +631,7 @@ class _AuthDialogState extends State<_AuthDialog> {
             const SizedBox(height: 14),
             _ProviderButton(
               icon: Icons.g_mobiledata,
-              label: isSignUp ? 'Sign up with Google' : 'Login with Google',
+              label: isSignUp ? 'sign_up_google'.tr : 'login_google'.tr,
               onTap: _isSubmitting
                   ? null
                   : () {
@@ -642,7 +642,7 @@ class _AuthDialogState extends State<_AuthDialog> {
             const SizedBox(height: 10),
             _ProviderButton(
               icon: Icons.facebook,
-              label: isSignUp ? 'Sign up with Facebook' : 'Login with Facebook',
+              label: isSignUp ? 'sign_up_facebook'.tr : 'login_facebook'.tr,
               onTap: _isSubmitting
                   ? null
                   : () {
@@ -656,8 +656,8 @@ class _AuthDialogState extends State<_AuthDialog> {
               children: [
                 Text(
                   isSignUp
-                      ? 'Already have an account?'
-                      : "Don't have an account?",
+                      ? 'already_have_account'.tr
+                      : "dont_have_account".tr,
                   style: textTheme.bodyMedium,
                 ),
                 TextButton(
@@ -669,7 +669,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                                 : AuthDialogMode.signUp,
                           ),
                   child: Text(
-                    isSignUp ? 'Sign in' : 'Sign up',
+                    isSignUp ? 'sign_in'.tr : 'sign_up'.tr,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -695,7 +695,7 @@ class _AuthDialogState extends State<_AuthDialog> {
         Row(
           children: [
             IconButton(
-              tooltip: 'Back',
+              tooltip: 'back'.tr,
               onPressed: _isSubmitting || _isResending
                   ? null
                   : () => _switchMode(_previousMode),
@@ -703,7 +703,7 @@ class _AuthDialogState extends State<_AuthDialog> {
             ),
             Expanded(
               child: Text(
-                'Verify your email',
+                'verify_email'.tr,
                 style: textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
@@ -711,7 +711,7 @@ class _AuthDialogState extends State<_AuthDialog> {
               ),
             ),
             IconButton(
-              tooltip: 'Close',
+              tooltip: 'close'.tr,
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.close, size: 20),
             ),
@@ -720,8 +720,8 @@ class _AuthDialogState extends State<_AuthDialog> {
         const SizedBox(height: 8),
         Text(
           hasEmail
-              ? 'Enter the 6-digit verification code sent to ${_maskEmail(email)}.'
-              : 'Enter your email address and the 6-digit verification code sent to your inbox.',
+              ? 'enter_otp'.tr.replaceFirst('{email}', _maskEmail(email))
+              : 'verify_email_no_email'.tr,
           style: textTheme.bodyMedium?.copyWith(
             color: AppColors.ink.withValues(alpha: 0.75),
           ),
@@ -747,8 +747,8 @@ class _AuthDialogState extends State<_AuthDialog> {
             keyboardType: TextInputType.emailAddress,
             enabled: !_isSubmitting && !_isResending,
             decoration: _inputDecoration(
-              label: 'Email address',
-              hint: 'you@example.com',
+              label: 'email_address'.tr,
+              hint: 'hint_email'.tr,
               prefixIcon: Icons.mail_outline,
             ),
             onChanged: (_) => setState(() {}),
@@ -798,8 +798,8 @@ class _AuthDialogState extends State<_AuthDialog> {
                       color: Colors.white,
                     ),
                   )
-                : const Text(
-                    'Verify code',
+                : Text(
+                    'verify_code'.tr,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
@@ -812,14 +812,14 @@ class _AuthDialogState extends State<_AuthDialog> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              "Didn't receive the code? ",
+              "didnt_receive_code".tr + ' ',
               style: textTheme.bodyMedium?.copyWith(
                 color: AppColors.ink.withValues(alpha: 0.75),
               ),
             ),
             if (_resendSecondsRemaining > 0)
               Text(
-                'Resend in ${_resendSecondsRemaining}s',
+                'resend_in'.tr.replaceFirst('{seconds}', '$_resendSecondsRemaining'),
                 style: textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: AppColors.ink.withValues(alpha: 0.5),
@@ -841,8 +841,8 @@ class _AuthDialogState extends State<_AuthDialog> {
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(
-                        'Resend code',
+                    : Text(
+                        'resend_code'.tr,
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
               ),

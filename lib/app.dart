@@ -6,6 +6,8 @@ import 'core/app_binding.dart';
 import 'core/navigation.dart';
 import 'core/scroll_behavior.dart';
 import 'core/theme.dart';
+import 'core/translations.dart';
+import 'controllers/app_controller.dart';
 import 'router.dart';
 
 class NewsAiApp extends StatefulWidget {
@@ -28,9 +30,14 @@ class _NewsAiAppState extends State<NewsAiApp> {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = AppController.storedLanguageCode();
+
     return GetMaterialApp.router(
       title: 'Release Today',
       debugShowCheckedModeBanner: false,
+      translations: AppTranslations(),
+      locale: Locale(languageCode, languageCode == 'km' ? 'KH' : 'US'),
+      fallbackLocale: const Locale('en', 'US'),
       theme: buildTheme(),
       scrollBehavior: const AppScrollBehavior(),
       initialBinding: AppBinding(),

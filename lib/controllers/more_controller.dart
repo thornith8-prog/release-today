@@ -39,7 +39,10 @@ class MoreController extends GetxController {
       if (homeController.articles.isNotEmpty) {
         articles.assignAll(homeController.articles);
         _skip = homeController.articles.length;
-        _lastPageFull = homeController.articles.length >= _limit;
+        // Home loads its own page size (12), which is unrelated to More's page
+        // size (_limit = 20). A partially filled home page does not mean the
+        // server has no more articles, so don't disable pagination here; the
+        // first loadMore() discovers the real tail and sets _lastPageFull.
         error.value = null;
         isLoading.value = false;
       }

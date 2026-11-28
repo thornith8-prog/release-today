@@ -34,8 +34,8 @@ class PromptSearchBar extends GetView<SearchBarController> {
                     controller: controller.textController,
                     textInputAction: TextInputAction.search,
                     onSubmitted: controller.submit,
-                    decoration: const InputDecoration(
-                      hintText: 'Search news...',
+                    decoration: InputDecoration(
+                      hintText: 'search_news'.tr,
                       border: InputBorder.none,
                       isDense: true,
                       contentPadding: EdgeInsets.symmetric(vertical: 14),
@@ -45,7 +45,7 @@ class PromptSearchBar extends GetView<SearchBarController> {
                 IconButton.filled(
                   style: IconButton.styleFrom(backgroundColor: AppColors.ink),
                   icon: const Icon(Icons.arrow_upward),
-                  tooltip: 'Search',
+                  tooltip: 'search'.tr,
                   onPressed: () => controller.submit(),
                 ),
               ],

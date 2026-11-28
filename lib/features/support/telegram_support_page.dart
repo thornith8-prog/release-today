@@ -47,7 +47,7 @@ class _TelegramSupportPageState extends State<TelegramSupportPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Telegram Mini App',
+                            'telegram_mini_app'.tr,
                             style: textTheme.headlineSmall
                                 ?.copyWith(fontWeight: FontWeight.w600),
                           ),
@@ -84,11 +84,11 @@ class _TelegramSupportPageState extends State<TelegramSupportPage> {
                           _ActionBar(controller: controller),
                           const SizedBox(height: 16),
                           _InfoTile(
-                            label: 'Expanded',
+                            label: 'info_expanded'.tr,
                             value: controller.isExpanded ? 'Yes' : 'No',
                           ),
                           _InfoTile(
-                            label: 'Viewport height',
+                            label: 'info_viewport_height'.tr,
                             value:
                                 '${controller.viewportHeight.toStringAsFixed(0)} px',
                           ),
@@ -148,10 +148,10 @@ class _StatusBanner extends StatelessWidget {
               children: [
                 Text(
                   initializing
-                      ? 'Initializing Mini App…'
+                      ? 'initializing_mini_app'.tr
                       : inTelegram
-                          ? 'Running inside Telegram'
-                          : 'Not running inside Telegram',
+                          ? 'running_inside_telegram'.tr
+                          : 'not_running_inside_telegram'.tr,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 if (error != null && error!.isNotEmpty) ...[
@@ -232,7 +232,7 @@ class _UserCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _displayName ?? 'Telegram user',
+                      _displayName ?? 'telegram_user'.tr,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
@@ -254,13 +254,13 @@ class _UserCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _InfoTile(label: 'Theme', value: colorScheme ?? '—'),
-          _InfoTile(label: 'Platform', value: platform ?? '—'),
-          _InfoTile(label: 'Bot API version', value: version ?? '—'),
+          _InfoTile(label: 'info_theme'.tr, value: colorScheme ?? '—'),
+          _InfoTile(label: 'info_platform'.tr, value: platform ?? '—'),
+          _InfoTile(label: 'bot_api_version'.tr, value: version ?? '—'),
           if (initData != null && initData!.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Init data (raw):',
+              'init_data_raw'.tr,
               style: TextStyle(
                 fontSize: 12,
                 color: Colors.grey.shade600,
@@ -323,22 +323,22 @@ class _ActionBar extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: () => controller.setMainButtonVisible(true),
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('Show main button'),
+          label: Text('show_main_button'.tr),
         ),
         OutlinedButton.icon(
           onPressed: () => controller.setMainButtonVisible(false),
           icon: const Icon(Icons.remove, size: 18),
-          label: const Text('Hide main button'),
+          label: Text('hide_main_button'.tr),
         ),
         OutlinedButton.icon(
           onPressed: () => controller.setBackButtonVisible(true),
           icon: const Icon(Icons.arrow_back, size: 18),
-          label: const Text('Show back button'),
+          label: Text('show_back_button'.tr),
         ),
         FilledButton.icon(
           onPressed: () => controller.showAlert(message: 'Hello from Release Today!'),
           icon: const Icon(Icons.announcement, size: 18),
-          label: const Text('Show alert'),
+          label: Text('show_alert'.tr),
         ),
         OutlinedButton.icon(
           onPressed: () async {
@@ -346,21 +346,21 @@ class _ActionBar extends StatelessWidget {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Confirm: $ok'),
+                  content: Text('confirm_action'.tr.replaceFirst('{ok}', ok.toString())),
                   duration: const Duration(seconds: 2),
                 ),
               );
             }
           },
           icon: const Icon(Icons.help_outline, size: 18),
-          label: const Text('Show confirm'),
+          label: Text('show_confirm'.tr),
         ),
         OutlinedButton.icon(
           onPressed: () => controller.openLink(
             url: 'https://telegram.org',
           ),
           icon: const Icon(Icons.open_in_new, size: 18),
-          label: const Text('Open link'),
+          label: Text('open_link'.tr),
         ),
       ],
     );
@@ -382,16 +382,14 @@ class _NotInTelegramBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Outside Telegram',
+            'outside_telegram'.tr,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
           ),
           const SizedBox(height: 8),
           Text(
-            'This page is designed to run as a Telegram Mini App. Open it from '
-            'within Telegram (via your bot) to see the user, theme and platform '
-            'data and to use the Telegram host buttons.',
+            'outside_telegram_desc'.tr,
             style: TextStyle(color: Colors.grey.shade700, height: 1.4),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/article_share.dart';
@@ -30,10 +31,10 @@ class ArticleShareButton extends StatelessWidget {
       if (link == null) return;
       try {
         await Clipboard.setData(ClipboardData(text: link));
-        messenger?.showSnackBar(const SnackBar(content: Text('Link copied')));
+        messenger?.showSnackBar(SnackBar(content: Text('link_copied'.tr)));
       } catch (_) {
         messenger?.showSnackBar(
-          const SnackBar(content: Text('Failed to copy link to clipboard')),
+          SnackBar(content: Text('failed_to_copy_link'.tr)),
         );
       }
       return;
@@ -43,7 +44,7 @@ class ArticleShareButton extends StatelessWidget {
     final ok = await launchUrl(uri, webOnlyWindowName: '_blank');
     if (!ok) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Could not open the share page.')),
+        SnackBar(content: Text('could_not_open_share_page'.tr)),
       );
     }
   }
@@ -70,7 +71,7 @@ class ArticleShareButton extends StatelessWidget {
     if (ArticleShare.shareUrl(article) == null) return const SizedBox.shrink();
 
     return PopupMenuButton<_ShareAction>(
-      tooltip: 'Share',
+      tooltip: 'share'.tr,
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -78,7 +79,7 @@ class ArticleShareButton extends StatelessWidget {
       ),
       onSelected: (a) => _onSelected(context, a),
       itemBuilder: (_) => [
-        _item(_ShareAction.copy, 'Copy link',
+        _item(_ShareAction.copy, 'copy_link'.tr,
             const Icon(Icons.link, size: 20, color: AppColors.ink)),
         const PopupMenuDivider(),
         _item(_ShareAction.telegram, 'Telegram',

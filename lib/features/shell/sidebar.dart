@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import '../../controllers/app_controller.dart';
+import '../../controllers/telegram_controller.dart';
 import '../../controllers/topics_controller.dart';
 import '../../core/navigation.dart';
 import '../../core/theme.dart';
+import '../../core/translations.dart';
 import '../../data/models/topic.dart';
 import '../../widgets/auth_dialog.dart';
 
@@ -66,9 +68,16 @@ class AppSidebar extends GetView<AppController> {
                   dimension: 24,
                   child: SvgPicture.asset('assets/icons/icon_home.svg'),
                 ),
-                title: Text('Home', style: textTheme.titleSmall),
+                title: Text('home'.tr, style: textTheme.titleSmall),
                 selected: currentPath == '/',
                 onTap: AppNav.goHome,
+              ),
+              _buildNavTile(
+                dense: true,
+                leading: const Icon(Icons.psychology, size: 20),
+                title: Text('agent'.tr),
+                selected: currentPath == '/agent',
+                onTap: AppNav.goAgent,
               ),
               Obx(() {
                 if (controller.user.value == null) {
@@ -84,7 +93,7 @@ class AppSidebar extends GetView<AppController> {
                           child:
                               SvgPicture.asset('assets/icons/icon_recent.svg'),
                         ),
-                        title: Text('Recent', style: textTheme.titleSmall),
+                        title: Text('recent'.tr, style: textTheme.titleSmall),
                       ),
                       if (tc.error.value != null && tc.topicsItem.isEmpty)
                         Padding(
@@ -161,7 +170,7 @@ class AppSidebar extends GetView<AppController> {
                           dense: true,
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 24),
-                          title: const Text('Load more topics',
+                          title: Text('load_more_topics'.tr,
                               style: TextStyle(fontSize: 13)),
                           onTap: tc.loadMore,
                         ),
@@ -175,7 +184,7 @@ class AppSidebar extends GetView<AppController> {
                   dimension: 24,
                   child: SvgPicture.asset('assets/icons/icon_about_us.svg'),
                 ),
-                title: const Text('About us'),
+                title: Text('about_us'.tr),
                 selected: currentPath == '/about',
                 onTap: AppNav.goAbout,
               ),
@@ -185,7 +194,7 @@ class AppSidebar extends GetView<AppController> {
                   dimension: 24,
                   child: SvgPicture.asset('assets/icons/icon_what_we_do.svg'),
                 ),
-                title: const Text('What we do'),
+                title: Text('what_we_do'.tr),
                 selected: currentPath == '/what-we-do',
                 onTap: AppNav.goWhatWeDo,
               ),
@@ -195,7 +204,7 @@ class AppSidebar extends GetView<AppController> {
                   dimension: 24,
                   child: SvgPicture.asset('assets/icons/icon_term.svg'),
                 ),
-                title: const Text('Terms & conditions'),
+                title: Text('terms_conditions'.tr),
                 selected: currentPath == '/terms',
                 onTap: AppNav.goTerms,
               ),
@@ -205,17 +214,26 @@ class AppSidebar extends GetView<AppController> {
                   dimension: 24,
                   child: SvgPicture.asset('assets/icons/icon_privacy.svg'),
                 ),
-                title: const Text('Privacy & policy'),
+                title: Text('privacy_policy'.tr),
                 selected: currentPath == '/privacy',
                 onTap: AppNav.goPrivacy,
               ),
-              _buildNavTile(
-                dense: true,
-                leading: const Icon(Icons.send,
-                    size: 20, color: Color(0xFF0088CC)),
-                title: const Text('Telegram Mini App'),
-                selected: currentPath == '/telegram-support',
-                onTap: AppNav.goTelegramSupport,
+              GetX<TelegramController>(
+                builder: (tc) {
+                  // Only expose the Telegram Mini App entry point when the app
+                  // is actually running inside Telegram.
+                  if (!tc.isInTelegram.value) {
+                    return const SizedBox.shrink();
+                  }
+                  return _buildNavTile(
+                    dense: true,
+                    leading: const Icon(Icons.send,
+                        size: 20, color: Color(0xFF0088CC)),
+                    title: Text('telegram_mini_app'.tr),
+                    selected: currentPath == '/telegram-support',
+                    onTap: AppNav.goTelegramSupport,
+                  );
+                },
               ),
             ],
           ),
@@ -231,9 +249,9 @@ class AppSidebar extends GetView<AppController> {
       children: [
         const Divider(height: 1),
         _userProfile(context, textTheme),
-        const Center(
+        Center(
           child: Text(
-            'Version: 1.0.0-Belta',
+            'version'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
@@ -413,7 +431,8 @@ class AppSidebar extends GetView<AppController> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Signed in via ${user.provider}',
+                            'signed_in_via'.tr.replaceFirst(
+                                '{provider}', user.provider ?? ''),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -438,7 +457,7 @@ class AppSidebar extends GetView<AppController> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Verified account',
+                            'verified_account'.tr,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: AppColors.badge,
@@ -458,7 +477,7 @@ class AppSidebar extends GetView<AppController> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 leading:
                     const Icon(Icons.logout, size: 20, color: AppColors.avatar),
-                title: const Text('Sign out'),
+                title: Text('sign_out'.tr),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   controller.logout();
@@ -481,19 +500,19 @@ class AppSidebar extends GetView<AppController> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete topic?'),
+          title: Text('confirm_delete_topic'.tr),
           content: Text(
-            'Are you sure you want to delete "${topic.label}"? This will remove all its search history.',
+            'are_you_sure_topic'.tr.replaceFirst('{topic}', topic.label),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text('cancel'.tr),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Delete'),
+              child: Text('delete'.tr),
             ),
           ],
         );
@@ -506,8 +525,8 @@ class AppSidebar extends GetView<AppController> {
             SnackBar(
               content: Text(
                 success
-                    ? 'Topic "${topic.label}" deleted'
-                    : 'Failed to delete topic',
+                    ? 'topic_deleted'.tr.replaceFirst('{topic}', topic.label)
+                    : 'topic_delete_failed'.tr,
               ),
               duration: const Duration(seconds: 2),
             ),

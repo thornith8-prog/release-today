@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:gif_view/gif_view.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/results_controller.dart';
 import '../../controllers/search_bar_controller.dart';
@@ -12,10 +11,10 @@ import '../../controllers/topic_entry_controller.dart';
 import '../../core/breakpoints.dart';
 import '../../core/theme.dart';
 import '../../data/models/article.dart';
-import '../../widgets/article_share_button.dart';
 import '../../data/models/chat_turn.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../data/repositories/topic_entry_repository.dart';
+import '../../widgets/result_tile.dart';
 
 /// A single message in the chat conversation.
 enum _ChatRole { user, assistant }
@@ -170,28 +169,16 @@ class _ResultsPageState extends State<ResultsPage> {
   }
 
   /// Scrolls so the last assistant message bubble (the last [_ChatBubble])
-  /// is visible at the top of the chat list when a new search is appended.
-  /// Falls back to scrolling to the bottom when there are no turns or the
-  /// bubble context isn't ready.
+  /// is visible at the bottom of the chat list when a new search is appended.
+  /// This keeps the conversation history visible above and the newest results
+  /// in view at the bottom, matching the natural chat scroll pattern.
+  /// Falls back to scrolling to the bottom when there are no turns.
   void _scrollToLastBubble(List<ChatTurn> turns, {bool animate = true}) {
     if (turns.isEmpty) {
       _scrollToBottom(animate: animate);
       return;
     }
-    final lastTurn = turns.last;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = lastTurn.responseKey.currentContext;
-      if (context == null || !_scroll.hasClients) {
-        _scrollToBottom(animate: animate);
-        return;
-      }
-      Scrollable.ensureVisible(
-        context,
-        alignment: 0.0,
-        duration: animate ? const Duration(milliseconds: 300) : Duration.zero,
-        curve: Curves.easeOut,
-      );
-    });
+    _scrollToBottom(animate: animate);
   }
 
   @override
@@ -375,14 +362,14 @@ class _ChatPage extends StatelessWidget {
           }
           if (turn.articles.isEmpty) {
             return const _EmptyChat(
-              message: 'No results found. Try a different search.',
+              message: 'no_results_found',
             );
           }
           return _ChatBubble(
             key: turn.responseKey,
             role: _ChatRole.assistant,
             child: _ResultItems(
-              items: turn.articles.map((a) => _Result(article: a)).toList(),
+              items: turn.articles.toList(),
               onLoadMore: () {},
               hasMore: false,
               isLoadingMore: false,
@@ -465,7 +452,9 @@ class _ChatPage extends StatelessWidget {
                             )
                           : const SizedBox.shrink(),
                       label: Text(
-                        isLoadingMore ? 'Loading older entries…' : '',
+                        isLoadingMore
+                            ? 'loading_older_entries'.tr
+                            : '',
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),
@@ -498,7 +487,7 @@ class _ChatPage extends StatelessWidget {
                 ),
               ] else
                 const _EmptyChat(
-                  message: 'No results found. Try a different search.',
+                  message: 'no_results_found',
                 ),
             ],
           ),
@@ -575,7 +564,7 @@ class _TypingIndicator extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Text(
-          'Searching news…',
+          'searching_news'.tr,
           style: TextStyle(
             color: AppColors.ink.withValues(alpha: 0.6),
             fontSize: 13,
@@ -640,7 +629,7 @@ class _ErrorBanner extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Retry'),
+                child: Text('retry'.tr),
               ),
             ),
           ],
@@ -689,25 +678,6 @@ class _EmptyChat extends StatelessWidget {
   }
 }
 
-/// A search result wrapping an article.
-class _Result {
-  const _Result({required this.article});
-
-  final ArticleData article;
-
-  String get title => article.title ?? '';
-
-  String get imageUrl => article.imageUrl ?? '';
-
-  String get summary => article.summary ?? '';
-
-  String get source => article.source ?? '';
-
-  String? get url => article.url;
-
-  String get publishedAtText => article.publishedAtText;
-}
-
 /// List of result items rendered inside the assistant bubble.
 ///
 /// Items are revealed one by one with a short gap between each until all
@@ -722,7 +692,7 @@ class _ResultItems extends StatefulWidget {
     this.streamEnabled = false, // ignore: unused_element_parameter
   });
 
-  final List<_Result> items;
+  final List<ArticleData> items;
   final VoidCallback onLoadMore;
   final bool hasMore;
   final bool isLoadingMore;
@@ -746,9 +716,9 @@ class _ResultItemsState extends State<_ResultItems> {
 
   /// Content-based key so identical item lists don't re-stream across rebuilds.
   String get _effectiveKey =>
-      widget.items.map((i) => '${i.url ?? i.title}::${i.summary.length}').join('\n');
+      widget.items.map((i) => '${i.url ?? i.title}::${i.summary?.length ?? 0}').join('\n');
 
-  bool _sameItems(List<_Result> a, List<_Result> b) {
+  bool _sameItems(List<ArticleData> a, List<ArticleData> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i].url != b[i].url || a[i].title != b[i].title) return false;
@@ -821,7 +791,7 @@ class _ResultItemsState extends State<_ResultItems> {
         for (final item in widget.items.take(_displayedCount))
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: _ResultTile(result: item),
+            child: ResultTile(article: item),
           ),
         if (_isComplete && widget.isLoadingMore)
           const Padding(
@@ -842,7 +812,7 @@ class _ResultItemsState extends State<_ResultItems> {
               child: TextButton.icon(
                 onPressed: widget.onLoadMore,
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Load more', style: TextStyle(fontSize: 13)),
+                label: Text('load_more'.tr, style: TextStyle(fontSize: 13)),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.badge,
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -856,374 +826,4 @@ class _ResultItemsState extends State<_ResultItems> {
   }
 }
 
-/// Shimmer animation placeholder for image loading.
-class ShimmerLoading extends StatefulWidget {
-  const ShimmerLoading({
-    super.key,
-    required this.width,
-    required this.height,
-    this.borderRadius = const BorderRadius.all(Radius.circular(8)),
-  });
-
-  final double width;
-  final double height;
-  final BorderRadius borderRadius;
-
-  @override
-  State<ShimmerLoading> createState() => _ShimmerLoadingState();
-}
-
-class _ShimmerLoadingState extends State<ShimmerLoading>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
-    final inTest =
-        WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    if (!inTest) {
-      _controller.repeat();
-    } else {
-      _controller.value = 0.5;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: widget.borderRadius,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: const [
-                Color(0xFFEBEBF2),
-                Color(0xFFF7F7FA),
-                Color(0xFFEBEBF2),
-              ],
-              stops: [
-                (_controller.value - 0.3).clamp(0.0, 1.0),
-                _controller.value.clamp(0.0, 1.0),
-                (_controller.value + 0.3).clamp(0.0, 1.0),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 /// Renders text with a ChatGPT / Gemini-style typewriter stream animation.
-class StreamingText extends StatefulWidget {
-  const StreamingText({
-    super.key,
-    required this.text,
-    this.style,
-    this.maxLines,
-    this.overflow,
-    this.softWrap = true,
-    this.charChunk = 2,
-    this.speed = Duration.zero,
-    this.showCursor = true,
-    this.streamKey,
-  });
-
-  final String text;
-  final TextStyle? style;
-  final int? maxLines;
-  final TextOverflow? overflow;
-  final bool softWrap;
-  final int charChunk;
-  final Duration speed;
-  final bool showCursor;
-  final String? streamKey;
-
-  static final Set<String> _streamedHistory = <String>{};
-
-  static void resetCache() => _streamedHistory.clear();
-
-  @override
-  State<StreamingText> createState() => _StreamingTextState();
-}
-
-class _StreamingTextState extends State<StreamingText> {
-  Timer? _timer;
-  int _charCount = 0;
-  bool _isComplete = false;
-
-  String get _effectiveKey =>
-      widget.streamKey ?? '${widget.text.hashCode}_${widget.text.length}';
-
-  @override
-  void initState() {
-    super.initState();
-    final inTest =
-        WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    if (inTest || StreamingText._streamedHistory.contains(_effectiveKey)) {
-      _charCount = widget.text.length;
-      _isComplete = true;
-    } else {
-      _startStreaming();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant StreamingText oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.text != widget.text) {
-      if (StreamingText._streamedHistory.contains(_effectiveKey)) {
-        _charCount = widget.text.length;
-        _isComplete = true;
-      } else {
-        _startStreaming();
-      }
-    }
-  }
-
-  void _startStreaming() {
-    _timer?.cancel();
-    if (widget.text.isEmpty) {
-      _charCount = 0;
-      _isComplete = true;
-      return;
-    }
-    if (widget.speed.inMilliseconds <= 0) {
-      _charCount = widget.text.length;
-      _isComplete = true;
-      return;
-    }
-
-    _charCount = 0;
-    _isComplete = false;
-
-    _timer = Timer.periodic(widget.speed, (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        _charCount =
-            (_charCount + widget.charChunk).clamp(0, widget.text.length);
-        if (_charCount >= widget.text.length) {
-          _isComplete = true;
-          StreamingText._streamedHistory.add(_effectiveKey);
-          timer.cancel();
-        }
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isComplete) {
-      return Text(
-        widget.text,
-        maxLines: widget.maxLines,
-        overflow: widget.overflow,
-        softWrap: widget.softWrap,
-        style: widget.style,
-      );
-    }
-
-    final visibleText = widget.text.substring(0, _charCount);
-
-    return Text.rich(
-      TextSpan(
-        text: visibleText,
-        style: widget.style,
-        children: [
-          if (widget.showCursor)
-            TextSpan(
-              text: ' ▍',
-              style: (widget.style ?? const TextStyle()).copyWith(
-                color: AppColors.field,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-        ],
-      ),
-      maxLines: widget.maxLines,
-      overflow: widget.overflow,
-      softWrap: widget.softWrap,
-    );
-  }
-}
-
-/// A single result tile shown inside the assistant chat bubble.
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.result});
-
-  final _Result result;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final itemKey = result.url != null && result.url!.isNotEmpty
-        ? result.url!
-        : result.title;
-    final isMobile = Breakpoints.of(context) == ScreenSize.mobile;
-
-    Widget summaryWidget = const SizedBox.shrink();
-    if (result.summary.isNotEmpty) {
-      summaryWidget = StreamingText(
-        text: result.summary,
-        streamKey: 'summary_$itemKey',
-        maxLines: null,
-        softWrap: true,
-        style: textTheme.bodyMedium?.copyWith(
-          color: AppColors.ink.withValues(alpha: 0.75),
-          height: 1.4,
-        ),
-      );
-      // On mobile, clip the summary streaming text under the title to a
-      // rounded rect so it stays tidy within the narrower result tile.
-      if (isMobile) {
-        summaryWidget = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: summaryWidget,
-        );
-      }
-    }
-
-    final titleStream = StreamingText(
-      text: result.title,
-      streamKey: 'title_$itemKey',
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: AppColors.ink,
-        height: 1.3,
-      ),
-    );
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: result.url != null && result.url!.isNotEmpty
-            ? () async {
-                final uri = Uri.tryParse(result.url!);
-                if (uri != null &&
-                    (uri.scheme == 'http' || uri.scheme == 'https')) {
-                  await launchUrl(uri, webOnlyWindowName: '_blank');
-                }
-              }
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image + title row.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (result.imageUrl.isNotEmpty) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        result.imageUrl,
-                        width: 150,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return const ShimmerLoading(
-                            width: 150,
-                            height: 80,
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
-                          );
-                        },
-                        errorBuilder: (context, error, stack) => Image.asset(
-                          'assets/icons/ic_news.png',
-                          width: 150,
-                          height: 80,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(child: titleStream),
-                  const SizedBox(width: 8),
-                  // Separate tap target: sharing does not open the publisher link.
-                  ArticleShareButton(article: result.article),
-                ],
-              ),
-              // Summary below both the image and the title, clipped on mobile.
-              if (result.summary.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                summaryWidget,
-              ],
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (result.source.isNotEmpty) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.badge.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        result.source,
-                        style: const TextStyle(
-                          color: AppColors.badge,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  if (result.publishedAtText.isNotEmpty) ...[
-                    Text(
-                      _getCurrentDate(result.publishedAtText),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.5),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _getCurrentDate(String date) {
-    final sqlParsedDate = DateTime.tryParse(date)?.toLocal();
-    if (sqlParsedDate == null) return date;
-    return DateFormat('dd/MMM/yyyy').format(sqlParsedDate);
-  }
-}

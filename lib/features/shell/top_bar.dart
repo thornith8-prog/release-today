@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/app_controller.dart';
+import '../../core/theme.dart';
 import '../../widgets/auth_dialog.dart';
 import '../../widgets/pill_button.dart';
 
@@ -19,7 +20,7 @@ class TopBar extends GetView<AppController> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            tooltip: wide ? 'Toggle sidebar' : 'Menu',
+            tooltip: wide ? 'toggle_sidebar'.tr : 'menu'.tr,
             icon: Icon(wide ? Icons.view_sidebar_outlined : Icons.menu),
             onPressed: onMenu,
           ),
@@ -34,8 +35,10 @@ class TopBar extends GetView<AppController> {
                     spacing: 10,
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      const _LanguageSwitch(),
                       PillButton(
-                          label: 'Contact Us', onPressed: controller.contactUs)
+                          label: 'contact_us'.tr,
+                          onPressed: controller.contactUs)
                     ],
                   );
                 }
@@ -43,15 +46,16 @@ class TopBar extends GetView<AppController> {
                   spacing: 10,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const _LanguageSwitch(),
                     PillButton(
-                      label: 'Sign in',
+                      label: 'sign_in'.tr,
                       onPressed: () => showAuthDialog(
                         context,
                         initialMode: AuthDialogMode.signIn,
                       ),
                     ),
                     PillButton(
-                      label: 'Sign up',
+                      label: 'sign_up'.tr,
                       filled: true,
                       onPressed: () => showAuthDialog(
                         context,
@@ -59,7 +63,7 @@ class TopBar extends GetView<AppController> {
                       ),
                     ),
                     PillButton(
-                        label: 'Contact Us', onPressed: controller.contactUs)
+                        label: 'contact_us'.tr, onPressed: controller.contactUs)
                   ],
                 );
               }),
@@ -68,5 +72,37 @@ class TopBar extends GetView<AppController> {
         ],
       ),
     );
+  }
+}
+
+/// Khmer / English dropdown select rendered immediately to the left of the
+/// sign-in buttons. Choosing a language updates both `AppController.languageCode`
+/// and the active GetX locale so every label re-renders in the chosen language.
+class _LanguageSwitch extends GetView<AppController> {
+  const _LanguageSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Obx(() {
+      final code = controller.languageCode.value;
+      return DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: code,
+          items: const [
+            DropdownMenuItem(value: 'km', child: Text('KM')),
+            DropdownMenuItem(value: 'en', child: Text('EN')),
+          ],
+          onChanged: (next) {
+            if (next == null) return;
+            controller.setLanguage(next);
+          },
+          style: textTheme.labelSmall?.copyWith(color: AppColors.ink),
+          iconEnabledColor: AppColors.ink,
+          borderRadius: BorderRadius.circular(8),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+      );
+    });
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,7 +34,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     super.initState();
     if (widget.article != null) {
       setArticleMetaTags(
-        title: widget.article!.title ?? 'Release Today',
+        title: widget.article!.title ?? 'app_name'.tr,
         description: widget.article!.summary?.trim().isNotEmpty == true
             ? widget.article!.summary
             : widget.article!.title,
@@ -60,8 +61,8 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: article == null
-            ? const Text('Article')
-            : Text(article.title ?? 'Article', maxLines: 1, overflow: TextOverflow.ellipsis),
+            ? Text('article'.tr)
+            : Text(article.title ?? 'article'.tr, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: article == null ? _FallbackView(articleId: widget.articleId ?? '') : _ArticleView(article: article),
     );
@@ -172,7 +173,7 @@ class _ArticleView extends StatelessWidget {
                 }
               },
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('Read original article'),
+              label: Text('read_original_article'.tr),
             ),
           const SizedBox(height: 30),
         ],
@@ -195,12 +196,12 @@ class _FallbackView extends StatelessWidget {
           const Icon(Icons.article_outlined, size: 48, color: AppColors.line),
           const SizedBox(height: 16),
           Text(
-            'Article #$articleId',
+            'article_number'.tr.replaceFirst('{id}', articleId),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Opening the shared article on the web…',
+          Text(
+            'opening_shared_article'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.ink),
           ),
@@ -211,7 +212,7 @@ class _FallbackView extends StatelessWidget {
               await launchUrl(Uri.parse(link), webOnlyWindowName: '_blank');
             },
             icon: const Icon(Icons.open_in_new, size: 18),
-            label: const Text('Open article on the web'),
+            label: Text('open_article_on_web'.tr),
           ),
         ],
       ),

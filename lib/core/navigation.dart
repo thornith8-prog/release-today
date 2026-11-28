@@ -30,6 +30,10 @@ class AppNav {
     _goPath('/');
   }
 
+  static void goAgent() {
+    _goPath('/agent');
+  }
+
   /// Opens the paginated "more news" screen.
   static void goMore() {
     _goPath('/more');

@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../controllers/search_bar_controller.dart';
 import '../controllers/topics_controller.dart';
@@ -29,6 +31,7 @@ class AppController extends GetxController {
   AppController([this._authRepository]);
 
   static const maxRecent = 6;
+  static const _languageKey = 'app.language_code';
 
   final AuthRepository? _authRepository;
 
@@ -38,10 +41,28 @@ class AppController extends GetxController {
   final user = Rxn<AppUser>();
   final sidebarOpen = true.obs;
 
+  /// Preferred interface language: `'km'` (Khmer) by default, `'en'` English.
+  /// Persisted so the choice survives an app restart.
+  final languageCode = 'km'.obs;
+
+  /// Language code persisted in GetStorage, or `'km'` when none is saved.
+  /// Safe to call before [AppController] is registered with Get (e.g. while
+  /// building the root `GetMaterialApp`).
+  static String storedLanguageCode() {
+    try {
+      final code = GetStorage().read(_languageKey);
+      if (code is String && (code == 'km' || code == 'en')) return code;
+    } catch (_) {
+      // Storage not yet initialized; fall back to the default.
+    }
+    return 'km';
+  }
+
   @override
   void onInit() {
     super.onInit();
     _restoreSession();
+    _restoreLanguage();
   }
 
   /// Restores the signed-in user and access token from GetStorage so the
@@ -63,6 +84,26 @@ class AppController extends GetxController {
         isVerified: summary.isVerified,
       );
     }
+  }
+
+  /// Restores the persisted interface language, defaulting to Khmer.
+  void _restoreLanguage() {
+    final code = storedLanguageCode();
+    if (languageCode.value != code) {
+      languageCode.value = code;
+    }
+  }
+
+  /// Saves [code] as the preferred language and applies it to the GetX locale.
+  void setLanguage(String code) {
+    if (code != 'km' && code != 'en') return;
+    languageCode.value = code;
+    try {
+      GetStorage().write(_languageKey, code);
+    } catch (_) {
+      // Ignore uninitialized storage errors in test environments.
+    }
+    Get.updateLocale(Locale(code, code == 'km' ? 'KH' : 'US'));
   }
 
   void addRecent(String query) {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'core/navigation.dart';
 import 'data/models/article.dart';
 import 'features/article/article_detail_page.dart';
+import 'features/agent/agent_page.dart';
 import 'features/home/home_page.dart';
 import 'features/more/about_page.dart';
 import 'features/more/more_page.dart';
@@ -245,6 +246,11 @@ GoRouter buildRouter() {
             path: '/telegram-support',
             pageBuilder: (context, state) =>
                 _shellPageTransition(state, const TelegramSupportPage()),
+          ),
+          GoRoute(
+            path: '/agent',
+            pageBuilder: (context, state) =>
+                _shellPageTransition(state, const AgentPage()),
           ),
         ],
       ),

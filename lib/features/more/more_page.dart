@@ -3,8 +3,9 @@ import 'package:get/get.dart';
 
 import '../../controllers/more_controller.dart';
 import '../../core/breakpoints.dart';
-import '../../widgets/news_card.dart';
+import '../../widgets/result_tile.dart';
 import '../../widgets/status_views.dart';
+import '../../core/translations.dart';
 
 /// Paginated list of the latest news. Scrolling to the end loads the next page.
 class MorePage extends StatefulWidget {
@@ -71,29 +72,25 @@ class _MorePageState extends State<MorePage> {
                 children: [
                   const Icon(Icons.article_outlined, size: 48),
                   const SizedBox(height: 8),
-                  const Text('No articles available',
+                  Text('no_articles_available'.tr,
                       textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   TextButton.icon(
                     onPressed: () => controller.load(force: true),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    label: Text('retry'.tr),
                   ),
                 ],
               ),
             ),
           );
         } else {
-          sliver = SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: Breakpoints.gridExtent(context),
-              mainAxisExtent: 200,
-              crossAxisSpacing: 22,
-              mainAxisSpacing: 22,
-            ),
+          sliver = SliverList.builder(
             itemCount: controller.articles.length,
-            itemBuilder: (context, i) =>
-                NewsCard(article: controller.articles[i]),
+            itemBuilder: (context, i) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ResultTile(article: controller.articles[i]),
+            ),
           );
         }
 
@@ -109,13 +106,13 @@ class _MorePageState extends State<MorePage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('More news', style: titleStyle),
+                        Text('more_news'.tr, style: titleStyle),
                         if (controller.error.value != null &&
                             controller.articles.isNotEmpty)
                           TextButton.icon(
                             onPressed: controller.loadMore,
                             icon: const Icon(Icons.refresh),
-                            label: const Text('Retry'),
+                            label: Text('retry'.tr),
                           ),
                       ],
                     ),

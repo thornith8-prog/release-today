@@ -7,6 +7,7 @@ import '../../core/navigation.dart';
 import '../../widgets/news_card.dart';
 import '../../widgets/partner_circle.dart';
 import '../../widgets/status_views.dart';
+import '../../core/translations.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -59,12 +60,12 @@ class _HomePageState extends State<HomePage> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Flexible(
-                          child: Text('The latest news', style: titleStyle),
+                          child: Text('the_latest_news'.tr, style: titleStyle),
                         ),
                         const SizedBox(width: 12),
-                        const InkWell(
+                        InkWell(
                           onTap: AppNav.goMore,
-                          child: Text('More'),
+                          child: Text('more'.tr),
                         ),
                       ],
                     ),
@@ -112,7 +113,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 16),
                     const Divider(height: 1,),
                     const SizedBox(height: 16),
-                    Text('Truth by partner', style: titleStyle),
+                    Text('truth_by_partner'.tr, style: titleStyle),
                     const SizedBox(height: 12),
                     Obx(() {
                       if (controller.isLoadingPartner.value) {
@@ -152,7 +153,7 @@ class _HomePageState extends State<HomePage> {
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: pad, vertical: 32),
                   child: Text(
-                    'Find the latest news here?',
+                    'find_latest_news'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: _heroSize(size), fontWeight: FontWeight.w400),

@@ -79,19 +79,19 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
       if (!launched) {
         setState(() {
           _errorMessage =
-              'Could not open your email app. Please email us at ${Env.contactEmail}.';
+              'could_not_open_email_app'.tr.replaceFirst('{email}', Env.contactEmail);
         });
         return;
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thanks! Your email app is ready to send.')),
+        SnackBar(content: Text('thanks_email_ready'.tr)),
       );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _errorMessage =
-            'Could not open your email app. Please email us at ${Env.contactEmail}.';
+            'could_not_open_email_app'.tr.replaceFirst('{email}', Env.contactEmail);
       });
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -110,7 +110,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
     final ok = await launchUrl(uri, webOnlyWindowName: '_blank');
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the link.')),
+        SnackBar(content: Text('could_not_open_link'.tr)),
       );
     }
   }
@@ -137,7 +137,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Contact us',
+                        'contact_us'.tr,
                         style: textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: AppColors.ink,
@@ -145,7 +145,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: 'close'.tr,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close, size: 20),
                     ),
@@ -153,7 +153,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Have a question or feedback? Send us a message and we\'ll get back to you.',
+                  'contact_us_subtitle'.tr,
                   style: textTheme.bodyMedium?.copyWith(
                     color: AppColors.ink.withValues(alpha: 0.7),
                   ),
@@ -185,7 +185,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                     icon: Icons.person_outline,
                   ),
                   validator: (v) {
-                    if ((v ?? '').trim().isEmpty) return 'Please enter your name';
+                    if ((v ?? '').trim().isEmpty) return 'please_enter_your_name'.tr;
                     return null;
                   },
                 ),
@@ -197,15 +197,15 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
                   decoration: _decoration(
-                    label: 'Email address',
-                    hint: 'you@example.com',
+                    label: 'email_address'.tr,
+                    hint: 'hint_email'.tr,
                     icon: Icons.mail_outline,
                   ),
                   validator: (value) {
                     final v = (value ?? '').trim();
-                    if (v.isEmpty) return 'Please enter your email address';
+                    if (v.isEmpty) return 'please_enter_email'.tr;
                     if (!GetUtils.isEmail(v)) {
-                      return 'Please enter a valid email address';
+                      return 'please_enter_valid_email'.tr;
                     }
                     return null;
                   },
@@ -217,7 +217,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                   textInputAction: TextInputAction.next,
                   maxLength: _maxSubjectLength,
                   decoration: _decoration(
-                    label: 'Subject (optional)',
+                    label: 'subject_optional'.tr,
                     icon: Icons.subject,
                   ),
                 ),
@@ -230,14 +230,14 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                   maxLength: _maxMessageLength,
                   keyboardType: TextInputType.multiline,
                   decoration: _decoration(
-                    label: 'Message',
-                    hint: 'How can we help?',
+                    label: 'message_label'.tr,
+                    hint: 'message_hint'.tr,
                   ),
                   validator: (value) {
                     final v = (value ?? '').trim();
-                    if (v.isEmpty) return 'Please enter a message';
+                    if (v.isEmpty) return 'please_enter_a_message'.tr;
                     if (v.length < 10) {
-                      return 'Message must be at least 10 characters';
+                      return 'message_min_length'.tr;
                     }
                     return null;
                   },
@@ -262,8 +262,8 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                             ),
                           )
                         : const Icon(Icons.send, size: 18),
-                    label: const Text(
-                      'Send message',
+                    label: Text(
+                      'send_message'.tr,
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                     ),
                   ),
@@ -275,7 +275,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
-                        'OR FIND US ON',
+                        'or_find_us_on'.tr,
                         style: textTheme.labelSmall?.copyWith(
                           color: AppColors.ink.withValues(alpha: 0.5),
                           letterSpacing: 0.8,
