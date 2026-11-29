@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -43,25 +41,10 @@ class ChatPage extends StatefulWidget {
 class ChatPageState extends State<ChatPage> {
   bool _showJumpToLatest = false;
 
-  // Auto-follow: while the newest turn streams in, step the list up in small
-  // animated increments so the latest content stays visible (ChatGPT-style).
-  // Stops as soon as the user scrolls up, and resumes on jump-to-latest.
-  Timer? _followTimer;
-  bool _following = false;
-  bool _wasLastTurnLoading = false;
-  double _lastPixels = 0;
-  double _lastExtent = -1;
-  int _stableTicks = 0;
-
-  bool get _lastTurnLoading =>
-      widget.turns.isNotEmpty && widget.turns.last.isLoading.value;
-
   @override
   void initState() {
     super.initState();
     widget.scrollController.addListener(_onScroll);
-    _wasLastTurnLoading = _lastTurnLoading;
-    if (_wasLastTurnLoading) _startFollow();
   }
 
   @override
@@ -71,76 +54,17 @@ class ChatPageState extends State<ChatPage> {
       oldWidget.scrollController.removeListener(_onScroll);
       widget.scrollController.addListener(_onScroll);
     }
-    final lastLoading = _lastTurnLoading;
-    if (lastLoading && !_wasLastTurnLoading) {
-      _startFollow();
-    }
-    _wasLastTurnLoading = lastLoading;
   }
 
   @override
   void dispose() {
-    _followTimer?.cancel();
     widget.scrollController.removeListener(_onScroll);
     super.dispose();
-  }
-
-  void _startFollow() {
-    _followTimer?.cancel();
-    _following = true;
-    _stableTicks = 0;
-    _lastExtent = -1;
-    _followTimer = Timer.periodic(
-      const Duration(milliseconds: 200),
-      (_) => _followStep(),
-    );
-  }
-
-  void _stopFollow() {
-    _following = false;
-    _followTimer?.cancel();
-    _followTimer = null;
-  }
-
-  /// One follow step: if the content grew, glide to the new bottom. Small
-  /// 180ms hops every 200ms read as a smooth step-by-step upward scroll.
-  /// Ends once the extent has been stable for ~1.6s after loading finished
-  /// (covers the typewriter tail after results arrive).
-  void _followStep() {
-    if (!mounted || !widget.scrollController.hasClients) {
-      _stopFollow();
-      return;
-    }
-    final pos = widget.scrollController.position;
-    final extent = pos.maxScrollExtent;
-    if (extent > pos.pixels + 1) {
-      widget.scrollController.animateTo(
-        extent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
-    }
-    if (extent == _lastExtent && !_lastTurnLoading) {
-      _stableTicks++;
-      if (_stableTicks >= 8) _stopFollow();
-    } else {
-      _stableTicks = 0;
-    }
-    _lastExtent = extent;
   }
 
   void _onScroll() {
     if (!widget.scrollController.hasClients) return;
     final pos = widget.scrollController.position;
-    // User dragged up (pixels decreased and left the bottom zone): stop
-    // following so reading history is never interrupted. Content growth
-    // alone never decreases pixels, so it can't false-trigger this.
-    if (_following &&
-        pos.pixels < _lastPixels - 2 &&
-        pos.pixels < pos.maxScrollExtent - 80) {
-      _stopFollow();
-    }
-    _lastPixels = pos.pixels;
     final show = pos.maxScrollExtent - pos.pixels > 300;
     if (show != _showJumpToLatest) {
       setState(() => _showJumpToLatest = show);
@@ -307,8 +231,6 @@ class ChatPageState extends State<ChatPage> {
                                   duration: const Duration(milliseconds: 300),
                                   curve: Curves.easeOut,
                                 );
-                                // Re-attach to the stream if it's still going.
-                                _startFollow();
                               },
                             ),
                           ),
