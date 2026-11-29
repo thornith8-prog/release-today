@@ -38,7 +38,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 ```
 For local development you can avoid configuring backend CORS entirely: run
 `dart run tool/cors_proxy.dart` and set `NEWS_API_USE_CORS_PROXY=true` (already set
-in `.env`). The browser then calls `http://127.0.0.1:8787` (same origin), which
+in `.env`). The browser then calls `http://127.0.0.1:8501` (same origin), which
 proxies to the backend.
 
 ## Responsive behavior

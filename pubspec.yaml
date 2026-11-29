@@ -29,6 +29,9 @@ dev_dependencies:
   isar_generator: ^3.1.0+1
   build_runner: ^2.4.9
 
+server:
+  port: 8787
+
 flutter:
   uses-material-design: true
   assets:

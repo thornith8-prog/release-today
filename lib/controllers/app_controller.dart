@@ -47,8 +47,11 @@ class AppController extends GetxController {
   final languageCode = 'km'.obs;
 
   /// Appearance: `'system'`, `'light'` or `'dark'`. Persisted in GetStorage.
-  /// Static so the root widget can observe it before bindings run.
-  static final themeMode = 'system'.obs;
+  /// Static so the root widget can observe it before bindings run. Seeded
+  /// from storage here (GetStorage is initialized before runApp) so onInit
+  /// never writes it mid-build, which would dirty the root Obx during the
+  /// GetMaterialApp build.
+  static final themeMode = storedThemeMode().obs;
 
   /// Theme mode persisted in GetStorage, or `'system'` when none is saved.
   /// Safe to call before [AppController] is registered with Get.
@@ -94,7 +97,6 @@ class AppController extends GetxController {
     super.onInit();
     _restoreSession();
     _restoreLanguage();
-    themeMode.value = storedThemeMode();
   }
 
   /// Restores the signed-in user and access token from GetStorage so the
@@ -142,15 +144,6 @@ class AppController extends GetxController {
     final q = query.trim();
     if (q.isEmpty) return;
     recent.assignAll([q, ...recent.where((r) => r != q)].take(maxRecent));
-  }
-
-  // TODO(security): replace social login stub with OAuth 2.0 / OpenID Connect flow.
-  void login(String provider) {
-    if (Get.isRegistered<ApiClient>()) {
-      Get.find<ApiClient>().setAuthToken(null);
-    }
-    AuthStorage.clearTokens();
-    user.value = AppUser('Thornith', provider);
   }
 
   /// Registers a new user with email & password and sends a 6-digit OTP to their email.

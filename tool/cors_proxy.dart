@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 const String _targetBase = 'https://news-ai-d115c798.fastapicloud.dev';
-const int _port = 8787;
+const int _port = 8501;
 
 bool _isAllowedOrigin(String? origin) {
   if (origin == null) return false;

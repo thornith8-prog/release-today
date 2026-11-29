@@ -8,7 +8,7 @@ import '../core/theme.dart';
 Future<void> showContactUsDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     builder: (_) => const ContactUsDialog(),
   );
 }

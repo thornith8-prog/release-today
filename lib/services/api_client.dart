@@ -18,7 +18,7 @@ class ApiClient extends GetConnect {
 
   /// True when running in a browser served from `localhost` or `127.0.0.1`.
   /// Ensures a deployed build on a public domain never attempts to call
-  /// `127.0.0.1:8787` even if `.env` had `NEWS_API_USE_CORS_PROXY=true`.
+  /// `127.0.0.1:8501` even if `.env` had `NEWS_API_USE_CORS_PROXY=true`.
   bool get _isLocalBrowserOrigin {
     final origin = _pageOrigin ?? Uri.base;
     return (origin.scheme == 'http' || origin.scheme == 'https') &&

@@ -16,7 +16,7 @@ Future<void> showAuthDialog(
 }) {
   return showDialog<void>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     builder: (ctx) => _AuthDialog(initialMode: initialMode),
   );
 }
@@ -614,45 +614,6 @@ class _AuthDialogState extends State<_AuthDialog> {
                     : const SizedBox.shrink(),
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(child: Divider(color: context.colors.line)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'or'.tr,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: context.colors.muted,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-                Expanded(child: Divider(color: context.colors.line)),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _ProviderButton(
-              icon: Icons.g_mobiledata,
-              label: isSignUp ? 'sign_up_google'.tr : 'login_google'.tr,
-              onTap: _isSubmitting
-                  ? null
-                  : () {
-                      Get.find<AppController>().login('google');
-                      Navigator.of(context).pop();
-                    },
-            ),
-            const SizedBox(height: 10),
-            _ProviderButton(
-              icon: Icons.facebook,
-              label: isSignUp ? 'sign_up_facebook'.tr : 'login_facebook'.tr,
-              onTap: _isSubmitting
-                  ? null
-                  : () {
-                      Get.find<AppController>().login('facebook');
-                      Navigator.of(context).pop();
-                    },
-            ),
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1023,32 +984,3 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-class _ProviderButton extends StatelessWidget {
-  const _ProviderButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 44,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 24),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: context.colors.ink,
-          shape: const StadiumBorder(),
-          side: BorderSide(color: context.colors.line),
-        ),
-      ),
-    );
-  }
-}
