@@ -1,23 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:gif_view/gif_view.dart';
-import 'package:intl/intl.dart';
 
 import '../../controllers/results_controller.dart';
 import '../../controllers/search_bar_controller.dart';
 import '../../controllers/topic_entry_controller.dart';
 import '../../core/breakpoints.dart';
 import '../../core/theme.dart';
-import '../../data/models/article.dart';
 import '../../data/models/chat_turn.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../data/repositories/topic_entry_repository.dart';
-import '../../widgets/result_tile.dart';
-
-/// A single message in the chat conversation.
-enum _ChatRole { user, assistant }
+import 'chat_widgets.dart';
 
 /// Chat-style results page (single column, like ChatGPT).
 ///
@@ -26,7 +18,8 @@ enum _ChatRole { user, assistant }
 ///
 /// Multi-turn continuous chat:
 /// - When user submits a follow-up query from the search bar, it appends to
-///   the current list rather than destroying the page.
+///   the current list rather than destroying the page. The new question is
+///   pinned to the top of the viewport immediately while the answer loads.
 class ResultsPage extends StatefulWidget {
   const ResultsPage({
     super.key,
@@ -92,20 +85,23 @@ class _ResultsPageState extends State<ResultsPage> {
     }
   }
 
-  void _handleSearchSubmission(String query) async {
+  /// Appends the follow-up turn and immediately pins the new question to the
+  /// top of the viewport (ChatGPT-style), without waiting for the network.
+  /// The answer then streams in below while history stays above.
+  void _handleSearchSubmission(String query) {
     if (widget.isTopic) {
       final tag = 'topic-${widget.topicId}';
       if (Get.isRegistered<TopicEntryController>(tag: tag)) {
         final c = Get.find<TopicEntryController>(tag: tag);
-        await c.appendSearch(query);
-        _scrollToLastBubble(c.turns.toList());
+        c.appendSearch(query);
+        _scrollToLastPrompt(c.turns.toList());
       }
     } else {
       final tag = '${widget.query ?? ""}-${widget.searchTopicId ?? ""}';
       if (Get.isRegistered<ResultsController>(tag: tag)) {
         final c = Get.find<ResultsController>(tag: tag);
-        await c.appendSearch(query);
-        _scrollToLastBubble(c.turns.toList());
+        c.appendSearch(query);
+        _scrollToLastPrompt(c.turns.toList());
       }
     }
   }
@@ -130,20 +126,6 @@ class _ResultsPageState extends State<ResultsPage> {
       } else {
         _scroll.jumpTo(target);
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_scroll.hasClients) return;
-        if (_scroll.position.pixels < _scroll.position.maxScrollExtent) {
-          if (animate) {
-            _scroll.animateTo(
-              _scroll.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-            );
-          } else {
-            _scroll.jumpTo(_scroll.position.maxScrollExtent);
-          }
-        }
-      });
     });
   }
 
@@ -168,19 +150,6 @@ class _ResultsPageState extends State<ResultsPage> {
     });
   }
 
-  /// Scrolls so the last assistant message bubble (the last [_ChatBubble])
-  /// is visible at the bottom of the chat list when a new search is appended.
-  /// This keeps the conversation history visible above and the newest results
-  /// in view at the bottom, matching the natural chat scroll pattern.
-  /// Falls back to scrolling to the bottom when there are no turns.
-  void _scrollToLastBubble(List<ChatTurn> turns, {bool animate = true}) {
-    if (turns.isEmpty) {
-      _scrollToBottom(animate: animate);
-      return;
-    }
-    _scrollToBottom(animate: animate);
-  }
-
   @override
   Widget build(BuildContext context) {
     final pad = Breakpoints.pagePadding(context);
@@ -197,7 +166,7 @@ class _ResultsPageState extends State<ResultsPage> {
         builder: (c) {
           Widget? errorView;
           if (c.error.value != null && c.turns.isEmpty && c.entries.isEmpty) {
-            errorView = _ErrorBanner(
+            errorView = ChatErrorBanner(
               message: c.error.value!,
               onRetry: () {
                 _hasScrolledForInitialData = false;
@@ -246,7 +215,7 @@ class _ResultsPageState extends State<ResultsPage> {
       builder: (c) {
         Widget? errorView;
         if (c.error.value != null && c.turns.isEmpty && c.articles.isEmpty) {
-          errorView = _ErrorBanner(
+          errorView = ChatErrorBanner(
             message: c.error.value!,
             onRetry: () {
               _hasScrolledForInitialData = false;
@@ -282,8 +251,10 @@ class _ResultsPageState extends State<ResultsPage> {
   }
 }
 
-/// The chat page shell: header + scrolling multi-turn conversation list.
-class _ChatPage extends StatelessWidget {
+/// The chat page shell: header + scrolling multi-turn conversation list,
+/// centered in a readable column on wide screens, with a jump-to-latest
+/// button when the user has scrolled up into history.
+class _ChatPage extends StatefulWidget {
   const _ChatPage({
     required this.pad,
     required this.prompt,
@@ -308,522 +279,216 @@ class _ChatPage extends StatelessWidget {
   final bool isLoadingMore;
   final VoidCallback? onLoadMore;
 
-  Widget _buildTurn(BuildContext context, ChatTurn turn) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // User message bubble (right)
-        _ChatBubble(
-          key: turn.promptKey,
-          role: _ChatRole.user,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  turn.prompt,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  DateFormat('hh:mm a').format(turn.timestamp.toLocal()),
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        // Assistant response bubble (left)
-        Obx(() {
-          if (turn.isLoading.value && turn.articles.isEmpty) {
-            return const _ChatBubble(
-              role: _ChatRole.assistant,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: _TypingIndicator(),
-              ),
-            );
-          }
-          if (turn.error.value != null && turn.articles.isEmpty) {
-            return _ErrorBanner(
-              message: turn.error.value!,
-              onRetry: () => onRetryTurn(turn),
-            );
-          }
-          if (turn.articles.isEmpty) {
-            return const _EmptyChat(
-              message: 'no_results_found',
-            );
-          }
-          return _ChatBubble(
-            key: turn.responseKey,
-            role: _ChatRole.assistant,
-            child: _ResultItems(
-              items: turn.articles.toList(),
-              onLoadMore: () {},
-              hasMore: false,
-              isLoadingMore: false,
-            ),
-          );
-        }),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 10),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: pad),
-          child: Row(
-            children: [
-              const CircleAvatar(
-                radius: 16,
-                backgroundColor: AppColors.badge,
-                child: Icon(Icons.auto_awesome, color: Colors.white, size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Release Today',
-                      style: textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    Text(
-                      prompt,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.65),
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              // if (loading)
-              //   const SizedBox(
-              //     height: 18,
-              //     width: 18,
-              //     child: CircularProgressIndicator(strokeWidth: 2),
-              //   ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (topErrorView != null) topErrorView!,
-        Expanded(
-          child: ListView(
-            controller: scrollController,
-            padding: EdgeInsets.fromLTRB(pad, 8, pad, 90),
-            children: [
-              if (hasMore && onLoadMore != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Center(
-                    child: TextButton.icon(
-                      onPressed: onLoadMore,
-                      icon: isLoadingMore
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const SizedBox.shrink(),
-                      label: Text(
-                        isLoadingMore
-                            ? 'loading_older_entries'.tr
-                            : '',
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                  ),
-                ),
-              if (turns.isNotEmpty)
-                for (final turn in turns) _buildTurn(context, turn)
-              else if (loading) ...[
-                _ChatBubble(
-                  role: _ChatRole.user,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: Text(
-                      prompt,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const _ChatBubble(
-                  role: _ChatRole.assistant,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: _TypingIndicator(),
-                  ),
-                ),
-              ] else
-                const _EmptyChat(
-                  message: 'no_results_found',
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  State<_ChatPage> createState() => _ChatPageState();
 }
 
-/// A message bubble: user (right, colored) or assistant (left, card).
-class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({
-    super.key,
-    required this.role,
-    required this.child,
-  });
-
-  final _ChatRole role;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final isUser = role == _ChatRole.user;
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        decoration: BoxDecoration(
-          color: isUser ? AppColors.ink : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: isUser ? const Radius.circular(16) : Radius.zero,
-            bottomRight: isUser ? Radius.zero : const Radius.circular(16),
-          ),
-          border: isUser ? null : Border.all(color: AppColors.line),
-          boxShadow: isUser
-              ? null
-              : const [
-                  BoxShadow(
-                    color: Color(0x0F000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-        ),
-        child: child,
-      ),
-    );
-  }
-}
-
-/// Typing indicator shown while the assistant loads results.
-class _TypingIndicator extends StatelessWidget {
-  const _TypingIndicator();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GifView.asset(
-          'assets/gifs/gif_loading.gif',
-          width: 30,
-          height: 30,
-          frameRate: 150,
-          errorBuilder: (context, error, tryAgain) => const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          'searching_news'.tr,
-          style: TextStyle(
-            color: AppColors.ink.withValues(alpha: 0.6),
-            fontSize: 13,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Error banner shown when the assistant fails to load.
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({
-    required this.message,
-    required this.onRetry,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.red.shade50,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.red.shade200),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    message,
-                    style: const TextStyle(
-                      color: Colors.red,
-                      fontSize: 13,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: onRetry,
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text('retry'.tr),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Empty chat state when there are no results.
-class _EmptyChat extends StatelessWidget {
-  const _EmptyChat({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: AppColors.field,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.chat_bubble_outline,
-                size: 28, color: AppColors.line),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// List of result items rendered inside the assistant bubble.
-///
-/// Items are revealed one by one with a short gap between each until all
-/// data is shown, giving the assistant response a progressive stream effect.
-class _ResultItems extends StatefulWidget {
-  const _ResultItems({
-    required this.items,
-    required this.onLoadMore,
-    required this.hasMore,
-    required this.isLoadingMore,
-    this.streamInterval = const Duration(milliseconds: 120), // ignore: unused_element_parameter
-    this.streamEnabled = false, // ignore: unused_element_parameter
-  });
-
-  final List<ArticleData> items;
-  final VoidCallback onLoadMore;
-  final bool hasMore;
-  final bool isLoadingMore;
-
-  /// Delay between each revealed item.
-  final Duration streamInterval;
-
-  /// Whether to stream items in or show them all at once.
-  final bool streamEnabled;
-
-  static final Set<String> _streamedHistory = <String>{};
-
-  @override
-  State<_ResultItems> createState() => _ResultItemsState();
-}
-
-class _ResultItemsState extends State<_ResultItems> {
-  Timer? _timer;
-  int _displayedCount = 0;
-  bool _isComplete = false;
-
-  /// Content-based key so identical item lists don't re-stream across rebuilds.
-  String get _effectiveKey =>
-      widget.items.map((i) => '${i.url ?? i.title}::${i.summary?.length ?? 0}').join('\n');
-
-  bool _sameItems(List<ArticleData> a, List<ArticleData> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i].url != b[i].url || a[i].title != b[i].title) return false;
-    }
-    return true;
-  }
+class _ChatPageState extends State<_ChatPage> {
+  bool _showJumpToLatest = false;
 
   @override
   void initState() {
     super.initState();
-    _resetDisplay();
+    widget.scrollController.addListener(_onScroll);
   }
 
   @override
-  void didUpdateWidget(covariant _ResultItems oldWidget) {
+  void didUpdateWidget(covariant _ChatPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_sameItems(oldWidget.items, widget.items)) {
-      _resetDisplay();
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController.removeListener(_onScroll);
+      widget.scrollController.addListener(_onScroll);
     }
-  }
-
-  void _resetDisplay() {
-    _timer?.cancel();
-    final inTest =
-        WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    if (!widget.streamEnabled ||
-        widget.items.isEmpty ||
-        inTest ||
-        _ResultItems._streamedHistory.contains(_effectiveKey)) {
-      _displayedCount = widget.items.length;
-      _isComplete = true;
-    } else {
-      _displayedCount = 0;
-      _isComplete = false;
-      _startStreaming();
-    }
-  }
-
-  void _startStreaming() {
-    _timer = Timer.periodic(widget.streamInterval, (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        if (_displayedCount < widget.items.length) {
-          _displayedCount++;
-        }
-        if (_displayedCount >= widget.items.length) {
-          _isComplete = true;
-          _ResultItems._streamedHistory.add(_effectiveKey);
-          timer.cancel();
-        }
-      });
-    });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    widget.scrollController.removeListener(_onScroll);
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!widget.scrollController.hasClients) return;
+    final pos = widget.scrollController.position;
+    final show = pos.maxScrollExtent - pos.pixels > 300;
+    if (show != _showJumpToLatest) {
+      setState(() => _showJumpToLatest = show);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final item in widget.items.take(_displayedCount))
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: ResultTile(article: item),
-          ),
-        if (_isComplete && widget.isLoadingMore)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: SizedBox(
-              height: 16,
-              width: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        if (widget.hasMore &&
-            !widget.isLoadingMore &&
-            widget.items.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: widget.onLoadMore,
-                icon: const Icon(Icons.add, size: 16),
-                label: Text('load_more'.tr, style: const TextStyle(fontSize: 13)),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.badge,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
+    final textTheme = Theme.of(context).textTheme;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final pad = widget.pad;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 10),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.badge,
+                    child: Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Release Today',
+                          style: textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        Text(
+                          widget.prompt,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: AppColors.ink.withValues(alpha: 0.65),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-      ],
+            const SizedBox(height: 12),
+            if (widget.topErrorView != null) widget.topErrorView!,
+            Expanded(
+              child: Stack(
+                children: [
+                  ListView(
+                    controller: widget.scrollController,
+                    padding: EdgeInsets.fromLTRB(pad, 8, pad, 90),
+                    children: [
+                      if (widget.hasMore && widget.onLoadMore != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Center(
+                            child: TextButton.icon(
+                              onPressed:
+                                  widget.isLoadingMore ? null : widget.onLoadMore,
+                              icon: widget.isLoadingMore
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.history, size: 16),
+                              label: Text(
+                                widget.isLoadingMore
+                                    ? 'loading_older_entries'.tr
+                                    : 'load_older_entries'.tr,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.badge,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (widget.turns.isNotEmpty)
+                        for (final turn in widget.turns)
+                          ChatTurnView(
+                            turn: turn,
+                            onRetry: widget.onRetryTurn,
+                          )
+                      else if (widget.loading) ...[
+                        ChatAppear(
+                          child: ChatBubble(
+                            role: ChatRole.user,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                              child: Text(
+                                widget.prompt,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const ChatBubble(
+                          role: ChatRole.assistant,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                            child: ChatTypingIndicator(),
+                          ),
+                        ),
+                      ] else
+                        ChatEmpty(message: 'no_results_found'.tr),
+                    ],
+                  ),
+                  // Jump-to-latest: appears only when scrolled up into history.
+                  Positioned(
+                    right: pad,
+                    bottom: 16,
+                    child: AnimatedScale(
+                      scale: _showJumpToLatest ? 1 : 0.8,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      curve: Curves.easeOut,
+                      child: AnimatedOpacity(
+                        opacity: _showJumpToLatest ? 1 : 0,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        child: IgnorePointer(
+                          ignoring: !_showJumpToLatest,
+                          child: Material(
+                            color: Colors.white,
+                            shape: const CircleBorder(
+                              side: BorderSide(color: AppColors.line),
+                            ),
+                            elevation: 3,
+                            shadowColor: const Color(0x33000000),
+                            child: IconButton(
+                              tooltip: 'scroll_to_latest'.tr,
+                              icon: const Icon(Icons.arrow_downward,
+                                  size: 18, color: AppColors.ink),
+                              onPressed: () {
+                                if (!widget.scrollController.hasClients) return;
+                                widget.scrollController.animateTo(
+                                  widget.scrollController
+                                      .position.maxScrollExtent,
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOut,
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
-
-/// Renders text with a ChatGPT / Gemini-style typewriter stream animation.
