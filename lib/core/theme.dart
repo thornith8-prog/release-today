@@ -21,7 +21,11 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.white,
     dividerColor: AppColors.line,
+    // KantumruyPro covers Khmer and Latin, so both scripts render in one
+    // consistent family (bundled in fonts/, registered in pubspec.yaml).
+    fontFamily: 'KantumruyPro',
     textTheme: Typography.blackMountainView.apply(
+      fontFamily: 'KantumruyPro',
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,
     ),
