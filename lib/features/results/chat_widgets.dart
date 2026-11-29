@@ -234,7 +234,7 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
             color: AppColors.ink.withValues(alpha: 0.6),
             fontSize: 13,
             fontStyle: FontStyle.italic,
-          ),
+              fontWeight: const FontWeight(600)),
         ),
       ],
     );
@@ -396,13 +396,14 @@ class ChatTurnView extends StatelessWidget {
             final Widget content;
             if (turn.isLoading.value && turn.articles.isEmpty) {
               state = 'typing';
-              content = const ChatBubble(
-                role: ChatRole.assistant,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  child: ChatTypingIndicator(),
-                ),
-              );
+              content = const ChatTypingIndicator();
+              // content = const ChatBubble(
+              //   role: ChatRole.assistant,
+              //   child: Padding(
+              //     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              //     child: ChatTypingIndicator(),
+              //   ),
+              // );
             } else if (turn.error.value != null && turn.articles.isEmpty) {
               state = 'error';
               content = ChatErrorBanner(
