@@ -375,8 +375,11 @@ class _AuthDialogState extends State<_AuthDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: context.colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: context.colors.line),
+      ),
       insetPadding: const EdgeInsets.all(16),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -414,7 +417,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                         : 'sign_in_title'.tr,
                     style: textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
+                      color: context.colors.ink,
                     ),
                   ),
                 ),
@@ -431,7 +434,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                   ? 'sign_up_desc'.tr
                   : 'welcome_back'.tr,
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.7),
+                color: context.colors.muted,
               ),
             ),
             const SizedBox(height: 20),
@@ -568,17 +571,17 @@ class _AuthDialogState extends State<_AuthDialog> {
                     ? null
                     : (isSignUp ? _handleSignUp : _handleSignIn),
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.colors.ink,
+                  foregroundColor: context.colors.surface,
                   shape: const StadiumBorder(),
                 ),
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          color: Colors.white,
+                          color: context.colors.surface,
                         ),
                       )
                     : Text(
@@ -614,18 +617,18 @@ class _AuthDialogState extends State<_AuthDialog> {
             const SizedBox(height: 14),
             Row(
               children: [
-                const Expanded(child: Divider(color: AppColors.line)),
+                Expanded(child: Divider(color: context.colors.line)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     'or'.tr,
                     style: textTheme.labelSmall?.copyWith(
-                      color: AppColors.ink.withValues(alpha: 0.5),
+                      color: context.colors.muted,
                       letterSpacing: 0.8,
                     ),
                   ),
                 ),
-                const Expanded(child: Divider(color: AppColors.line)),
+                Expanded(child: Divider(color: context.colors.line)),
               ],
             ),
             const SizedBox(height: 14),
@@ -706,7 +709,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                 'verify_email'.tr,
                 style: textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
+                  color: context.colors.ink,
                 ),
               ),
             ),
@@ -723,7 +726,7 @@ class _AuthDialogState extends State<_AuthDialog> {
               ? 'enter_otp'.tr.replaceFirst('{email}', _maskEmail(email))
               : 'verify_email_no_email'.tr,
           style: textTheme.bodyMedium?.copyWith(
-            color: AppColors.ink.withValues(alpha: 0.75),
+            color: context.colors.muted,
           ),
         ),
         const SizedBox(height: 18),
@@ -785,17 +788,17 @@ class _AuthDialogState extends State<_AuthDialog> {
             onPressed:
                 (_isSubmitting || !isOtpComplete) ? null : _handleVerifyCode,
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
+              backgroundColor: context.colors.ink,
+              foregroundColor: context.colors.surface,
               shape: const StadiumBorder(),
             ),
             child: _isSubmitting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: Colors.white,
+                      color: context.colors.surface,
                     ),
                   )
                 : Text(
@@ -814,7 +817,7 @@ class _AuthDialogState extends State<_AuthDialog> {
             Text(
               '${'didnt_receive_code'.tr} ',
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.75),
+                color: context.colors.muted,
               ),
             ),
             if (_resendSecondsRemaining > 0)
@@ -822,7 +825,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                 'resend_in'.tr.replaceFirst('{seconds}', '$_resendSecondsRemaining'),
                 style: textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.ink.withValues(alpha: 0.5),
+                  color: context.colors.muted,
                 ),
               )
             else
@@ -864,19 +867,19 @@ class _AuthDialogState extends State<_AuthDialog> {
       prefixIcon: Icon(prefixIcon, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: AppColors.field,
+      fillColor: context.colors.field,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.line),
+        borderSide: BorderSide(color: context.colors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.line),
+        borderSide: BorderSide(color: context.colors.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.ink, width: 1.5),
+        borderSide: BorderSide(color: context.colors.accent, width: 1.5),
       ),
     );
   }
@@ -935,7 +938,7 @@ class _OtpDigitBoxState extends State<_OtpDigitBox> {
           textInputAction: TextInputAction.next,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.ink,
+                color: context.colors.ink,
               ),
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
@@ -944,23 +947,23 @@ class _OtpDigitBoxState extends State<_OtpDigitBox> {
           decoration: InputDecoration(
             counterText: '',
             filled: true,
-            fillColor: AppColors.field,
+            fillColor: context.colors.field,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.line),
+              borderSide: BorderSide(color: context.colors.line),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
                 color: widget.controller.text.isNotEmpty
-                    ? AppColors.ink
-                    : AppColors.line,
+                    ? context.colors.ink
+                    : context.colors.line,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.ink, width: 2),
+              borderSide: BorderSide(color: context.colors.accent, width: 2),
             ),
           ),
           onChanged: widget.onChanged,
@@ -979,11 +982,14 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isError ? const Color(0xFFFDEDED) : const Color(0xFFEAF3FF);
-    final borderColor =
-        isError ? const Color(0xFFF5C2C7) : const Color(0xFFB6D4FE);
+    final bgColor = isError
+        ? context.colors.danger.withValues(alpha: 0.08)
+        : context.colors.accentSoft;
+    final borderColor = isError
+        ? context.colors.danger.withValues(alpha: 0.35)
+        : context.colors.accent.withValues(alpha: 0.4);
     final textColor =
-        isError ? const Color(0xFF842029) : const Color(0xFF084298);
+        isError ? context.colors.danger : context.colors.badge;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1038,9 +1044,9 @@ class _ProviderButton extends StatelessWidget {
         icon: Icon(icon, size: 24),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
+          foregroundColor: context.colors.ink,
           shape: const StadiumBorder(),
-          side: const BorderSide(color: AppColors.line),
+          side: BorderSide(color: context.colors.line),
         ),
       ),
     );

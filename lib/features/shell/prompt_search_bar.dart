@@ -18,32 +18,43 @@ class PromptSearchBar extends GetView<SearchBarController> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.colors.field,
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: AppColors.line),
-              boxShadow: const [
-                BoxShadow(color: Color(0x1A1B2150), blurRadius: 24, offset: Offset(0, 4)),
+              border: Border.all(color: context.colors.line),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 4),
+                ),
               ],
             ),
             child: Row(
               children: [
-                const Icon(Icons.auto_awesome, color: AppColors.badge),
+                Icon(Icons.auto_awesome, color: context.colors.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: TextField(
                     controller: controller.textController,
                     textInputAction: TextInputAction.search,
                     onSubmitted: controller.submit,
+                    cursorColor: context.colors.accent,
                     decoration: InputDecoration(
                       hintText: 'search_news'.tr,
+                      filled: false,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),
                 IconButton.filled(
-                  style: IconButton.styleFrom(backgroundColor: AppColors.ink),
+                  style: IconButton.styleFrom(
+                    backgroundColor: context.colors.accent,
+                    foregroundColor: context.colors.onAccent,
+                  ),
                   icon: const Icon(Icons.arrow_upward),
                   tooltip: 'search'.tr,
                   onPressed: () => controller.submit(),

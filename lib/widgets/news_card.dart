@@ -30,11 +30,13 @@ class NewsCard extends StatelessWidget {
         final logoSize = isNarrow ? 32.0 : 36.0;
 
         return Material(
-          color: AppColors.ink,
+          // Stays dark in both themes: white title text sits on the image
+          // and its bottom scrim.
+          color: const Color(0xFF0A0E28),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: AppColors.line),
+            side: BorderSide(color: context.colors.line),
           ),
           child: InkWell(
             onTap: _open,
@@ -89,8 +91,8 @@ class NewsCard extends StatelessWidget {
                     width: logoSize,
                     height: logoSize,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                        color: AppColors.badge, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                        color: context.colors.accent, shape: BoxShape.circle),
                     child: (article.logoUrl != null && article.logoUrl!.isNotEmpty)
                         ? Image.network(
                             article.logoUrl!,
@@ -115,13 +117,21 @@ class NewsCard extends StatelessWidget {
                 Positioned(
                     top: 5,
                     right: 8,
-                    child: Text(
-                      _getCurrentDate(article.publishedAtText),
-                      style: TextStyle(
-                          color: Colors.black,
-                          fontSize: titleFontSize,
-                          fontWeight: FontWeight.bold,
-                          height: 1.25),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _getCurrentDate(article.publishedAtText),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: titleFontSize - 2,
+                            fontWeight: FontWeight.bold,
+                            height: 1.25),
+                      ),
                     )),
                 // Separate tap target, so sharing doesn't also open the article.
                 Positioned(

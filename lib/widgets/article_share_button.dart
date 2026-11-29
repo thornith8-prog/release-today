@@ -72,15 +72,15 @@ class ArticleShareButton extends StatelessWidget {
 
     return PopupMenuButton<_ShareAction>(
       tooltip: 'share'.tr,
-      color: Colors.white,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: context.colors.line),
       ),
       onSelected: (a) => _onSelected(context, a),
       itemBuilder: (_) => [
         _item(_ShareAction.copy, 'copy_link'.tr,
-            const Icon(Icons.link, size: 20, color: AppColors.ink)),
+            Icon(Icons.link, size: 20, color: context.colors.ink)),
         const PopupMenuDivider(),
         _item(_ShareAction.telegram, 'Telegram',
             const Icon(Icons.telegram, size: 20, color: Color(0xFF229ED9))),
@@ -88,16 +88,17 @@ class ArticleShareButton extends StatelessWidget {
             const Icon(Icons.facebook, size: 20, color: Color(0xFF1877F2))),
         _item(_ShareAction.linkedin, 'LinkedIn',
             const _Glyph('in', Color(0xFF0A66C2))),
-        _item(_ShareAction.x, 'X', const _Glyph('𝕏', Colors.black)),
+        _item(_ShareAction.x, 'X',
+            _Glyph('𝕏', context.colors.ink, fg: context.colors.surface)),
       ],
       child: Container(
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.9),
+          color: context.colors.surface.withValues(alpha: 0.9),
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.share, size: 18, color: AppColors.ink),
+        child: Icon(Icons.share, size: 18, color: context.colors.ink),
       ),
     );
   }
@@ -105,10 +106,11 @@ class ArticleShareButton extends StatelessWidget {
 
 /// Text badge for brands that Material Icons doesn't include.
 class _Glyph extends StatelessWidget {
-  const _Glyph(this.text, this.color);
+  const _Glyph(this.text, this.color, {this.fg = Colors.white});
 
   final String text;
   final Color color;
+  final Color fg;
 
   @override
   Widget build(BuildContext context) {
@@ -122,8 +124,8 @@ class _Glyph extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: fg,
           fontWeight: FontWeight.w800,
           fontSize: 12,
           height: 1,

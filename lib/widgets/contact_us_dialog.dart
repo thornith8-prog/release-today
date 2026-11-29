@@ -120,7 +120,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
     final textTheme = Theme.of(context).textTheme;
 
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       insetPadding: const EdgeInsets.all(16),
       child: ConstrainedBox(
@@ -140,7 +140,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                         'contact_us'.tr,
                         style: textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
+                          color: context.colors.ink,
                         ),
                       ),
                     ),
@@ -155,7 +155,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                 Text(
                   'contact_us_subtitle'.tr,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.ink.withValues(alpha: 0.7),
+                    color: context.colors.muted,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -163,13 +163,15 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: context.colors.danger.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade200),
+                      border: Border.all(
+                        color: context.colors.danger.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Text(
                       _errorMessage!,
-                      style: TextStyle(color: Colors.red.shade800, fontSize: 13),
+                      style: TextStyle(color: context.colors.danger, fontSize: 13),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -248,17 +250,17 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                   child: FilledButton.icon(
                     onPressed: _isSubmitting ? null : _submit,
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.colors.ink,
+                      foregroundColor: context.colors.surface,
                       shape: const StadiumBorder(),
                     ),
                     icon: _isSubmitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.2,
-                              color: Colors.white,
+                              color: context.colors.surface,
                             ),
                           )
                         : const Icon(Icons.send, size: 18),
@@ -271,18 +273,18 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                 const SizedBox(height: 22),
                 Row(
                   children: [
-                    const Expanded(child: Divider(color: AppColors.line)),
+                    Expanded(child: Divider(color: context.colors.line)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
                         'or_find_us_on'.tr,
                         style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.ink.withValues(alpha: 0.5),
+                          color: context.colors.muted,
                           letterSpacing: 0.8,
                         ),
                       ),
                     ),
-                    const Expanded(child: Divider(color: AppColors.line)),
+                    Expanded(child: Divider(color: context.colors.line)),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -331,18 +333,18 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
       prefixIcon: icon == null ? null : Icon(icon, size: 20),
       alignLabelWithHint: true,
       filled: true,
-      fillColor: AppColors.field,
+      fillColor: context.colors.field,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.line),
+        borderSide: BorderSide(color: context.colors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.line),
+        borderSide: BorderSide(color: context.colors.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.ink, width: 1.4),
+        borderSide: BorderSide(color: context.colors.accent, width: 1.4),
       ),
     );
   }
@@ -368,10 +370,10 @@ class _SocialButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: iconWidget ?? Icon(icon, color: color, size: 20),
-      label: Text(label, style: const TextStyle(color: AppColors.ink)),
+      label: Text(label, style: TextStyle(color: context.colors.ink)),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: context.colors.line),
         shape: const StadiumBorder(),
       ),
     );

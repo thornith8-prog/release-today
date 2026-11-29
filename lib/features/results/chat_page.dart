@@ -88,10 +88,11 @@ class ChatPageState extends State<ChatPage> {
               padding: EdgeInsets.symmetric(horizontal: pad),
               child: Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 16,
-                    backgroundColor: AppColors.badge,
-                    child: Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+                    backgroundColor: context.colors.accent,
+                    child: Icon(Icons.auto_awesome,
+                        color: context.colors.onAccent, size: 18),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -102,13 +103,13 @@ class ChatPageState extends State<ChatPage> {
                           'Release Today',
                           style: textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                            color: context.colors.ink,
                           ),
                         ),
                         Text(
                           widget.prompt,
                           style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.ink.withValues(alpha: 0.65),
+                            color: context.colors.muted,
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 2,
@@ -151,7 +152,7 @@ class ChatPageState extends State<ChatPage> {
                                 style: const TextStyle(fontSize: 13),
                               ),
                               style: TextButton.styleFrom(
-                                foregroundColor: AppColors.badge,
+                                foregroundColor: context.colors.badge,
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 10),
                               ),
@@ -173,8 +174,8 @@ class ChatPageState extends State<ChatPage> {
                                   const EdgeInsets.fromLTRB(16, 12, 16, 12),
                               child: Text(
                                 widget.prompt,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: context.colors.ink,
                                   fontWeight: FontWeight.w600,
                                   height: 1.35,
                                 ),
@@ -213,16 +214,16 @@ class ChatPageState extends State<ChatPage> {
                         child: IgnorePointer(
                           ignoring: !_showJumpToLatest,
                           child: Material(
-                            color: Colors.white,
-                            shape: const CircleBorder(
-                              side: BorderSide(color: AppColors.line),
+                            color: context.colors.surface,
+                            shape: CircleBorder(
+                              side: BorderSide(color: context.colors.line),
                             ),
                             elevation: 3,
-                            shadowColor: const Color(0x33000000),
+                            shadowColor: Colors.black.withValues(alpha: 0.2),
                             child: IconButton(
                               tooltip: 'scroll_to_latest'.tr,
-                              icon: const Icon(Icons.arrow_downward,
-                                  size: 18, color: AppColors.ink),
+                              icon: Icon(Icons.arrow_downward,
+                                  size: 18, color: context.colors.ink),
                               onPressed: () {
                                 if (!widget.scrollController.hasClients) return;
                                 widget.scrollController.animateTo(

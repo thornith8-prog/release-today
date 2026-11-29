@@ -70,21 +70,21 @@ class ChatBubble extends StatelessWidget {
           ),
           margin: const EdgeInsets.symmetric(vertical: 2),
           decoration: BoxDecoration(
-            color: isUser ? AppColors.ink : Colors.white,
+            color: isUser ? context.colors.field : context.colors.surface,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(16),
               topRight: const Radius.circular(16),
               bottomLeft: isUser ? const Radius.circular(16) : Radius.zero,
               bottomRight: isUser ? Radius.zero : const Radius.circular(16),
             ),
-            border: isUser ? null : Border.all(color: AppColors.line),
+            border: isUser ? null : Border.all(color: context.colors.line),
             boxShadow: isUser
                 ? null
-                : const [
+                : [
                     BoxShadow(
-                      color: Color(0x0F000000),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 10,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ],
           ),
@@ -108,18 +108,19 @@ class ChatAssistantHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
       child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 11,
-            backgroundColor: AppColors.badge,
-            child: Icon(Icons.auto_awesome, color: Colors.white, size: 12),
+            backgroundColor: context.colors.accent,
+            child: Icon(Icons.auto_awesome,
+                color: context.colors.onAccent, size: 12),
           ),
           const SizedBox(width: 8),
-          const Text(
+          Text(
             'Release Today',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+              color: context.colors.ink,
             ),
           ),
           const SizedBox(width: 8),
@@ -127,16 +128,16 @@ class ChatAssistantHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.field,
+                color: context.colors.field,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.line),
+                border: Border.all(color: context.colors.line),
               ),
               child: Text(
                 'results_count'.trParams({'count': '$count'}),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.ink.withValues(alpha: 0.6),
+                  color: context.colors.muted,
                 ),
               ),
             ),
@@ -146,7 +147,7 @@ class ChatAssistantHeader extends StatelessWidget {
               onPressed: onRetry,
               tooltip: 'retry'.tr,
               icon: const Icon(Icons.refresh, size: 18),
-              color: AppColors.ink.withValues(alpha: 0.55),
+              color: context.colors.muted,
               visualDensity: VisualDensity.compact,
             ),
         ],
@@ -217,7 +218,7 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
                       height: 7,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.badge
+                        color: context.colors.accent
                             .withValues(alpha: 0.25 + 0.75 * active),
                       ),
                     ),
@@ -231,10 +232,11 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
         Text(
           'searching_news'.tr,
           style: TextStyle(
-            color: AppColors.ink.withValues(alpha: 0.6),
+            color: context.colors.muted,
             fontSize: 13,
             fontStyle: FontStyle.italic,
-              fontWeight: const FontWeight(600)),
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
@@ -260,9 +262,11 @@ class ChatErrorBanner extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.red.shade50,
+          color: context.colors.danger.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.red.shade200),
+          border: Border.all(
+            color: context.colors.danger.withValues(alpha: 0.35),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,13 +274,14 @@ class ChatErrorBanner extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 18),
+                Icon(Icons.error_outline,
+                    color: context.colors.danger, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     message,
-                    style: const TextStyle(
-                      color: Colors.red,
+                    style: TextStyle(
+                      color: context.colors.danger,
                       fontSize: 13,
                       height: 1.3,
                     ),
@@ -290,7 +295,7 @@ class ChatErrorBanner extends StatelessWidget {
               child: TextButton(
                 onPressed: onRetry,
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.red,
+                  foregroundColor: context.colors.danger,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -320,21 +325,21 @@ class ChatEmpty extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.field,
+          color: context.colors.field,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.line),
+          border: Border.all(color: context.colors.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.chat_bubble_outline,
-                size: 28, color: AppColors.line),
+            Icon(Icons.chat_bubble_outline,
+                size: 28, color: context.colors.muted),
             const SizedBox(height: 10),
             Text(
               message,
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.7),
+                color: context.colors.muted,
               ),
             ),
           ],
@@ -372,8 +377,8 @@ class ChatTurnView extends StatelessWidget {
                 children: [
                   Text(
                     turn.prompt,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.colors.ink,
                       fontWeight: FontWeight.w600,
                       height: 1.35,
                     ),
@@ -381,8 +386,8 @@ class ChatTurnView extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     DateFormat('hh:mm a').format(turn.timestamp.toLocal()),
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: context.colors.muted,
                       fontSize: 11,
                     ),
                   ),

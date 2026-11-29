@@ -16,8 +16,8 @@ class PillButton extends StatelessWidget {
       return FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
+          backgroundColor: context.colors.ink,
+          foregroundColor: context.colors.surface,
           shape: const StadiumBorder(),
           padding: padding,
         ),
@@ -27,9 +27,9 @@ class PillButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.ink,
+        foregroundColor: context.colors.ink,
         shape: const StadiumBorder(),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: context.colors.line),
         padding: padding,
       ),
       child: Text(label),

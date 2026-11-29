@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../controllers/telegram_controller.dart';
 import '../../core/breakpoints.dart';
+import '../../core/theme.dart';
 
 /// Support / demo page showing that Release Today runs as a Telegram Mini App.
 ///
@@ -123,8 +124,8 @@ class _StatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = inTelegram
-        ? Colors.green.shade700
-        : (error != null ? Colors.red.shade700 : Colors.grey.shade700);
+        ? context.colors.badge
+        : (error != null ? context.colors.danger : context.colors.muted);
     final bg = color.withValues(alpha: 0.1);
     return Container(
       padding: const EdgeInsets.all(16),
@@ -242,7 +243,7 @@ class _UserCard extends StatelessWidget {
                       Text(
                         '@$username',
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: context.colors.muted,
                           fontSize: 13,
                         ),
                       ),
@@ -263,7 +264,7 @@ class _UserCard extends StatelessWidget {
               'init_data_raw'.tr,
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey.shade600,
+                color: context.colors.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -271,7 +272,7 @@ class _UserCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.05),
+                color: context.colors.ink.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -301,7 +302,7 @@ class _InfoTile extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+          Text(label, style: TextStyle(color: context.colors.muted, fontSize: 13)),
           Text(value, style: const TextStyle(fontSize: 13)),
         ],
       ),
@@ -375,7 +376,7 @@ class _NotInTelegramBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: context.colors.field,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -390,7 +391,7 @@ class _NotInTelegramBox extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'outside_telegram_desc'.tr,
-            style: TextStyle(color: Colors.grey.shade700, height: 1.4),
+            style: TextStyle(color: context.colors.muted, height: 1.4),
           ),
         ],
       ),

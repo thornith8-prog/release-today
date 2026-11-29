@@ -8,6 +8,7 @@ import '../../core/navigation.dart';
 import '../../core/theme.dart';
 import '../../data/models/topic.dart';
 import '../../widgets/auth_dialog.dart';
+import '../../widgets/theme_menu.dart';
 
 class AppSidebar extends GetView<AppController> {
   const AppSidebar({
@@ -39,8 +40,6 @@ class AppSidebar extends GetView<AppController> {
         dense: dense,
         selected: selected,
         shape: _tileShape,
-        selectedColor: AppColors.ink,
-        selectedTileColor: AppColors.ink.withValues(alpha: 0.08),
         leading: leading,
         title: title,
         onTap: () {
@@ -101,7 +100,7 @@ class AppSidebar extends GetView<AppController> {
                           child: Text(
                             tc.error.value!,
                             style: textTheme.bodySmall
-                                ?.copyWith(color: AppColors.avatar),
+                                ?.copyWith(color: context.colors.danger),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -115,9 +114,6 @@ class AppSidebar extends GetView<AppController> {
                             shape: _tileShape,
                             selected: t.id != null &&
                                 currentPath == '/topics/${t.id}/entries',
-                            selectedColor: AppColors.ink,
-                            selectedTileColor:
-                                AppColors.ink.withValues(alpha: 0.08),
                             contentPadding:
                                 const EdgeInsets.symmetric(horizontal: 16),
                             leading: const Icon(Icons.label_outline, size: 20),
@@ -132,8 +128,9 @@ class AppSidebar extends GetView<AppController> {
                                 : null,
                             trailing: (t.id != null)
                                 ? IconButton(
-                                    icon: const Icon(Icons.delete_outline,
-                                        size: 18, color: AppColors.avatar),
+                                    icon: Icon(Icons.delete_outline,
+                                        size: 18,
+                                        color: context.colors.danger),
                                     tooltip: 'Delete topic',
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
@@ -247,6 +244,7 @@ class AppSidebar extends GetView<AppController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 1),
+        const ThemeMenuTile(),
         _userProfile(context, textTheme),
         Center(
           child: Text(
@@ -277,7 +275,7 @@ class AppSidebar extends GetView<AppController> {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: AppColors.avatar,
+                    backgroundColor: context.colors.avatar,
                     child: Text(
                       user.name.characters.first.toUpperCase(),
                       style: const TextStyle(color: Colors.white, fontSize: 20),
@@ -314,10 +312,10 @@ class AppSidebar extends GetView<AppController> {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 18,
-                  backgroundColor: AppColors.avatar,
-                  child: Icon(
+                  backgroundColor: context.colors.avatar,
+                  child: const Icon(
                     Icons.login,
                     color: Colors.white,
                     size: 20,
@@ -343,15 +341,15 @@ class AppSidebar extends GetView<AppController> {
     showDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: 0.1),
+      barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (ctx) => Dialog(
         alignment: Alignment.bottomLeft,
-        backgroundColor: Colors.white,
+        backgroundColor: ctx.colors.surface,
         elevation: 6,
         shadowColor: Colors.black.withValues(alpha: 0.2),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.line),
+          side: BorderSide(color: ctx.colors.line),
         ),
         insetPadding:
             const EdgeInsets.only(left: 12, bottom: 84, right: 12, top: 12),
@@ -371,7 +369,7 @@ class AppSidebar extends GetView<AppController> {
                       children: [
                         CircleAvatar(
                           radius: 20,
-                          backgroundColor: AppColors.avatar,
+                          backgroundColor: ctx.colors.avatar,
                           child: Text(
                             user.name.characters.first.toUpperCase(),
                             style: const TextStyle(
@@ -393,7 +391,7 @@ class AppSidebar extends GetView<AppController> {
                                     .titleSmall
                                     ?.copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.ink,
+                                      color: ctx.colors.ink,
                                     ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -407,8 +405,7 @@ class AppSidebar extends GetView<AppController> {
                                       .textTheme
                                       .bodySmall
                                       ?.copyWith(
-                                        color: AppColors.ink
-                                            .withValues(alpha: 0.6),
+                                        color: ctx.colors.muted,
                                       ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -425,7 +422,7 @@ class AppSidebar extends GetView<AppController> {
                         Icon(
                           Icons.lock_outline,
                           size: 14,
-                          color: AppColors.ink.withValues(alpha: 0.5),
+                          color: ctx.colors.muted,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -436,7 +433,7 @@ class AppSidebar extends GetView<AppController> {
                                 .textTheme
                                 .bodySmall
                                 ?.copyWith(
-                                  color: AppColors.ink.withValues(alpha: 0.5),
+                                  color: ctx.colors.muted,
                                   fontSize: 12,
                                 ),
                             maxLines: 1,
@@ -449,17 +446,17 @@ class AppSidebar extends GetView<AppController> {
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.verified_outlined,
                             size: 14,
-                            color: AppColors.badge,
+                            color: ctx.colors.badge,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             'verified_account'.tr,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.badge,
+                                      color: ctx.colors.badge,
                                       fontWeight: FontWeight.w500,
                                       fontSize: 12,
                                     ),
@@ -475,7 +472,7 @@ class AppSidebar extends GetView<AppController> {
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 leading:
-                    const Icon(Icons.logout, size: 20, color: AppColors.avatar),
+                    Icon(Icons.logout, size: 20, color: ctx.colors.danger),
                 title: Text('sign_out'.tr),
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -510,7 +507,8 @@ class AppSidebar extends GetView<AppController> {
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              style: TextButton.styleFrom(
+                  foregroundColor: dialogContext.colors.danger),
               child: Text('delete'.tr),
             ),
           ],

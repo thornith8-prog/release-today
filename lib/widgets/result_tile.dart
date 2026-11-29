@@ -63,7 +63,7 @@ class ResultTile extends StatelessWidget {
             ? streamDelay + const Duration(milliseconds: 200)
             : Duration.zero,
         style: textTheme.bodyMedium?.copyWith(
-          color: AppColors.ink.withValues(alpha: 0.75),
+          color: context.colors.ink.withValues(alpha: 0.85),
           height: 1.4,
         ),
       );
@@ -87,7 +87,7 @@ class ResultTile extends StatelessWidget {
       startDelay: streamText ? streamDelay : Duration.zero,
       style: textTheme.bodyLarge?.copyWith(
         fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        color: context.colors.ink,
         height: 1.3,
       ),
     );
@@ -153,13 +153,13 @@ class ResultTile extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.badge.withValues(alpha: 0.1),
+                        color: context.colors.accentSoft,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         source,
-                        style: const TextStyle(
-                          color: AppColors.badge,
+                        style: TextStyle(
+                          color: context.colors.badge,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -171,7 +171,7 @@ class ResultTile extends StatelessWidget {
                     Text(
                       _getCurrentDate(publishedAtText),
                       style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.5),
+                        color: context.colors.muted,
                         fontSize: 12,
                       ),
                     ),
@@ -345,7 +345,7 @@ class _StreamingTextState extends State<StreamingText> {
             TextSpan(
               text: ' ▍',
               style: (widget.style ?? const TextStyle()).copyWith(
-                color: AppColors.badge.withValues(alpha: 0.7),
+                color: context.colors.accent.withValues(alpha: 0.7),
                 fontWeight: FontWeight.bold,
               ),
             ),

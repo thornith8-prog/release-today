@@ -28,21 +28,21 @@ class PartnerCircle extends StatelessWidget {
     await launchUrl(uri, webOnlyWindowName: '_blank');
   }
 
-  Widget _buildFallback() {
+  Widget _buildFallback(BuildContext context) {
     final name = (partner.name ?? '').trim();
     if (name.isNotEmpty) {
       return Center(
         child: Text(
           name.substring(0, 1).toUpperCase(),
-          style: const TextStyle(
-            color: AppColors.ink,
+          style: TextStyle(
+            color: context.colors.ink,
             fontWeight: FontWeight.w600,
             fontSize: 16,
           ),
         ),
       );
     }
-    return const Icon(Icons.public, size: 20, color: AppColors.ink);
+    return Icon(Icons.public, size: 20, color: context.colors.ink);
   }
 
   @override
@@ -54,10 +54,10 @@ class PartnerCircle extends StatelessWidget {
       width: size,
       height: size,
       child: Material(
-        color: AppColors.field,
+        color: context.colors.field,
         clipBehavior: Clip.antiAlias,
-        shape: const CircleBorder(
-          side: BorderSide(color: AppColors.line),
+        shape: CircleBorder(
+          side: BorderSide(color: context.colors.line),
         ),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -69,9 +69,10 @@ class PartnerCircle extends StatelessWidget {
                   height: size,
                   fit: BoxFit.contain,
                   webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                  errorBuilder: (context, error, stack) => _buildFallback(),
+                  errorBuilder: (context, error, stack) =>
+                      _buildFallback(context),
                 )
-              : _buildFallback(),
+              : _buildFallback(context),
         ),
       ),
     );

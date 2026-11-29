@@ -120,7 +120,7 @@ class _HeadingBlock extends _HtmlBlock {
 
     final style = (base ?? const TextStyle()).copyWith(
       fontWeight: FontWeight.w600,
-      color: AppColors.ink,
+      color: context.colors.ink,
     );
 
     return Text(
@@ -144,9 +144,9 @@ class _ParagraphBlock extends _HtmlBlock {
   Widget build(BuildContext context) {
     final bodyStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
           height: 1.7,
-          color: AppColors.ink.withValues(alpha: 0.9),
+          color: context.colors.ink.withValues(alpha: 0.9),
         ) ??
-        const TextStyle(height: 1.7, color: AppColors.ink);
+        TextStyle(height: 1.7, color: context.colors.ink);
 
     final spans = _parseInlineSpans(context, htmlContent, bodyStyle);
 
@@ -173,9 +173,9 @@ class _ListBlock extends _HtmlBlock {
 
     final bodyStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
           height: 1.6,
-          color: AppColors.ink.withValues(alpha: 0.9),
+          color: context.colors.ink.withValues(alpha: 0.9),
         ) ??
-        const TextStyle(height: 1.6, color: AppColors.ink);
+        TextStyle(height: 1.6, color: context.colors.ink);
 
     if (matches.isEmpty) {
       // If no <li> found, fall back to paragraph

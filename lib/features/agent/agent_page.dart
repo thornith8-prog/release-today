@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../core/theme.dart';
+
 /// Placeholder Agent page.
 ///
 /// Shown until the Agent feature is implemented.
@@ -24,7 +26,7 @@ class AgentPage extends StatelessWidget {
           Text(
             'coming_soon'.tr,
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: context.colors.muted,
               fontSize: 16,
             ),
           ),

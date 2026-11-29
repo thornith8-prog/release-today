@@ -48,7 +48,7 @@ class _AppShellState extends State<AppShell> {
           ? null
           : Drawer(
               width: 300,
-              backgroundColor: Colors.white,
+              backgroundColor: context.colors.sidebar,
               child: SafeArea(
                 child: AppSidebar(
                   currentPath: widget.currentPath,
@@ -124,8 +124,11 @@ class _AnimatedSidebar extends StatelessWidget {
                   excluding: !open,
                   child: Container(
                     width: _width,
-                    decoration: const BoxDecoration(
-                      border: Border(right: BorderSide(color: AppColors.line)),
+                    decoration: BoxDecoration(
+                      color: context.colors.sidebar,
+                      border: Border(
+                        right: BorderSide(color: context.colors.line),
+                      ),
                     ),
                     child: AppSidebar(currentPath: currentPath),
                   ),

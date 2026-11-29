@@ -97,8 +97,9 @@ class _LanguageSwitch extends GetView<AppController> {
             if (next == null) return;
             controller.setLanguage(next);
           },
-          style: textTheme.labelSmall?.copyWith(color: AppColors.ink),
-          iconEnabledColor: AppColors.ink,
+          style: textTheme.labelSmall?.copyWith(color: context.colors.ink),
+          iconEnabledColor: context.colors.ink,
+          dropdownColor: context.colors.surface,
           borderRadius: BorderRadius.circular(8),
           padding: const EdgeInsets.symmetric(horizontal: 8),
         ),

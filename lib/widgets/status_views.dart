@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 import '../core/breakpoints.dart';
 import '../core/theme.dart';
 
+/// Theme-aware shimmer sweep: base fill with a slightly contrasting highlight.
+List<Color> _shimmerColors(BuildContext context) {
+  final base = context.colors.field;
+  final highlight = Color.lerp(base, context.colors.ink, 0.08)!;
+  return [base, highlight, base];
+}
+
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.height = 140});
   final double height;
@@ -95,11 +102,7 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: const [
-                Color(0xFFEBEBF2),
-                Color(0xFFF7F7FA),
-                Color(0xFFEBEBF2),
-              ],
+              colors: _shimmerColors(context),
               stops: [
                 (_controller.value - 0.3).clamp(0.0, 1.0),
                 _controller.value.clamp(0.0, 1.0),
@@ -195,11 +198,7 @@ class _EmptyViewState extends State<EmptyView>
         final shimmerGradient = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: const [
-            Color(0xFFEBEBF2),
-            Color(0xFFF7F7FA),
-            Color(0xFFEBEBF2),
-          ],
+          colors: _shimmerColors(context),
           stops: [
             (_controller.value - 0.3).clamp(0.0, 1.0),
             _controller.value.clamp(0.0, 1.0),
@@ -287,11 +286,7 @@ class _ShimmerCarouselState extends State<ShimmerCarousel>
         final shimmerGradient = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: const [
-            Color(0xFFEBEBF2),
-            Color(0xFFF7F7FA),
-            Color(0xFFEBEBF2),
-          ],
+          colors: _shimmerColors(context),
           stops: [
             (_controller.value - 0.3).clamp(0.0, 1.0),
             _controller.value.clamp(0.0, 1.0),
@@ -339,9 +334,9 @@ class ShimmerNewsCard extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F8),
+        color: context.colors.field,
         borderRadius: borderRadius,
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.colors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -360,7 +355,7 @@ class ShimmerNewsCard extends StatelessWidget {
               width: 75,
               height: 14,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.75),
+                color: context.colors.surface.withValues(alpha: 0.75),
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -378,7 +373,7 @@ class ShimmerNewsCard extends StatelessWidget {
                   width: double.infinity,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: context.colors.surface.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -387,7 +382,7 @@ class ShimmerNewsCard extends StatelessWidget {
                   width: double.infinity,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: context.colors.surface.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -396,7 +391,7 @@ class ShimmerNewsCard extends StatelessWidget {
                   width: 100,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: context.colors.surface.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -411,7 +406,7 @@ class ShimmerNewsCard extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.85),
+                color: context.colors.surface.withValues(alpha: 0.85),
                 shape: BoxShape.circle,
               ),
             ),

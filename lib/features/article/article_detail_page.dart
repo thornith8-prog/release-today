@@ -110,7 +110,7 @@ class _ArticleView extends StatelessWidget {
                 },
                 errorBuilder: (context, error, stack) => Container(
                   height: 260,
-                  color: AppColors.field,
+                  color: context.colors.field,
                   alignment: Alignment.center,
                   child: Image.asset('assets/icons/ic_news.png'),
                 ),
@@ -128,20 +128,20 @@ class _ArticleView extends StatelessWidget {
                 if (dateText.isNotEmpty)
                   Text(
                     dateText,
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.ink.withValues(alpha: 0.5)),
+                    style: textTheme.bodySmall?.copyWith(color: context.colors.muted),
                   ),
                 if (article.source != null && article.source!.isNotEmpty) ...[
                   if (dateText.isNotEmpty) const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.badge.withValues(alpha: 0.1),
+                      color: context.colors.accentSoft,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       article.source!,
-                      style: const TextStyle(
-                        color: AppColors.badge,
+                      style: TextStyle(
+                        color: context.colors.badge,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -155,7 +155,7 @@ class _ArticleView extends StatelessWidget {
           if (article.summary != null && article.summary!.isNotEmpty) ...[
             Text(
               article.summary!,
-              style: textTheme.bodyMedium?.copyWith(height: 1.5, color: AppColors.ink.withValues(alpha: 0.9)),
+              style: textTheme.bodyMedium?.copyWith(height: 1.5, color: context.colors.ink.withValues(alpha: 0.9)),
             ),
             const SizedBox(height: 20),
           ],
@@ -193,7 +193,7 @@ class _FallbackView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.article_outlined, size: 48, color: AppColors.line),
+          Icon(Icons.article_outlined, size: 48, color: context.colors.muted),
           const SizedBox(height: 16),
           Text(
             'article_number'.tr.replaceFirst('{id}', articleId),
@@ -203,7 +203,7 @@ class _FallbackView extends StatelessWidget {
           Text(
             'opening_shared_article'.tr,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.ink),
+            style: TextStyle(color: context.colors.ink),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(

@@ -32,6 +32,7 @@ class AppController extends GetxController {
 
   static const maxRecent = 6;
   static const _languageKey = 'app.language_code';
+  static const _themeModeKey = 'app.theme_mode';
 
   final AuthRepository? _authRepository;
 
@@ -44,6 +45,36 @@ class AppController extends GetxController {
   /// Preferred interface language: `'km'` (Khmer) by default, `'en'` English.
   /// Persisted so the choice survives an app restart.
   final languageCode = 'km'.obs;
+
+  /// Appearance: `'system'`, `'light'` or `'dark'`. Persisted in GetStorage.
+  /// Static so the root widget can observe it before bindings run.
+  static final themeMode = 'system'.obs;
+
+  /// Theme mode persisted in GetStorage, or `'system'` when none is saved.
+  /// Safe to call before [AppController] is registered with Get.
+  static String storedThemeMode() {
+    try {
+      final mode = GetStorage().read(_themeModeKey);
+      if (mode is String &&
+          (mode == 'system' || mode == 'light' || mode == 'dark')) {
+        return mode;
+      }
+    } catch (_) {
+      // Storage not yet initialized; fall back to the default.
+    }
+    return 'system';
+  }
+
+  /// Saves [mode] as the preferred appearance.
+  void setThemeMode(String mode) {
+    if (mode != 'system' && mode != 'light' && mode != 'dark') return;
+    themeMode.value = mode;
+    try {
+      GetStorage().write(_themeModeKey, mode);
+    } catch (_) {
+      // Ignore uninitialized storage errors in test environments.
+    }
+  }
 
   /// Language code persisted in GetStorage, or `'km'` when none is saved.
   /// Safe to call before [AppController] is registered with Get (e.g. while
@@ -63,6 +94,7 @@ class AppController extends GetxController {
     super.onInit();
     _restoreSession();
     _restoreLanguage();
+    themeMode.value = storedThemeMode();
   }
 
   /// Restores the signed-in user and access token from GetStorage so the

@@ -32,19 +32,27 @@ class _NewsAiAppState extends State<NewsAiApp> {
   Widget build(BuildContext context) {
     final languageCode = AppController.storedLanguageCode();
 
-    return GetMaterialApp.router(
+    return Obx(
+      () => GetMaterialApp.router(
       title: 'Release Today',
       debugShowCheckedModeBanner: false,
       translations: AppTranslations(),
       locale: Locale(languageCode, languageCode == 'km' ? 'KH' : 'US'),
       fallbackLocale: const Locale('en', 'US'),
       theme: buildTheme(),
+      darkTheme: buildDarkTheme(),
+      themeMode: switch (AppController.themeMode.value) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
       scrollBehavior: const AppScrollBehavior(),
       initialBinding: AppBinding(),
       routeInformationParser: _router.routeInformationParser,
       routerDelegate: _router.routerDelegate,
       routeInformationProvider: _router.routeInformationProvider,
       backButtonDispatcher: _router.backButtonDispatcher,
+      ),
     );
   }
 }
