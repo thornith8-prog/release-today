@@ -38,7 +38,7 @@ class PromptSearchBar extends GetView<SearchBarController> {
                       hintText: 'search_news'.tr,
                       border: InputBorder.none,
                       isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),

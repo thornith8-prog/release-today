@@ -5,7 +5,6 @@ import '../../controllers/more_controller.dart';
 import '../../core/breakpoints.dart';
 import '../../widgets/result_tile.dart';
 import '../../widgets/status_views.dart';
-import '../../core/translations.dart';
 
 /// Paginated list of the latest news. Scrolling to the end loads the next page.
 class MorePage extends StatefulWidget {

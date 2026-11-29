@@ -800,7 +800,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                   )
                 : Text(
                     'verify_code'.tr,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                     ),
@@ -812,7 +812,7 @@ class _AuthDialogState extends State<_AuthDialog> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              "didnt_receive_code".tr + ' ',
+              '${'didnt_receive_code'.tr} ',
               style: textTheme.bodyMedium?.copyWith(
                 color: AppColors.ink.withValues(alpha: 0.75),
               ),
@@ -843,7 +843,7 @@ class _AuthDialogState extends State<_AuthDialog> {
                       )
                     : Text(
                         'resend_code'.tr,
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
               ),
           ],

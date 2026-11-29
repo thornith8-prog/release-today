@@ -812,7 +812,7 @@ class _ResultItemsState extends State<_ResultItems> {
               child: TextButton.icon(
                 onPressed: widget.onLoadMore,
                 icon: const Icon(Icons.add, size: 16),
-                label: Text('load_more'.tr, style: TextStyle(fontSize: 13)),
+                label: Text('load_more'.tr, style: const TextStyle(fontSize: 13)),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.badge,
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

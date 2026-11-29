@@ -264,7 +264,7 @@ class _ContactUsDialogState extends State<ContactUsDialog> {
                         : const Icon(Icons.send, size: 18),
                     label: Text(
                       'send_message'.tr,
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                     ),
                   ),
                 ),

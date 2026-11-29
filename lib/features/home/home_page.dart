@@ -7,7 +7,6 @@ import '../../core/navigation.dart';
 import '../../widgets/news_card.dart';
 import '../../widgets/partner_circle.dart';
 import '../../widgets/status_views.dart';
-import '../../core/translations.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});

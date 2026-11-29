@@ -6,7 +6,6 @@ import '../../controllers/telegram_controller.dart';
 import '../../controllers/topics_controller.dart';
 import '../../core/navigation.dart';
 import '../../core/theme.dart';
-import '../../core/translations.dart';
 import '../../data/models/topic.dart';
 import '../../widgets/auth_dialog.dart';
 
@@ -171,7 +170,7 @@ class AppSidebar extends GetView<AppController> {
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 24),
                           title: Text('load_more_topics'.tr,
-                              style: TextStyle(fontSize: 13)),
+                              style: const TextStyle(fontSize: 13)),
                           onTap: tc.loadMore,
                         ),
                     ],
@@ -253,7 +252,7 @@ class AppSidebar extends GetView<AppController> {
           child: Text(
             'version'.tr,
             textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
         const SizedBox(height: 5),
@@ -432,7 +431,7 @@ class AppSidebar extends GetView<AppController> {
                         Expanded(
                           child: Text(
                             'signed_in_via'.tr.replaceFirst(
-                                '{provider}', user.provider ?? ''),
+                                '{provider}', user.provider),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall

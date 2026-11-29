@@ -203,7 +203,7 @@ class _FallbackView extends StatelessWidget {
           Text(
             'opening_shared_article'.tr,
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.ink),
+            style: const TextStyle(color: AppColors.ink),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
