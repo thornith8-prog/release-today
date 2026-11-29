@@ -25,7 +25,11 @@ class ApiClient extends GetConnect {
         (origin.host == 'localhost' || origin.host == '127.0.0.1');
   }
 
-  bool get _corsProxyEnabled => Env.useCorsProxy && _isLocalBrowserOrigin;
+  /// On localhost the backend's CORS whitelist (production domain only)
+  /// blocks direct browser calls, so the local proxy is always available as
+  /// a transport there. `NEWS_API_USE_CORS_PROXY` only picks which transport
+  /// is tried first (see [_preferLocalProxy]); deployed builds go direct.
+  bool get _corsProxyEnabled => _isLocalBrowserOrigin;
 
   /// Stores the bearer token in memory (not in browser localStorage).
   void setAuthToken(String? token) {
@@ -94,10 +98,10 @@ class ApiClient extends GetConnect {
     httpClient.timeout = Duration(seconds: Env.timeoutSeconds);
     httpClient.defaultContentType = 'application/json';
 
-    // When running locally in Chrome with NEWS_API_USE_CORS_PROXY=true, send
-    // requests through the local proxy immediately instead of waiting for a
-    // slow CORS-blocked roundtrip to fail first.
-    _preferLocalProxy = _corsProxyEnabled;
+    // With NEWS_API_USE_CORS_PROXY=true, try the local proxy first instead
+    // of waiting for a slow CORS-blocked roundtrip to fail. With it false,
+    // try direct first but still fall back to the proxy on localhost.
+    _preferLocalProxy = Env.useCorsProxy && _isLocalBrowserOrigin;
 
     // Restore the persisted access token so the session survives a refresh.
     _authToken = AuthStorage.accessToken;
