@@ -13,9 +13,22 @@ import 'status_views.dart';
 /// A single result item: optional image, streaming title and summary, plus
 /// source and date. Used by the results page and the more page alike.
 class ResultTile extends StatelessWidget {
-  const ResultTile({super.key, required this.article});
+  const ResultTile({
+    super.key,
+    required this.article,
+    this.streamText = false,
+    this.streamDelay = Duration.zero,
+  });
 
   final ArticleData article;
+
+  /// When true, title and summary type in with a typewriter stream (used for
+  /// fresh results on the chat results page). Already-streamed items and
+  /// reduced-motion users see the full text instantly.
+  final bool streamText;
+
+  /// Delay before this tile's text starts streaming, for staggered reveals.
+  final Duration streamDelay;
 
   String get title => article.title ?? '';
   String get imageUrl => article.imageUrl ?? '';
@@ -44,6 +57,11 @@ class ResultTile extends StatelessWidget {
         streamKey: 'summary_$itemKey',
         maxLines: null,
         softWrap: true,
+        speed: streamText ? const Duration(milliseconds: 12) : Duration.zero,
+        charChunk: 3,
+        startDelay: streamText
+            ? streamDelay + const Duration(milliseconds: 200)
+            : Duration.zero,
         style: textTheme.bodyMedium?.copyWith(
           color: AppColors.ink.withValues(alpha: 0.75),
           height: 1.4,
@@ -64,6 +82,9 @@ class ResultTile extends StatelessWidget {
       streamKey: 'title_$itemKey',
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
+      speed: streamText ? const Duration(milliseconds: 18) : Duration.zero,
+      charChunk: 2,
+      startDelay: streamText ? streamDelay : Duration.zero,
       style: textTheme.bodyLarge?.copyWith(
         fontWeight: FontWeight.w600,
         color: AppColors.ink,
@@ -184,6 +205,7 @@ class StreamingText extends StatefulWidget {
     this.speed = Duration.zero,
     this.showCursor = true,
     this.streamKey,
+    this.startDelay = Duration.zero,
   });
 
   final String text;
@@ -196,6 +218,10 @@ class StreamingText extends StatefulWidget {
   final bool showCursor;
   final String? streamKey;
 
+  /// Wait before typing begins (the cursor shows immediately). Used to
+  /// stagger multiple tiles streaming at once.
+  final Duration startDelay;
+
   static final Set<String> _streamedHistory = <String>{};
 
   static void resetCache() => _streamedHistory.clear();
@@ -206,18 +232,25 @@ class StreamingText extends StatefulWidget {
 
 class _StreamingTextState extends State<StreamingText> {
   Timer? _timer;
+  Timer? _delayTimer;
   int _charCount = 0;
   bool _isComplete = false;
+  bool _resolved = false;
 
   String get _effectiveKey =>
       widget.streamKey ?? '${widget.text.hashCode}_${widget.text.length}';
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Resolved here (not initState) so the reduced-motion setting is available.
+    if (_resolved) return;
+    _resolved = true;
     final inTest =
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    if (inTest || StreamingText._streamedHistory.contains(_effectiveKey)) {
+    if (inTest ||
+        MediaQuery.of(context).disableAnimations ||
+        StreamingText._streamedHistory.contains(_effectiveKey)) {
       _charCount = widget.text.length;
       _isComplete = true;
     } else {
@@ -240,6 +273,7 @@ class _StreamingTextState extends State<StreamingText> {
 
   void _startStreaming() {
     _timer?.cancel();
+    _delayTimer?.cancel();
     if (widget.text.isEmpty) {
       _charCount = 0;
       _isComplete = true;
@@ -254,6 +288,16 @@ class _StreamingTextState extends State<StreamingText> {
     _charCount = 0;
     _isComplete = false;
 
+    if (widget.startDelay > Duration.zero) {
+      _delayTimer = Timer(widget.startDelay, () {
+        if (mounted) _beginTicks();
+      });
+    } else {
+      _beginTicks();
+    }
+  }
+
+  void _beginTicks() {
     _timer = Timer.periodic(widget.speed, (timer) {
       if (!mounted) {
         timer.cancel();
@@ -274,6 +318,7 @@ class _StreamingTextState extends State<StreamingText> {
   @override
   void dispose() {
     _timer?.cancel();
+    _delayTimer?.cancel();
     super.dispose();
   }
 
@@ -300,7 +345,7 @@ class _StreamingTextState extends State<StreamingText> {
             TextSpan(
               text: ' ▍',
               style: (widget.style ?? const TextStyle()).copyWith(
-                color: AppColors.field,
+                color: AppColors.badge.withValues(alpha: 0.7),
                 fontWeight: FontWeight.bold,
               ),
             ),

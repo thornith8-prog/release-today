@@ -483,7 +483,11 @@ class ChatResultItems extends StatelessWidget {
             stagger: (i * 0.07).clamp(0.0, 0.5),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: ResultTile(article: items[i]),
+              child: ResultTile(
+                article: items[i],
+                streamText: true,
+                streamDelay: Duration(milliseconds: 120 * (i > 8 ? 8 : i)),
+              ),
             ),
           ),
       ],
