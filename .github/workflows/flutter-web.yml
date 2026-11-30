@@ -31,9 +31,15 @@ jobs:
           NEWS_API_URL: ${{ vars.NEWS_API_URL }}
         run: |
           if [ -z "$NEWS_API_URL" ]; then
-            echo "::error::NEWS_API_URL is empty or unavailable to this job"
+            echo "::error::NEWS_API_URL is empty or unavailable"
             exit 1
           fi
+          printf 'NEWS_API_URL=%s\nNEWS_API_USE_CORS_PROXY=false\n' "$NEWS_API_URL" > .env
+
+      - name: Build web app
+        env:
+          NEWS_API_URL: ${{ vars.NEWS_API_URL }}
+        run: |
           flutter build web --release --base-href=/ \
             --dart-define="NEWS_API_URL=$NEWS_API_URL" \
             --dart-define=NEWS_API_USE_CORS_PROXY=false
