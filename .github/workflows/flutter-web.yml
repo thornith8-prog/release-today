@@ -27,15 +27,22 @@ jobs:
 
       - name: Create app config
         env:
+          # Repo variable ENV holds the full .env contents.
+          ENV_FILE: ${{ vars.ENV }}
           NEWS_API_URL: ${{ vars.NEWS_API_URL || secrets.NEWS_API_URL }}
         run: |
           if [ -z "$NEWS_API_URL" ]; then
-            echo "::error::NEWS_API_URL is empty or unavailable to this job (set it as a repository/variable or secret on the github-pages environment)"
+            echo "::error::NEWS_API_URL is empty or unavailable to this job (set it as a repository variable, or a variable/secret on the github-pages environment)"
             exit 1
           fi
           # .env is gitignored but declared as a Flutter asset in pubspec.yaml,
           # so it must exist before pub get / build.
-          printf 'NEWS_API_URL=%s\nNEWS_API_USE_CORS_PROXY=false\n' "$NEWS_API_URL" > .env
+          printf '%s\n' "$ENV_FILE" \
+            | grep -vE '^(NEWS_API_URL|NEWS_API_USE_CORS_PROXY)=' > .env || true
+          # Deployed builds always go direct, never through the local proxy.
+          printf 'NEWS_API_URL=%s\nNEWS_API_USE_CORS_PROXY=false\n' "$NEWS_API_URL" >> .env
+          echo "Wrote .env with $(grep -cE '^[A-Z_]+=' .env) settings:"
+          grep -oE '^[A-Z_]+=' .env | tr -d '='
 
       - run: flutter pub get
       - run: flutter analyze
@@ -47,6 +54,19 @@ jobs:
           flutter build web --release --base-href=/ \
             --dart-define="NEWS_API_URL=$NEWS_API_URL" \
             --dart-define=NEWS_API_USE_CORS_PROXY=false
+
+      - name: Verify build config
+        env:
+          NEWS_API_URL: ${{ vars.NEWS_API_URL || secrets.NEWS_API_URL }}
+        run: |
+          # Fail before deploying if the bundle would talk to the wrong host.
+          grep -qxF "NEWS_API_URL=$NEWS_API_URL" build/web/assets/.env \
+            || { echo "::error::bundled .env is missing NEWS_API_URL=$NEWS_API_URL"; exit 1; }
+          grep -qxF "NEWS_API_USE_CORS_PROXY=false" build/web/assets/.env \
+            || { echo "::error::bundled .env does not disable the CORS proxy"; exit 1; }
+          grep -qF "$NEWS_API_URL" build/web/main.dart.js \
+            || { echo "::error::NEWS_API_URL was not compiled into main.dart.js"; exit 1; }
+          echo "Build config verified against $NEWS_API_URL"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
