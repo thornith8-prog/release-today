@@ -34,7 +34,9 @@ jobs:
             echo "::error::NEWS_API_URL is empty or unavailable to this job"
             exit 1
           fi
-          printf 'NEWS_API_URL=%s\nNEWS_API_USE_CORS_PROXY=false\n' "$NEWS_API_URL" > .env
+          flutter build web --release --base-href=/ \
+            --dart-define="NEWS_API_URL=$NEWS_API_URL" \
+            --dart-define=NEWS_API_USE_CORS_PROXY=false
 
       - run: flutter analyze
       - run: flutter build web --release --base-href=/
