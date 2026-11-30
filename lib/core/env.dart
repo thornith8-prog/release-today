@@ -1,17 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-/// Reads settings from the bundled `.env` asset. `--dart-define=NEWS_API_URL=...`
-/// is used as a fallback (handy on hosts that do not serve dotfiles).
-/// On web, the API defaults to the local backend regardless of `.env`;
-/// pass `--dart-define=NEWS_API_URL=...` to point elsewhere.
+/// Reads settings from the bundled `.env` asset, on web as well as native.
+/// `--dart-define=NEWS_API_URL=...` overrides `.env` (handy on hosts that do
+/// not serve dotfiles); otherwise the production default is used.
 class Env {
   Env._();
 
   static const _definedUrl = String.fromEnvironment('NEWS_API_URL');
-  // Use 127.0.0.1, not localhost: the proxy binds IPv4 loopback only, and
-  // Chrome may resolve localhost to ::1 first.
-  static const _webDefaultUrl = 'http://127.0.0.1:8501';
   static const _defaultUrl = 'https://news-ai-d115c798.fastapicloud.dev';
 
   static Future<void> load() async {
@@ -28,15 +23,12 @@ class Env {
   }
 
   static String get apiUrl {
-    final String raw;
-    if (kIsWeb) {
-      raw = _definedUrl.isNotEmpty ? _definedUrl : _webDefaultUrl;
-    } else {
-      raw = _get(
-        'NEWS_API_URL',
-        _definedUrl.isNotEmpty ? _definedUrl : _defaultUrl,
-      );
-    }
+    // Same resolution on every platform: --dart-define, then .env, then the
+    // production default. Web must not fall back to the local proxy address —
+    // the proxy is a separate transport (see [corsProxyUrl]).
+    final raw = _definedUrl.isNotEmpty
+        ? _definedUrl
+        : _get('NEWS_API_URL', _defaultUrl);
     return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
   }
 
@@ -76,6 +68,8 @@ class Env {
 
   static bool get useCorsProxy => _get('NEWS_API_USE_CORS_PROXY', 'false').toLowerCase() == 'true';
   static String get corsProxyUrl {
+    // Use 127.0.0.1, not localhost: the proxy binds IPv4 loopback only, and
+    // Chrome may resolve localhost to ::1 first.
     final raw = _get('NEWS_API_CORS_PROXY_URL', 'http://127.0.0.1:8501');
     return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
   }
