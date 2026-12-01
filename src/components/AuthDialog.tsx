@@ -233,8 +233,12 @@ export function AuthDialog() {
     setInfoMessage(null);
     try {
       const result = await verifyEmailOtp(trimmedEmail, currentOtp, password || undefined);
-      closeAuthDialog();
-      showToast(result.message || t('email_verified'));
+      if (result.signedIn) {
+        closeAuthDialog();
+        showToast(result.message || t('email_verified'));
+      } else {
+        switchMode('signIn', result.message || t('email_verified_please_sign_in'));
+      }
     } catch (err) {
       if (err instanceof AuthApiException) {
         setErrorMessage(err.message);

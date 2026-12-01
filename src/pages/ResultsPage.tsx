@@ -157,7 +157,7 @@ export function ResultsPage() {
     currentTopicIdRef.current = isSignedInRef.current ? initialSearchTopicId : null;
     setActiveTopicId(isSignedInRef.current ? initialSearchTopicId : null);
 
-    if (initialSearchTopicId !== null) {
+    if (isSignedInRef.current && initialSearchTopicId !== null && !searchQuery.trim()) {
       setTurns([]);
       setIsLoading(true);
       try {
@@ -271,9 +271,19 @@ export function ResultsPage() {
     topicLabelParam,
   ]);
 
+  const prevSignedInRef = useRef(isSignedIn);
+
   useEffect(() => {
     loadInitial();
   }, [loadInitial]);
+
+  useEffect(() => {
+    const wasSignedIn = prevSignedInRef.current;
+    prevSignedInRef.current = isSignedIn;
+    if (!wasSignedIn && isSignedIn && isTopicRoute) {
+      loadInitial();
+    }
+  }, [isSignedIn, isTopicRoute, loadInitial]);
 
   // Scroll to the latest turn once initial data arrives
   useEffect(() => {
@@ -306,11 +316,15 @@ export function ResultsPage() {
           20,
           effectiveRequestTopicId(),
         );
-        if (!isTopicRoute && res.topicId !== undefined && isSignedInRef.current) {
-          const wasNull = currentTopicIdRef.current === null;
-          currentTopicIdRef.current = res.topicId;
-          setActiveTopicId(res.topicId);
-          if (wasNull) {
+        if (res.topicId !== undefined && isSignedInRef.current) {
+          if (!isTopicRoute) {
+            const wasNull = currentTopicIdRef.current === null;
+            currentTopicIdRef.current = res.topicId;
+            setActiveTopicId(res.topicId);
+            if (wasNull) {
+              loadTopics();
+            }
+          } else {
             loadTopics();
           }
         }
@@ -367,11 +381,15 @@ export function ResultsPage() {
           20,
           effectiveRequestTopicId(),
         );
-        if (!isTopicRoute && res.topicId !== undefined && isSignedInRef.current) {
-          const wasNull = currentTopicIdRef.current === null;
-          currentTopicIdRef.current = res.topicId;
-          setActiveTopicId(res.topicId);
-          if (wasNull) {
+        if (res.topicId !== undefined && isSignedInRef.current) {
+          if (!isTopicRoute) {
+            const wasNull = currentTopicIdRef.current === null;
+            currentTopicIdRef.current = res.topicId;
+            setActiveTopicId(res.topicId);
+            if (wasNull) {
+              loadTopics();
+            }
+          } else {
             loadTopics();
           }
         }

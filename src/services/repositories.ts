@@ -79,7 +79,12 @@ function unwrapAuthResponse(res: ApiResponse, fallbackError: string): Record<str
 
 function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
   if (!res.ok || res.body === null) {
-    const detail = res.statusText.trim();
+    const bodyMap = asMap(res.body);
+    const bodyMsg =
+      (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
+      (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
+      '';
+    const detail = bodyMsg || res.statusText.trim();
     throw new ApiException(
       detail ? detail : `${fallbackPrefix} (${res.status ?? 'network error'})`,
     );
@@ -258,7 +263,12 @@ export const TopicRepository = {
   async deleteTopic(topicId: number): Promise<boolean> {
     const res = await apiClient.delete(`${Env.topicsPath}/${topicId}`);
     if (!res.ok) {
-      const detail = res.statusText.trim();
+      const bodyMap = asMap(res.body);
+      const bodyMsg =
+        (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
+        (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
+        '';
+      const detail = bodyMsg || res.statusText.trim();
       throw new ApiException(
         detail ? detail : `Failed to delete topic (${res.status ?? 'network error'})`,
       );

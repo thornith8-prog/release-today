@@ -98,7 +98,11 @@ interface AppContextValue {
   user: AppUser | null;
   loginWithEmail: (username: string, password: string) => Promise<AuthTokenResult>;
   registerWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
-  verifyEmailOtp: (email: string, otpCode: string, password?: string) => Promise<AuthActionResult>;
+  verifyEmailOtp: (
+    email: string,
+    otpCode: string,
+    password?: string,
+  ) => Promise<AuthActionResult & { signedIn: boolean }>;
   resendVerificationOtp: (email: string) => Promise<string>;
   logout: () => void;
 
@@ -204,7 +208,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // User session
   const [user, setUser] = useState<AppUser | null>(() => {
     const stored = AuthStorage.user;
-    if (!stored) return null;
+    const hasToken = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken);
+    if (!stored || !hasToken) {
+      if (stored && !hasToken) {
+        AuthStorage.clear();
+      }
+      return null;
+    }
     return {
       name: getAuthDisplayName(stored),
       provider: 'email',
@@ -225,13 +235,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [topicsHasMore, setTopicsHasMore] = useState(true);
   const topicsOffsetRef = useRef(0);
   const topicsTotalRef = useRef<number | null>(null);
+  const topicsRequestIdRef = useRef(0);
 
   const loadTopics = useCallback(async () => {
+    const requestId = ++topicsRequestIdRef.current;
     topicsOffsetRef.current = 0;
     setTopicsHasMore(true);
     setTopicsError(null);
     try {
       const res = await TopicRepository.topics(TOPICS_LIMIT, 0);
+      if (requestId !== topicsRequestIdRef.current) return;
       const page = res.data?.items ?? [];
       setTopics(page);
       const total = res.data?.total ?? 0;
@@ -239,6 +252,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       topicsOffsetRef.current = page.length;
       setTopicsHasMore(page.length < total);
     } catch (err) {
+      if (requestId !== topicsRequestIdRef.current) return;
       const msg = err instanceof Error ? err.message.trim() : '';
       setTopicsError(msg || 'Failed to load topics.');
     }
@@ -289,7 +303,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const hasSession = Boolean(AuthStorage.accessToken) || user !== null;
+    const hasSession = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken) && user !== null;
     if (hasSession) {
       loadTopics();
     }
@@ -325,25 +339,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const verifyEmailOtp = useCallback(
-    async (email: string, otpCode: string, password?: string): Promise<AuthActionResult> => {
+    async (
+      email: string,
+      otpCode: string,
+      password?: string,
+    ): Promise<AuthActionResult & { signedIn: boolean }> => {
       const result = await AuthRepository.verifyEmail(email, otpCode);
       if (password && password.length > 0) {
         try {
           await loginWithEmail(email, password);
-          return result;
+          return { ...result, signedIn: true };
         } catch {
-          // Fall back to setting verified profile
+          // Fall back to returning unauthenticated verified state
         }
       }
-      const summary = result.user;
-      setUser({
-        name: summary ? getAuthDisplayName(summary) : email.split('@')[0],
-        provider: 'email',
-        userId: summary?.userId,
-        email: summary?.email ?? email,
-        isVerified: true,
-      });
-      return result;
+      return { ...result, signedIn: false };
     },
     [loginWithEmail],
   );
@@ -357,6 +367,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeTopicId, setActiveTopicId] = useState<number | null>(null);
   const searchSubmitHandlerRef = useRef<((query: string) => void) | null>(null);
 
+  useEffect(() => {
+    const isChatRoute =
+      location.pathname === '/search' || location.pathname.startsWith('/topics/');
+    if (!isChatRoute) {
+      setActiveTopicId(null);
+    }
+  }, [location.pathname]);
+
   const registerSearchSubmitHandler = useCallback(
     (handler: ((query: string) => void) | null) => {
       searchSubmitHandlerRef.current = handler;
@@ -365,6 +383,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    topicsRequestIdRef.current += 1;
     apiClient.setAuthToken(null);
     setActiveTopicId(null);
     setTopics([]);
@@ -372,7 +391,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTopicsHasMore(false);
     AuthStorage.clear();
     setUser(null);
-  }, []);
+    if (location.pathname.startsWith('/topics/')) {
+      navigate('/', { replace: true });
+    }
+  }, [location.pathname, navigate]);
 
   const submitSearch = useCallback(
     (rawQuery: string) => {
@@ -502,6 +524,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 3000);
     toastTimersRef.current.push(timerId);
   }, []);
+
+  useEffect(() => {
+    apiClient.setSessionExpiredHandler(() => {
+      logout();
+      showToast(t('session_expired'));
+    });
+    return () => {
+      apiClient.setSessionExpiredHandler(null);
+    };
+  }, [logout, showToast, t]);
 
   const value = useMemo<AppContextValue>(
     () => ({

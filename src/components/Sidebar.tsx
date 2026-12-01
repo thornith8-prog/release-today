@@ -34,9 +34,11 @@ export function AppSidebar({
     topicsLoadingMore,
     topicsError,
     topicsHasMore,
+    loadTopics,
     loadMoreTopics,
     deleteTopic,
     isInTelegram,
+    activeTopicId,
     setActiveTopicId,
     showToast,
     t,
@@ -74,6 +76,14 @@ export function AppSidebar({
     setDeleting(false);
     setTopicToDelete(null);
     const label = getTopicLabel(target);
+    if (
+      ok &&
+      (activeTopicId === target.id || currentPath === `/topics/${target.id}/entries`)
+    ) {
+      setActiveTopicId(null);
+      onNavigate?.();
+      navigate('/');
+    }
     showToast(
       ok
         ? t('topic_deleted', { topic: label })
@@ -148,9 +158,18 @@ export function AppSidebar({
             </div>
 
             {topicsError && topics.length === 0 && (
-              <p className="px-6 py-2 text-xs text-[var(--color-danger)] line-clamp-2">
-                {topicsError}
-              </p>
+              <div className="flex items-center justify-between gap-2 px-6 py-2">
+                <p className="min-w-0 flex-1 text-xs text-[var(--color-danger)] line-clamp-2">
+                  {topicsError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadTopics()}
+                  className="shrink-0 text-xs font-semibold text-[var(--color-badge)] hover:underline cursor-pointer"
+                >
+                  {t('retry')}
+                </button>
+              </div>
             )}
 
             {topics.map((topic, idx) => {

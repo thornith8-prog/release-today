@@ -12,6 +12,7 @@ class ApiClient {
   private authToken: string | null = AuthStorage.accessToken;
   private refreshPromise: Promise<boolean> | null = null;
   private currentUserIdGetter: (() => string | undefined) | null = null;
+  private sessionExpiredHandler: (() => void) | null = null;
 
   setAuthToken(token: string | null): void {
     this.authToken = token && token.length > 0 ? token : null;
@@ -19,6 +20,10 @@ class ApiClient {
 
   setUserIdGetter(getter: () => string | undefined): void {
     this.currentUserIdGetter = getter;
+  }
+
+  setSessionExpiredHandler(handler: (() => void) | null): void {
+    this.sessionExpiredHandler = handler;
   }
 
   private getCurrentUserId(): string | undefined {
@@ -103,8 +108,12 @@ class ApiClient {
   }
 
   private clearExpiredToken(): void {
+    const hadSession = Boolean(this.authToken || AuthStorage.accessToken || AuthStorage.user);
     this.authToken = null;
     AuthStorage.clearTokens();
+    if (hadSession) {
+      this.sessionExpiredHandler?.();
+    }
   }
 
   private async ensureFreshTokenIfNeeded(path: string): Promise<void> {

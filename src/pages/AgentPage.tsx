@@ -177,10 +177,12 @@ export function AgentPage() {
   const continueInChat = () => {
     const q = result?.query ?? activeQuery;
     if (!q) return;
-    const params = new URLSearchParams({ q });
     if (result?.topicId !== undefined && user !== null) {
-      params.set('topicId', String(result.topicId));
+      setActiveTopicId(result.topicId);
+      navigate(`/topics/${result.topicId}/entries?label=${encodeURIComponent(q)}`);
+      return;
     }
+    const params = new URLSearchParams({ q });
     navigate(`/search?${params.toString()}`);
   };
 

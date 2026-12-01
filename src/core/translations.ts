@@ -185,6 +185,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     agent_key_highlights: 'Key headlines discovered',
     agent_no_articles_note:
       'No matching articles were returned for this query. Try broadening the topic or switching to Trend Scan.',
+    session_expired: 'Your session expired. Please sign in again.',
+    email_verified_please_sign_in: 'Email verified! Please sign in to continue.',
   },
   km: {
     app_name: 'Release Today',
@@ -371,6 +373,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     agent_key_highlights: 'ចំណងជើងសំខាន់ៗដែលបានរកឃើញ',
     agent_no_articles_note:
       'មិនមានអត្ថបទត្រូវគ្នាទេ។ សូមសាកល្បងពង្រីកប្រធានបទ ឬប្ដូរទៅរបៀបតាមដាននិន្នាការ។',
+    session_expired: 'សម័យចូលគណនីបានផុតកំណត់។ សូមចូលគណនីម្ដងទៀត។',
+    email_verified_please_sign_in: 'បានផ្ទៀងផ្ទាត់អ៊ីមែលរួចរាល់! សូមចូលគណនីដើម្បីបន្ត។',
   },
 };
 
