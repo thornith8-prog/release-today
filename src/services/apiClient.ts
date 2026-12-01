@@ -1,0 +1,241 @@
+import { Env } from '../core/env';
+import { AuthStorage } from '../core/storage';
+
+export interface ApiResponse<T = unknown> {
+  status: number | null;
+  ok: boolean;
+  body: T | null;
+  statusText: string;
+}
+
+class ApiClient {
+  private authToken: string | null = AuthStorage.accessToken;
+  private refreshPromise: Promise<boolean> | null = null;
+  private currentUserIdGetter: (() => string | undefined) | null = null;
+
+  setAuthToken(token: string | null): void {
+    this.authToken = token && token.length > 0 ? token : null;
+  }
+
+  setUserIdGetter(getter: () => string | undefined): void {
+    this.currentUserIdGetter = getter;
+  }
+
+  private getCurrentUserId(): string | undefined {
+    const fromState = this.currentUserIdGetter?.();
+    if (fromState && fromState.length > 0) return fromState;
+    const stored = AuthStorage.user?.userId;
+    return stored && stored.length > 0 ? stored : undefined;
+  }
+
+  private isPublicAuthEndpoint(path: string): boolean {
+    return (
+      path.endsWith(Env.refreshPath) ||
+      path.endsWith(Env.loginPath) ||
+      path.endsWith(Env.registerPath) ||
+      path.endsWith(Env.verifyEmailPath) ||
+      path.endsWith(Env.resendOtpPath)
+    );
+  }
+
+  private buildUrl(path: string, query?: Record<string, string | number | undefined>): string {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const url = new URL(`${Env.proxyBase}${normalizedPath}`, window.location.origin);
+    if (query) {
+      for (const [k, v] of Object.entries(query)) {
+        if (v !== undefined && v !== null) {
+          url.searchParams.set(k, String(v));
+        }
+      }
+    }
+    return `${url.pathname}${url.search}`;
+  }
+
+  private async refreshAccessToken(): Promise<boolean> {
+    const refreshToken = AuthStorage.refreshToken;
+    if (!refreshToken) return false;
+
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = (async () => {
+      try {
+        const res = await this.rawFetch('POST', Env.refreshPath, {
+          body: { refresh_token: refreshToken },
+          skipAuthHeaders: true,
+        });
+        if (!res.ok || !res.body || typeof res.body !== 'object') {
+          return false;
+        }
+
+        const json = res.body as Record<string, unknown>;
+        const dataMap =
+          json.data && typeof json.data === 'object'
+            ? (json.data as Record<string, unknown>)
+            : json;
+
+        const newAccessToken = String(dataMap.access_token ?? json.access_token ?? '');
+        const newRefreshToken = String(dataMap.refresh_token ?? refreshToken);
+        const rawExpires = dataMap.expiresIn ?? dataMap.expires_in ?? json.expiresIn ?? json.expires_in;
+        const expiresIn =
+          typeof rawExpires === 'number'
+            ? rawExpires
+            : parseInt(String(rawExpires ?? '300'), 10) || 300;
+
+        if (!newAccessToken) return false;
+
+        this.authToken = newAccessToken;
+        AuthStorage.saveToken({
+          accessToken: newAccessToken,
+          refreshToken: newRefreshToken || undefined,
+          expiresInSeconds: expiresIn,
+        });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
+  }
+
+  private clearExpiredToken(): void {
+    this.authToken = null;
+    AuthStorage.clearTokens();
+  }
+
+  private async ensureFreshTokenIfNeeded(path: string): Promise<void> {
+    if (this.isPublicAuthEndpoint(path)) return;
+    if (this.authToken && AuthStorage.expiresAt && AuthStorage.isAccessTokenExpired) {
+      const refreshed = await this.refreshAccessToken();
+      if (!refreshed) {
+        this.clearExpiredToken();
+      }
+    }
+  }
+
+  private async rawFetch<T = unknown>(
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    options?: {
+      query?: Record<string, string | number | undefined>;
+      body?: unknown;
+      skipAuthHeaders?: boolean;
+    },
+  ): Promise<ApiResponse<T>> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), Env.timeoutMs);
+
+    try {
+      const headers: Record<string, string> = {
+        Accept: 'application/json',
+      };
+
+      if (method === 'POST' && options?.body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+
+      const skipAuth = options?.skipAuthHeaders || this.isPublicAuthEndpoint(path);
+      if (!skipAuth) {
+        if (this.authToken) {
+          headers['Authorization'] = `Bearer ${this.authToken}`;
+        }
+        const uid = this.getCurrentUserId();
+        if (uid) {
+          headers['X-User-Id'] = uid;
+        }
+      }
+
+      const response = await fetch(this.buildUrl(path, options?.query), {
+        method,
+        headers,
+        body:
+          method === 'POST' && options?.body !== undefined
+            ? JSON.stringify(options.body)
+            : undefined,
+        signal: controller.signal,
+      });
+
+      const text = await response.text();
+      let parsedBody: unknown = null;
+      if (text.trim().length > 0) {
+        try {
+          parsedBody = JSON.parse(text);
+        } catch {
+          parsedBody = text;
+        }
+      }
+
+      return {
+        status: response.status,
+        ok: response.ok,
+        body: parsedBody as T | null,
+        statusText: response.statusText,
+      };
+    } catch (err) {
+      const message =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Request timed out.'
+          : 'Unable to reach server. Please check your connection and try again.';
+      return {
+        status: null,
+        ok: false,
+        body: null,
+        statusText: message,
+      };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  private async requestWithRetry<T = unknown>(
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    options?: {
+      query?: Record<string, string | number | undefined>;
+      body?: unknown;
+    },
+  ): Promise<ApiResponse<T>> {
+    await this.ensureFreshTokenIfNeeded(path);
+    const hadToken = Boolean(this.authToken);
+
+    const res = await this.rawFetch<T>(method, path, options);
+
+    if (res.status === 401 && !this.isPublicAuthEndpoint(path)) {
+      const refreshed = await this.refreshAccessToken();
+      if (refreshed) {
+        return this.rawFetch<T>(method, path, options);
+      }
+      if (hadToken) {
+        this.clearExpiredToken();
+        return this.rawFetch<T>(method, path, options);
+      }
+    }
+
+    return res;
+  }
+
+  get<T = unknown>(path: string, query?: Record<string, string | number | undefined>): Promise<ApiResponse<T>> {
+    return this.requestWithRetry<T>('GET', path, { query });
+  }
+
+  post<T = unknown>(
+    path: string,
+    body?: unknown,
+    query?: Record<string, string | number | undefined>,
+  ): Promise<ApiResponse<T>> {
+    return this.requestWithRetry<T>('POST', path, { body, query });
+  }
+
+  delete<T = unknown>(
+    path: string,
+    query?: Record<string, string | number | undefined>,
+  ): Promise<ApiResponse<T>> {
+    return this.requestWithRetry<T>('DELETE', path, { query });
+  }
+}
+
+export const apiClient = new ApiClient();

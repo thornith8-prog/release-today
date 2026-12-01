@@ -1,0 +1,137 @@
+import { useEffect } from 'react';
+import {
+  BrowserRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
+import { AppProvider } from './context/AppContext';
+import { AppShell } from './components/AppShell';
+import { AgentPage } from './pages/AgentPage';
+import { ArticleDetailPage } from './pages/ArticleDetailPage';
+import { HomePage } from './pages/HomePage';
+import { MorePage } from './pages/MorePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { ResultsPage } from './pages/ResultsPage';
+import {
+  AboutPage,
+  PrivacyPage,
+  TermPage,
+  WhatWeDoPage,
+} from './pages/SettingsPages';
+import { TelegramSupportPage } from './pages/TelegramSupportPage';
+
+function isTelegramParam(segment: string): boolean {
+  return segment.startsWith('tgWebApp') && segment.includes('=');
+}
+
+function sanitizeTelegramLocation(rawLocation: string): string | null {
+  if (!rawLocation.includes('tgWebApp')) return null;
+  let value = rawLocation;
+  let modified = false;
+
+  const hashIdx = value.indexOf('#tgWebApp');
+  if (hashIdx !== -1 && isTelegramParam(value.slice(hashIdx + 1))) {
+    value = value.slice(0, hashIdx);
+    modified = true;
+  }
+
+  const withoutSlash = value.startsWith('/') ? value.slice(1) : value;
+  if (isTelegramParam(withoutSlash)) {
+    return '/';
+  }
+
+  const qIdx = value.indexOf('?');
+  const ampIdx = value.indexOf('&tgWebApp');
+  if (
+    ampIdx !== -1 &&
+    (qIdx === -1 || ampIdx < qIdx) &&
+    isTelegramParam(value.slice(ampIdx + 1))
+  ) {
+    value = value.slice(0, ampIdx);
+    if (!value) return '/';
+    return value.startsWith('/') ? value : `/${value}`;
+  }
+
+  if (qIdx !== -1) {
+    const pathPart = value.slice(0, qIdx);
+    const queryPart = value.slice(qIdx + 1);
+    const kept: string[] = [];
+    for (const seg of queryPart.split('&')) {
+      if (isTelegramParam(seg)) {
+        modified = true;
+      } else if (seg.length > 0) {
+        kept.push(seg);
+      }
+    }
+    if (!modified) return null;
+    const normalizedPath = !pathPart
+      ? '/'
+      : pathPart.startsWith('/')
+        ? pathPart
+        : `/${pathPart}`;
+    return kept.length === 0 ? normalizedPath : `${normalizedPath}?${kept.join('&')}`;
+  }
+
+  if (!modified) return null;
+  if (!value) return '/';
+  return value.startsWith('/') ? value : `/${value}`;
+}
+
+function KeyedSearchResults() {
+  const location = useLocation();
+  return <ResultsPage key={`search:${location.search}`} />;
+}
+
+function KeyedTopicResults() {
+  const { topicId } = useParams<{ topicId: string }>();
+  return <ResultsPage key={`topic:${topicId ?? ''}`} />;
+}
+
+function TelegramHashSanitizer() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const raw = `${location.pathname}${location.search}${window.location.hash}`;
+    const sanitized = sanitizeTelegramLocation(raw);
+    if (sanitized !== null && sanitized !== `${location.pathname}${location.search}`) {
+      navigate(sanitized, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  return null;
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppProvider>
+        <TelegramHashSanitizer />
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/more" element={<MorePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/what-we-do" element={<WhatWeDoPage />} />
+            <Route path="/terms" element={<TermPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/search" element={<KeyedSearchResults />} />
+            <Route
+              path="/topics/:topicId/entries"
+              element={<KeyedTopicResults />}
+            />
+            <Route path="/article/:id" element={<ArticleDetailPage />} />
+            <Route path="/telegram-support" element={<TelegramSupportPage />} />
+            <Route path="/agent" element={<AgentPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </AppShell>
+      </AppProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;

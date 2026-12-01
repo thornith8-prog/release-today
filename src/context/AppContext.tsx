@@ -1,0 +1,612 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+import { AppPrefsStorage, AuthStorage, SettingsStorage, type ThemePreference } from '../core/storage';
+import { type LanguageCode, translate } from '../core/translations';
+import { apiClient } from '../services/apiClient';
+import { AuthRepository, NewsRepository, TopicRepository } from '../services/repositories';
+import {
+  type AppUser,
+  type ArticleData,
+  type AuthActionResult,
+  type AuthTokenResult,
+  type PartnerItem,
+  type SettingItem,
+  type TopicItem,
+  getAuthDisplayName,
+} from '../types/models';
+
+export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
+
+export interface TelegramWebApp {
+  initData?: string;
+  initDataUnsafe?: {
+    user?: {
+      first_name?: string;
+      last_name?: string;
+      username?: string;
+      photo_url?: string;
+      is_premium?: boolean;
+    };
+  };
+  version?: string;
+  platform?: string;
+  colorScheme?: string;
+  isExpanded?: boolean;
+  viewportHeight?: number;
+  ready?: () => void;
+  expand?: () => void;
+  close?: () => void;
+  openLink?: (url: string) => void;
+  showAlert?: (message: string) => void;
+  showConfirm?: (message: string, cb?: (ok: boolean) => void) => void;
+  MainButton?: {
+    show?: () => void;
+    hide?: () => void;
+    setText?: (text: string) => void;
+  };
+  BackButton?: {
+    show?: () => void;
+    hide?: () => void;
+  };
+}
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: TelegramWebApp;
+    };
+  }
+}
+
+interface ToastItem {
+  id: number;
+  message: string;
+}
+
+interface AppContextValue {
+  // Localization
+  language: LanguageCode;
+  setLanguage: (code: LanguageCode) => void;
+  t: (key: string, params?: Record<string, string | number>) => string;
+
+  // Appearance
+  themeMode: ThemePreference;
+  setThemeMode: (mode: ThemePreference) => void;
+
+  // Sidebar & Navigation
+  sidebarOpen: boolean;
+  toggleSidebar: () => void;
+  mobileDrawerOpen: boolean;
+  setMobileDrawerOpen: (open: boolean) => void;
+
+  // Search bar coordination
+  activeTopicId: number | null;
+  setActiveTopicId: (id: number | null) => void;
+  registerSearchSubmitHandler: (handler: ((query: string) => void) | null) => void;
+  submitSearch: (query: string) => void;
+
+  // Auth & User
+  user: AppUser | null;
+  loginWithEmail: (username: string, password: string) => Promise<AuthTokenResult>;
+  registerWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  verifyEmailOtp: (email: string, otpCode: string, password?: string) => Promise<AuthActionResult>;
+  resendVerificationOtp: (email: string) => Promise<string>;
+  logout: () => void;
+
+  // Topics
+  topics: TopicItem[];
+  topicsLoadingMore: boolean;
+  topicsError: string | null;
+  topicsHasMore: boolean;
+  loadTopics: () => Promise<void>;
+  loadMoreTopics: () => Promise<void>;
+  deleteTopic: (topicId: number) => Promise<boolean>;
+
+  // Home data (permanent across navigation)
+  homeArticles: ArticleData[];
+  homeLoading: boolean;
+  homeError: string | null;
+  loadHomeArticles: () => Promise<void>;
+  partners: PartnerItem[];
+  partnersLoading: boolean;
+  partnersError: string | null;
+  loadPartners: () => Promise<void>;
+
+  // Dynamic settings cache
+  settingsMap: Record<string, SettingItem>;
+
+  // Telegram Mini App
+  isInTelegram: boolean;
+  telegramInitialized: boolean;
+  telegramWebApp: TelegramWebApp | null;
+
+  // Modals & Toasts
+  authDialogOpen: boolean;
+  authDialogMode: AuthDialogMode;
+  openAuthDialog: (mode?: AuthDialogMode) => void;
+  closeAuthDialog: () => void;
+  contactDialogOpen: boolean;
+  openContactDialog: () => void;
+  closeContactDialog: () => void;
+  showToast: (message: string) => void;
+  toasts: ToastItem[];
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+const TOPICS_LIMIT = 10;
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Language
+  const [language, setLanguageState] = useState<LanguageCode>(() => AppPrefsStorage.getLanguage());
+  const setLanguage = useCallback((code: LanguageCode) => {
+    setLanguageState(code);
+    AppPrefsStorage.setLanguage(code);
+    document.documentElement.lang = code;
+  }, []);
+
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) => translate(language, key, params),
+    [language],
+  );
+
+  // Theme mode
+  const [themeMode, setThemeModeState] = useState<ThemePreference>(() =>
+    AppPrefsStorage.getThemeMode(),
+  );
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const listener = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', listener);
+    return () => mq.removeEventListener('change', listener);
+  }, []);
+
+  const resolvedDark = themeMode === 'dark' || (themeMode === 'system' && systemDark);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (resolvedDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [resolvedDark]);
+
+  const setThemeMode = useCallback((mode: ThemePreference) => {
+    setThemeModeState(mode);
+    AppPrefsStorage.setThemeMode(mode);
+  }, []);
+
+  // Sidebar
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const toggleSidebar = useCallback(() => setSidebarOpen((prev) => !prev), []);
+
+  // User session
+  const [user, setUser] = useState<AppUser | null>(() => {
+    const stored = AuthStorage.user;
+    if (!stored) return null;
+    return {
+      name: getAuthDisplayName(stored),
+      provider: 'email',
+      userId: stored.userId,
+      email: stored.email,
+      isVerified: stored.isVerified,
+    };
+  });
+
+  useEffect(() => {
+    apiClient.setUserIdGetter(() => user?.userId);
+  }, [user]);
+
+  // Topics
+  const [topics, setTopics] = useState<TopicItem[]>([]);
+  const [topicsLoadingMore, setTopicsLoadingMore] = useState(false);
+  const [topicsError, setTopicsError] = useState<string | null>(null);
+  const [topicsHasMore, setTopicsHasMore] = useState(true);
+  const topicsOffsetRef = useRef(0);
+  const topicsTotalRef = useRef<number | null>(null);
+
+  const loadTopics = useCallback(async () => {
+    topicsOffsetRef.current = 0;
+    setTopicsHasMore(true);
+    setTopicsError(null);
+    try {
+      const res = await TopicRepository.topics(TOPICS_LIMIT, 0);
+      const page = res.data?.items ?? [];
+      setTopics(page);
+      const total = res.data?.total ?? 0;
+      topicsTotalRef.current = total;
+      topicsOffsetRef.current = page.length;
+      setTopicsHasMore(page.length < total);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      setTopicsError(msg || 'Failed to load topics.');
+    }
+  }, []);
+
+  const loadMoreTopics = useCallback(async () => {
+    if (topicsLoadingMore || !topicsHasMore) return;
+    setTopicsLoadingMore(true);
+    try {
+      const offset = topicsOffsetRef.current;
+      const res = await TopicRepository.topics(TOPICS_LIMIT, offset);
+      const page = res.data?.items ?? [];
+      setTopics((prev) => {
+        const seen = new Set(prev.map((p) => p.id).filter((id) => id !== undefined));
+        const merged = [...prev];
+        for (const item of page) {
+          if (item.id === undefined || !seen.has(item.id)) {
+            merged.push(item);
+          }
+        }
+        return merged;
+      });
+      const total = res.data?.total ?? topicsTotalRef.current ?? 0;
+      topicsTotalRef.current = total;
+      topicsOffsetRef.current = offset + page.length;
+      setTopicsHasMore(page.length > 0 && topicsOffsetRef.current < total);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      setTopicsError(msg || 'Failed to load topics.');
+    } finally {
+      setTopicsLoadingMore(false);
+    }
+  }, [topicsHasMore, topicsLoadingMore]);
+
+  const deleteTopic = useCallback(async (topicId: number): Promise<boolean> => {
+    try {
+      const ok = await TopicRepository.deleteTopic(topicId);
+      if (ok) {
+        setTopics((prev) => prev.filter((t) => t.id !== topicId));
+        if (topicsTotalRef.current !== null && topicsTotalRef.current > 0) {
+          topicsTotalRef.current -= 1;
+        }
+      }
+      return ok;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    const hasSession = Boolean(AuthStorage.accessToken) || user !== null;
+    if (hasSession) {
+      loadTopics();
+    }
+  }, [loadTopics, user]);
+
+  // Auth methods
+  const loginWithEmail = useCallback(
+    async (username: string, password: string): Promise<AuthTokenResult> => {
+      const tokenResult = await AuthRepository.login(username, password);
+      apiClient.setAuthToken(tokenResult.accessToken);
+      AuthStorage.saveToken({
+        accessToken: tokenResult.accessToken,
+        refreshToken: tokenResult.refreshToken,
+        tokenType: tokenResult.tokenType,
+        expiresInSeconds: tokenResult.expiresIn,
+      });
+      AuthStorage.saveUser(tokenResult.user);
+      setUser({
+        name: getAuthDisplayName(tokenResult.user),
+        provider: 'email',
+        userId: tokenResult.user.userId,
+        email: tokenResult.user.email,
+        isVerified: tokenResult.user.isVerified,
+      });
+      return tokenResult;
+    },
+    [],
+  );
+
+  const registerWithEmail = useCallback(
+    (email: string, password: string) => AuthRepository.register(email, password),
+    [],
+  );
+
+  const verifyEmailOtp = useCallback(
+    async (email: string, otpCode: string, password?: string): Promise<AuthActionResult> => {
+      const result = await AuthRepository.verifyEmail(email, otpCode);
+      if (password && password.length > 0) {
+        try {
+          await loginWithEmail(email, password);
+          return result;
+        } catch {
+          // Fall back to setting verified profile
+        }
+      }
+      const summary = result.user;
+      setUser({
+        name: summary ? getAuthDisplayName(summary) : email.split('@')[0],
+        provider: 'email',
+        userId: summary?.userId,
+        email: summary?.email ?? email,
+        isVerified: true,
+      });
+      return result;
+    },
+    [loginWithEmail],
+  );
+
+  const resendVerificationOtp = useCallback(
+    (email: string) => AuthRepository.resendOtp(email),
+    [],
+  );
+
+  // Search coordination
+  const [activeTopicId, setActiveTopicId] = useState<number | null>(null);
+  const searchSubmitHandlerRef = useRef<((query: string) => void) | null>(null);
+
+  const registerSearchSubmitHandler = useCallback(
+    (handler: ((query: string) => void) | null) => {
+      searchSubmitHandlerRef.current = handler;
+    },
+    [],
+  );
+
+  const logout = useCallback(() => {
+    apiClient.setAuthToken(null);
+    setActiveTopicId(null);
+    setTopics([]);
+    setTopicsError(null);
+    setTopicsHasMore(false);
+    AuthStorage.clear();
+    setUser(null);
+  }, []);
+
+  const submitSearch = useCallback(
+    (rawQuery: string) => {
+      const q = rawQuery.trim();
+      if (!q) return;
+      if (searchSubmitHandlerRef.current) {
+        searchSubmitHandlerRef.current(q);
+        return;
+      }
+      const params = new URLSearchParams({ q });
+      if (activeTopicId !== null) {
+        params.set('topicId', String(activeTopicId));
+      }
+      const target = `/search?${params.toString()}`;
+      if (`${location.pathname}${location.search}` !== target) {
+        navigate(target);
+      }
+    },
+    [activeTopicId, location.pathname, location.search, navigate],
+  );
+
+  // Home articles & partners (permanent cache)
+  const [homeArticles, setHomeArticles] = useState<ArticleData[]>([]);
+  const [homeLoading, setHomeLoading] = useState(true);
+  const [homeError, setHomeError] = useState<string | null>(null);
+  const [partners, setPartners] = useState<PartnerItem[]>([]);
+  const [partnersLoading, setPartnersLoading] = useState(true);
+  const [partnersError, setPartnersError] = useState<string | null>(null);
+
+  const loadHomeArticles = useCallback(async () => {
+    setHomeLoading(true);
+    setHomeError(null);
+    try {
+      const res = await NewsRepository.latest(0, 12);
+      setHomeArticles(res.data);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      setHomeError(msg || 'Failed to load articles.');
+    } finally {
+      setHomeLoading(false);
+    }
+  }, []);
+
+  const loadPartners = useCallback(async () => {
+    setPartnersLoading(true);
+    setPartnersError(null);
+    try {
+      const res = await NewsRepository.partners(1, 6);
+      setPartners(res.data?.items ?? []);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      setPartnersError(msg || 'Failed to load partners.');
+    } finally {
+      setPartnersLoading(false);
+    }
+  }, []);
+
+  // Settings cache-first sync
+  const [settingsMap, setSettingsMap] = useState<Record<string, SettingItem>>(() =>
+    SettingsStorage.getAll(),
+  );
+
+  useEffect(() => {
+    loadHomeArticles();
+    loadPartners();
+    NewsRepository.syncSettings().then((updated) => {
+      setSettingsMap(updated);
+    });
+  }, [loadHomeArticles, loadPartners]);
+
+  // Telegram Mini App detection
+  const [isInTelegram, setIsInTelegram] = useState(false);
+  const [telegramInitialized, setTelegramInitialized] = useState(false);
+  const [telegramWebApp, setTelegramWebApp] = useState<TelegramWebApp | null>(null);
+
+  useEffect(() => {
+    const checkTelegram = () => {
+      const tg = window.Telegram?.WebApp;
+      const supported = Boolean(tg && tg.initData && tg.initData.length > 0);
+      setIsInTelegram(supported);
+      if (supported && tg) {
+        setTelegramWebApp(tg);
+        try {
+          tg.ready?.();
+          tg.expand?.();
+        } catch {
+          // Ignore Telegram WebApp init errors
+        }
+      }
+      setTelegramInitialized(true);
+    };
+    checkTelegram();
+  }, []);
+
+  // Dialogs & Toasts
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [authDialogMode, setAuthDialogMode] = useState<AuthDialogMode>('signIn');
+  const openAuthDialog = useCallback((mode: AuthDialogMode = 'signIn') => {
+    setAuthDialogMode(mode);
+    setAuthDialogOpen(true);
+  }, []);
+  const closeAuthDialog = useCallback(() => setAuthDialogOpen(false), []);
+
+  const [contactDialogOpen, setContactDialogOpen] = useState(false);
+  const openContactDialog = useCallback(() => setContactDialogOpen(true), []);
+  const closeContactDialog = useCallback(() => setContactDialogOpen(false), []);
+
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastIdRef = useRef(0);
+  const toastTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      for (const timerId of toastTimersRef.current) {
+        window.clearTimeout(timerId);
+      }
+      toastTimersRef.current = [];
+    };
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    const id = ++toastIdRef.current;
+    setToasts((prev) => [...prev, { id, message }]);
+    const timerId = window.setTimeout(() => {
+      toastTimersRef.current = toastTimersRef.current.filter((tId) => tId !== timerId);
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3000);
+    toastTimersRef.current.push(timerId);
+  }, []);
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      language,
+      setLanguage,
+      t,
+      themeMode,
+      setThemeMode,
+      sidebarOpen,
+      toggleSidebar,
+      mobileDrawerOpen,
+      setMobileDrawerOpen,
+      activeTopicId,
+      setActiveTopicId,
+      registerSearchSubmitHandler,
+      submitSearch,
+      user,
+      loginWithEmail,
+      registerWithEmail,
+      verifyEmailOtp,
+      resendVerificationOtp,
+      logout,
+      topics,
+      topicsLoadingMore,
+      topicsError,
+      topicsHasMore,
+      loadTopics,
+      loadMoreTopics,
+      deleteTopic,
+      homeArticles,
+      homeLoading,
+      homeError,
+      loadHomeArticles,
+      partners,
+      partnersLoading,
+      partnersError,
+      loadPartners,
+      settingsMap,
+      isInTelegram,
+      telegramInitialized,
+      telegramWebApp,
+      authDialogOpen,
+      authDialogMode,
+      openAuthDialog,
+      closeAuthDialog,
+      contactDialogOpen,
+      openContactDialog,
+      closeContactDialog,
+      showToast,
+      toasts,
+    }),
+    [
+      language,
+      setLanguage,
+      t,
+      themeMode,
+      setThemeMode,
+      sidebarOpen,
+      toggleSidebar,
+      mobileDrawerOpen,
+      activeTopicId,
+      registerSearchSubmitHandler,
+      submitSearch,
+      user,
+      loginWithEmail,
+      registerWithEmail,
+      verifyEmailOtp,
+      resendVerificationOtp,
+      logout,
+      topics,
+      topicsLoadingMore,
+      topicsError,
+      topicsHasMore,
+      loadTopics,
+      loadMoreTopics,
+      deleteTopic,
+      homeArticles,
+      homeLoading,
+      homeError,
+      loadHomeArticles,
+      partners,
+      partnersLoading,
+      partnersError,
+      loadPartners,
+      settingsMap,
+      isInTelegram,
+      telegramInitialized,
+      telegramWebApp,
+      authDialogOpen,
+      authDialogMode,
+      openAuthDialog,
+      closeAuthDialog,
+      contactDialogOpen,
+      openContactDialog,
+      closeContactDialog,
+      showToast,
+      toasts,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

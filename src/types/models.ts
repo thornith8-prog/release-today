@@ -1,0 +1,396 @@
+export interface ArticleData {
+  id?: number;
+  source?: string;
+  url?: string;
+  title?: string;
+  summary?: string;
+  author?: string;
+  category?: string;
+  imageUrl: string;
+  logoUrl?: string;
+  clicks?: number;
+  significanceScore?: number;
+  publishedAt?: string;
+  status?: boolean;
+}
+
+export interface ArticlesResponse {
+  code?: number;
+  status?: string;
+  message?: string;
+  data: ArticleData[];
+  topicId?: number;
+}
+
+export interface PartnerItem {
+  id?: number;
+  name?: string;
+  url?: string;
+  logoUrl?: string;
+  description?: string;
+  isActive?: boolean;
+  displayOrder?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PartnerResponse {
+  code?: number;
+  status?: string;
+  message?: string;
+  data?: {
+    total?: number;
+    page?: number;
+    limit?: number;
+    totalPages?: number;
+    items: PartnerItem[];
+  };
+}
+
+export interface TopicItem {
+  id?: number;
+  name?: string;
+  userId?: string;
+  description?: string;
+  entryCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TopicsResponse {
+  code?: number;
+  status?: string;
+  message?: string;
+  data?: {
+    total?: number;
+    items: TopicItem[];
+  };
+}
+
+export interface TopicEntryItem {
+  id?: number;
+  topicId?: number;
+  userId?: string;
+  prompt?: string;
+  results?: ArticleData[];
+  resultCount?: number;
+  createdAt?: string;
+}
+
+export interface TopicEntriesResponse {
+  code?: number;
+  status?: string;
+  message?: string;
+  data?: {
+    topicId?: number;
+    topicName?: string;
+    limit?: number;
+    offset?: number;
+    total?: number;
+    items: TopicEntryItem[];
+    entries: ArticleData[];
+  };
+}
+
+export interface ChatTurn {
+  id: string;
+  prompt: string;
+  timestamp: string;
+  articles: ArticleData[];
+  isLoading: boolean;
+  error: string | null;
+}
+
+export interface SettingItem {
+  id?: number;
+  slug: string;
+  title: string;
+  contentHtml: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthUserSummary {
+  userId: string;
+  username: string;
+  email?: string;
+  role: string;
+  isActive: boolean;
+  isVerified: boolean;
+  firstName?: string;
+  lastName?: string;
+}
+
+export interface AppUser {
+  name: string;
+  provider: string;
+  userId?: string;
+  email?: string;
+  isVerified: boolean;
+}
+
+export interface AuthTokenResult {
+  accessToken: string;
+  refreshToken?: string;
+  tokenType: string;
+  expiresIn: number;
+  user: AuthUserSummary;
+  message: string;
+}
+
+export interface AuthActionResult {
+  message: string;
+  user?: AuthUserSummary;
+}
+
+function asRecord(val: unknown): Record<string, unknown> | null {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
+    ? (val as Record<string, unknown>)
+    : null;
+}
+
+function toInt(val: unknown): number | undefined {
+  if (typeof val === 'number' && Number.isFinite(val)) return Math.trunc(val);
+  if (typeof val === 'string') {
+    const parsed = parseInt(val, 10);
+    return Number.isNaN(parsed) ? undefined : parsed;
+  }
+  return undefined;
+}
+
+function toStr(val: unknown): string | undefined {
+  return val === null || val === undefined ? undefined : String(val);
+}
+
+export function getTopicLabel(topic: TopicItem): string {
+  const trimmed = topic.name?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : 'Topic';
+}
+
+export function getAuthDisplayName(summary: AuthUserSummary): string {
+  const fullName = [summary.firstName, summary.lastName]
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+    .map((s) => s.trim())
+    .join(' ');
+  if (fullName.length > 0) return fullName;
+  if (summary.username.trim().length > 0) return summary.username.trim();
+  if (summary.email && summary.email.trim().length > 0) {
+    return summary.email.split('@')[0];
+  }
+  return 'User';
+}
+
+function parseArticle(raw: unknown): ArticleData {
+  const json = asRecord(raw) ?? {};
+  return {
+    id: toInt(json.id),
+    source: toStr(json.source),
+    url: toStr(json.url),
+    title: toStr(json.title),
+    summary: toStr(json.summary),
+    author: toStr(json.author),
+    category: toStr(json.category),
+    imageUrl: toStr(json.image_url ?? json.imageUrl) ?? '',
+    logoUrl: toStr(json.logo_url ?? json.logoUrl),
+    clicks: toInt(json.clicks),
+    significanceScore: toInt(json.significance_score ?? json.significanceScore),
+    publishedAt: toStr(json.published_at ?? json.publishedAt),
+    status: typeof json.status === 'boolean' ? json.status : undefined,
+  };
+}
+
+export function parseArticlesResponse(raw: unknown): ArticlesResponse {
+  const json = asRecord(raw) ?? {};
+  const list = Array.isArray(json.data) ? json.data : [];
+  return {
+    code: toInt(json.code),
+    status: toStr(json.status),
+    message: toStr(json.message),
+    topicId: toInt(json.topicId ?? json.topic_id),
+    data: list.map(parseArticle),
+  };
+}
+
+export function parsePartnerResponse(raw: unknown): PartnerResponse {
+  const json = asRecord(raw) ?? {};
+  const rawData = asRecord(json.data);
+  const rawItems = rawData && Array.isArray(rawData.items) ? rawData.items : [];
+  return {
+    code: toInt(json.code),
+    status: toStr(json.status),
+    message: toStr(json.message),
+    data: rawData
+      ? {
+          total: toInt(rawData.total),
+          page: toInt(rawData.page),
+          limit: toInt(rawData.limit),
+          totalPages: toInt(rawData.total_pages ?? rawData.totalPages),
+          items: rawItems.map((item) => {
+            const m = asRecord(item) ?? {};
+            return {
+              id: toInt(m.id),
+              name: toStr(m.name),
+              url: toStr(m.url),
+              logoUrl: toStr(m.logo_url ?? m.logoUrl),
+              description: toStr(m.description),
+              isActive: typeof m.is_active === 'boolean' ? m.is_active : undefined,
+              displayOrder: toInt(m.display_order ?? m.displayOrder),
+              createdAt: toStr(m.created_at ?? m.createdAt),
+              updatedAt: toStr(m.updated_at ?? m.updatedAt),
+            };
+          }),
+        }
+      : undefined,
+  };
+}
+
+export function parseTopicsResponse(raw: unknown): TopicsResponse {
+  const json = asRecord(raw) ?? {};
+  const rawData = asRecord(json.data);
+  const rawItems = rawData && Array.isArray(rawData.items) ? rawData.items : [];
+  return {
+    code: toInt(json.code),
+    status: toStr(json.status),
+    message: toStr(json.message),
+    data: rawData
+      ? {
+          total: toInt(rawData.total),
+          items: rawItems.map((item) => {
+            const m = asRecord(item) ?? {};
+            return {
+              id: toInt(m.id),
+              name: toStr(m.name),
+              userId: toStr(m.user_id ?? m.userId),
+              description: toStr(m.description),
+              entryCount: toInt(m.entry_count ?? m.entryCount),
+              createdAt: toStr(m.created_at ?? m.createdAt),
+              updatedAt: toStr(m.updated_at ?? m.updatedAt),
+            };
+          }),
+        }
+      : undefined,
+  };
+}
+
+export function parseTopicEntriesResponse(raw: unknown): TopicEntriesResponse {
+  const json = asRecord(raw) ?? {};
+  const rawData = asRecord(json.data);
+  if (!rawData) {
+    return {
+      code: toInt(json.code),
+      status: toStr(json.status),
+      message: toStr(json.message),
+    };
+  }
+
+  let topicId = toInt(rawData.topic_id ?? rawData.topicId);
+  let topicName = toStr(rawData.topic_name ?? rawData.topicName);
+  const items: TopicEntryItem[] = [];
+  const entries: ArticleData[] = [];
+  const seenKeys = new Set<string>();
+
+  const addUniqueEntry = (article: ArticleData) => {
+    const key =
+      article.id !== undefined
+        ? `id:${article.id}`
+        : article.url && article.url.length > 0
+          ? `url:${article.url}`
+          : null;
+    if (key && seenKeys.has(key)) return;
+    if (key) seenKeys.add(key);
+    entries.push(article);
+  };
+
+  if (Array.isArray(rawData.entries)) {
+    for (const v of rawData.entries) {
+      if (asRecord(v)) addUniqueEntry(parseArticle(v));
+    }
+  }
+
+  if (Array.isArray(rawData.items)) {
+    for (const v of rawData.items) {
+      const m = asRecord(v);
+      if (!m) continue;
+      let decodedResults: unknown[] = [];
+      if (Array.isArray(m.results)) {
+        decodedResults = m.results;
+      } else if (typeof m.results === 'string' && m.results.trim().length > 0) {
+        try {
+          const parsed = JSON.parse(m.results);
+          if (Array.isArray(parsed)) decodedResults = parsed;
+        } catch {
+          decodedResults = [];
+        }
+      }
+
+      const results = decodedResults
+        .filter((r) => asRecord(r) !== null)
+        .map((r) => parseArticle(r));
+
+      const item: TopicEntryItem = {
+        id: toInt(m.id),
+        topicId: toInt(m.topic_id ?? m.topicId),
+        userId: toStr(m.user_id ?? m.userId),
+        prompt: toStr(m.prompt),
+        results,
+        resultCount: toInt(m.result_count ?? m.resultCount),
+        createdAt: toStr(m.created_at ?? m.createdAt),
+      };
+      items.push(item);
+
+      if (results.length > 0) {
+        for (const article of results) addUniqueEntry(article);
+      } else if (m.title !== undefined || m.url !== undefined) {
+        addUniqueEntry(parseArticle(m));
+      }
+    }
+  }
+
+  if (items.length > 0) {
+    topicId ??= items[0].topicId;
+    topicName ??= items[0].prompt;
+  }
+
+  return {
+    code: toInt(json.code),
+    status: toStr(json.status),
+    message: toStr(json.message),
+    data: {
+      topicId,
+      topicName,
+      limit: toInt(rawData.limit),
+      offset: toInt(rawData.offset),
+      total: toInt(rawData.total),
+      items,
+      entries,
+    },
+  };
+}
+
+export function parseSetting(raw: unknown): SettingItem {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+  return {
+    id: toInt(json.id),
+    slug: toStr(json.slug) ?? '',
+    title: toStr(json.title) ?? '',
+    contentHtml: toStr(json.content_html ?? json.contentHtml ?? json.content) ?? '',
+    createdAt: toStr(json.created_at ?? json.createdAt),
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+export function parseAuthUserSummary(raw: unknown): AuthUserSummary {
+  const json = asRecord(raw) ?? {};
+  return {
+    userId: toStr(json.user_id ?? json.userId) ?? '',
+    username: toStr(json.username) ?? '',
+    email: toStr(json.email),
+    role: toStr(json.role) ?? 'USER_ROLE',
+    isActive: typeof json.is_active === 'boolean' ? json.is_active : true,
+    isVerified: typeof json.is_verified === 'boolean' ? json.is_verified : false,
+    firstName: toStr(json.first_name ?? json.firstName),
+    lastName: toStr(json.last_name ?? json.lastName),
+  };
+}

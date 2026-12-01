@@ -1,0 +1,277 @@
+import { Env } from '../core/env';
+import { SettingsStorage } from '../core/storage';
+import {
+  type ArticlesResponse,
+  type AuthActionResult,
+  type AuthTokenResult,
+  type PartnerResponse,
+  type SettingItem,
+  type TopicEntriesResponse,
+  type TopicsResponse,
+  parseArticlesResponse,
+  parseAuthUserSummary,
+  parsePartnerResponse,
+  parseSetting,
+  parseTopicEntriesResponse,
+  parseTopicsResponse,
+} from '../types/models';
+import { apiClient, type ApiResponse } from './apiClient';
+
+export class AuthApiException extends Error {
+  statusCode: number | null;
+  constructor(message: string, statusCode: number | null = null) {
+    super(message);
+    this.name = 'AuthApiException';
+    this.statusCode = statusCode;
+  }
+}
+
+export class ApiException extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ApiException';
+  }
+}
+
+function asMap(val: unknown): Record<string, unknown> | null {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
+    ? (val as Record<string, unknown>)
+    : null;
+}
+
+function extractAuthError(res: ApiResponse, fallback: string): string {
+  const map = asMap(res.body);
+  if (map) {
+    if (typeof map.message === 'string' && map.message.trim().length > 0) {
+      return map.message.trim();
+    }
+    if (typeof map.detail === 'string' && map.detail.trim().length > 0) {
+      return map.detail.trim();
+    }
+    if (Array.isArray(map.detail) && map.detail.length > 0) {
+      const msgs = map.detail
+        .map((item) => {
+          const r = asMap(item);
+          return r && typeof r.msg === 'string' ? r.msg.trim() : '';
+        })
+        .filter((s) => s.length > 0);
+      if (msgs.length > 0) return msgs.join('. ');
+    }
+  }
+  if (res.status === null) {
+    return 'Unable to reach server. Please check your connection and try again.';
+  }
+  return fallback;
+}
+
+function unwrapAuthResponse(res: ApiResponse, fallbackError: string): Record<string, unknown> {
+  const body = asMap(res.body);
+  if (!res.ok || !body) {
+    throw new AuthApiException(extractAuthError(res, fallbackError), res.status);
+  }
+  const status = typeof body.status === 'string' ? body.status.toLowerCase() : '';
+  const code = typeof body.code === 'number' ? body.code : 0;
+  if (status === 'error' || code >= 400) {
+    throw new AuthApiException(extractAuthError(res, fallbackError), res.status);
+  }
+  return body;
+}
+
+function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
+  if (!res.ok || res.body === null) {
+    const detail = res.statusText.trim();
+    throw new ApiException(
+      detail ? detail : `${fallbackPrefix} (${res.status ?? 'network error'})`,
+    );
+  }
+  if (typeof res.body === 'string') {
+    try {
+      return JSON.parse(res.body);
+    } catch {
+      throw new ApiException(`Failed to parse response.`);
+    }
+  }
+  return res.body;
+}
+
+export const AuthRepository = {
+  async register(email: string, password: string): Promise<AuthActionResult> {
+    const res = await apiClient.post(Env.registerPath, {
+      email: email.trim(),
+      password: password.trim(),
+    });
+    const body = unwrapAuthResponse(
+      res,
+      'Sign up failed. Please check your details and try again.',
+    );
+    const dataMap = asMap(body.data);
+    const user = dataMap ? parseAuthUserSummary(dataMap) : undefined;
+    const message =
+      typeof body.message === 'string' && body.message.trim().length > 0
+        ? body.message.trim()
+        : 'Verification code sent to your email.';
+    return { message, user };
+  },
+
+  async verifyEmail(email: string, otpCode: string): Promise<AuthActionResult> {
+    const res = await apiClient.post(Env.verifyEmailPath, {
+      email: email.trim(),
+      otp_code: otpCode.trim(),
+    });
+    const body = unwrapAuthResponse(
+      res,
+      'Invalid or expired verification code. Please try again.',
+    );
+    const dataMap = asMap(body.data);
+    const user = dataMap ? parseAuthUserSummary(dataMap) : undefined;
+    const message =
+      typeof body.message === 'string' && body.message.trim().length > 0
+        ? body.message.trim()
+        : 'Email verified successfully.';
+    return { message, user };
+  },
+
+  async resendOtp(email: string): Promise<string> {
+    const res = await apiClient.post(Env.resendOtpPath, {
+      email: email.trim(),
+    });
+    const body = unwrapAuthResponse(
+      res,
+      'Could not resend verification code. Please try again.',
+    );
+    const dataMap = asMap(body.data);
+    const dataMsg = typeof dataMap?.message === 'string' ? dataMap.message.trim() : '';
+    const topMsg = typeof body.message === 'string' ? body.message.trim() : '';
+    if (dataMsg) return dataMsg;
+    if (topMsg) return topMsg;
+    return 'A new 6-digit verification code has been sent to your email.';
+  },
+
+  async login(username: string, password: string): Promise<AuthTokenResult> {
+    const res = await apiClient.post(Env.loginPath, {
+      username: username.trim(),
+      password: password.trim(),
+    });
+    const body = unwrapAuthResponse(res, 'Invalid email or password.');
+    const dataMap = asMap(body.data);
+    if (!dataMap) {
+      throw new AuthApiException('Unexpected login response from server.');
+    }
+    const accessToken = String(dataMap.access_token ?? '');
+    if (!accessToken) {
+      throw new AuthApiException('Authentication token missing from response.');
+    }
+    const userMap = asMap(dataMap.user) ?? {};
+    const user = parseAuthUserSummary(userMap);
+    const rawExpires = dataMap.expires_in;
+    const expiresIn =
+      typeof rawExpires === 'number'
+        ? rawExpires
+        : parseInt(String(rawExpires ?? '300'), 10) || 300;
+
+    return {
+      accessToken,
+      refreshToken:
+        typeof dataMap.refresh_token === 'string' ? dataMap.refresh_token : undefined,
+      tokenType: typeof dataMap.token_type === 'string' ? dataMap.token_type : 'Bearer',
+      expiresIn,
+      user,
+      message: typeof body.message === 'string' ? body.message : '',
+    };
+  },
+};
+
+export const NewsRepository = {
+  async latest(skip = 0, limit = 20): Promise<ArticlesResponse> {
+    const res = await apiClient.get(Env.latestPath, { skip, limit });
+    const json = ensureOkJson(res, 'Failed to load articles');
+    return parseArticlesResponse(json);
+  },
+
+  async search(query: string, limit = 20, topicId?: number | null): Promise<ArticlesResponse> {
+    const params: Record<string, string | number | undefined> = {
+      [Env.searchParam]: query,
+      limit,
+    };
+    if (topicId !== undefined && topicId !== null) {
+      params.topicId = topicId;
+    }
+    const res = await apiClient.get(Env.searchPath, params);
+    const json = ensureOkJson(res, 'Failed to search articles');
+    return parseArticlesResponse(json);
+  },
+
+  async partners(page = 1, limit = 50): Promise<PartnerResponse> {
+    const res = await apiClient.get(Env.partnersPath, { page, limit });
+    const json = ensureOkJson(res, 'Failed to load partners');
+    return parsePartnerResponse(json);
+  },
+
+  async syncSettings(): Promise<Record<string, SettingItem>> {
+    try {
+      const res = await apiClient.get(Env.settingsPath);
+      const json = asMap(ensureOkJson(res, 'Failed to load settings'));
+      const rawList = json && Array.isArray(json.data) ? json.data : null;
+      if (!rawList) return SettingsStorage.getAll();
+
+      const localMap = SettingsStorage.getAll();
+      const toUpdate: SettingItem[] = [];
+
+      for (const item of rawList) {
+        if (!asMap(item)) continue;
+        const remote = parseSetting(item);
+        if (!remote.slug) continue;
+        const local = localMap[remote.slug];
+        if (!local) {
+          toUpdate.push(remote);
+          continue;
+        }
+        const remoteMs = remote.updatedAt ? Date.parse(remote.updatedAt) : NaN;
+        const localMs = local.updatedAt ? Date.parse(local.updatedAt) : NaN;
+        const shouldUpdate =
+          Number.isNaN(localMs) ||
+          (!Number.isNaN(remoteMs) && remoteMs > localMs) ||
+          (Number.isNaN(remoteMs) &&
+            (remote.title !== local.title || remote.contentHtml !== local.contentHtml));
+        if (shouldUpdate) {
+          toUpdate.push(remote);
+        }
+      }
+
+      if (toUpdate.length > 0) {
+        SettingsStorage.putAll(toUpdate);
+      }
+      return SettingsStorage.getAll();
+    } catch {
+      return SettingsStorage.getAll();
+    }
+  },
+};
+
+export const TopicRepository = {
+  async topics(limit = 10, offset = 0): Promise<TopicsResponse> {
+    const res = await apiClient.get(Env.topicsPath, { limit, offset });
+    const json = ensureOkJson(res, 'Failed to load topics');
+    return parseTopicsResponse(json);
+  },
+
+  async deleteTopic(topicId: number): Promise<boolean> {
+    const res = await apiClient.delete(`${Env.topicsPath}/${topicId}`);
+    if (!res.ok) {
+      const detail = res.statusText.trim();
+      throw new ApiException(
+        detail ? detail : `Failed to delete topic (${res.status ?? 'network error'})`,
+      );
+    }
+    return true;
+  },
+
+  async entries(topicId: number, limit = 10, offset = 0): Promise<TopicEntriesResponse> {
+    const res = await apiClient.get(`${Env.topicsPath}/${topicId}/entries`, {
+      limit,
+      offset,
+    });
+    const json = ensureOkJson(res, 'Failed to load topic entries');
+    return parseTopicEntriesResponse(json);
+  },
+};
