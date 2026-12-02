@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  BrainCircuit,
-  CheckCircle2,
-  Lock,
-  LogIn,
-  LogOut,
-  Mail,
-  Send,
-  SquarePen,
-  Tag,
-  Trash2,
-} from 'lucide-react';
+import { CheckCircle2, Lock, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
+import {
+  AboutCompassIcon,
+  AgentOrbitIcon,
+  ContactDispatchIcon,
+  HomeFeedIcon,
+  NewChatIcon,
+  PrivacyShieldIcon,
+  RecentClockIcon,
+  SignInIcon,
+  SignOutIcon,
+  TelegramMiniAppIcon,
+  TermsDocumentIcon,
+  TopicThreadIcon,
+  WhatWeDoLayersIcon,
+} from './SidebarIcons';
 import { ThemeMenuTile } from './ThemeMenu';
 
 export function AppSidebar({
@@ -92,14 +96,35 @@ export function AppSidebar({
   };
 
   const tileBase =
-    'mx-2 my-0.5 flex w-[calc(100%-16px)] items-center gap-3 rounded-xl px-4 text-left text-sm transition-colors cursor-pointer';
+    'group relative mx-2 my-0.5 flex w-[calc(100%-16px)] items-center gap-3 rounded-xl px-3.5 text-left text-sm transition-colors duration-150 cursor-pointer';
 
   const navItemClass = (selected: boolean, dense = false) =>
-    `${tileBase} ${dense ? 'py-2.5' : 'py-3'} ${
+    `${tileBase} ${dense ? 'py-2.5' : 'py-2.5'} ${
       selected
         ? 'bg-[var(--color-ink)]/[0.08] font-semibold text-[var(--color-ink)]'
-        : 'text-[var(--color-ink)] hover:bg-[var(--color-ink)]/[0.05]'
+        : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)]'
     }`;
+
+  const iconTone = (selected: boolean) =>
+    selected
+      ? 'h-5 w-5 shrink-0 text-[var(--color-ink)] transition-transform duration-150 group-hover:scale-[1.06]'
+      : 'h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:scale-[1.06] group-hover:text-[var(--color-ink)]';
+
+  const activeIndicator = (selected: boolean) =>
+    selected ? (
+      <span
+        aria-hidden="true"
+        className="absolute left-1 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-accent)]"
+      />
+    ) : null;
+
+  const isHome = currentPath === '/';
+  const isAgent = currentPath === '/agent';
+  const isAbout = currentPath === '/about';
+  const isWhatWeDo = currentPath === '/what-we-do';
+  const isTerms = currentPath === '/terms';
+  const isPrivacy = currentPath === '/privacy';
+  const isTelegram = currentPath === '/telegram-support';
 
   return (
     <aside className="flex h-full w-full flex-col bg-[var(--color-sidebar)]">
@@ -115,48 +140,43 @@ export function AppSidebar({
           onClick={() => go('/')}
           title={t('new_chat')}
           aria-label={t('new_chat')}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)]/[0.06] cursor-pointer"
+          className="group flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--color-muted)] transition-colors hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] cursor-pointer"
         >
-          <SquarePen className="h-[18px] w-[18px]" />
+          <NewChatIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-[1.06]" />
         </button>
       </div>
 
       <nav className="flex-1 overflow-y-auto pt-3 pb-3">
+        {/* Primary navigation */}
         <button
           type="button"
           onClick={() => go('/')}
-          className={navItemClass(currentPath === '/')}
+          className={navItemClass(isHome)}
         >
-          <img
-            src="/assets/icons/icon_home.svg"
-            alt=""
-            className="h-6 w-6 shrink-0 dark:invert"
-          />
-          <span className="truncate text-[14px] font-medium">{t('home')}</span>
+          {activeIndicator(isHome)}
+          <HomeFeedIcon active={isHome} className={iconTone(isHome)} />
+          <span className="truncate text-[14px]">{t('home')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => go('/agent')}
-          className={navItemClass(currentPath === '/agent', true)}
+          className={navItemClass(isAgent, true)}
         >
-          <BrainCircuit className="h-5 w-5 shrink-0 text-[var(--color-ink)]" />
-          <span className="truncate">{t('agent')}</span>
+          {activeIndicator(isAgent)}
+          <AgentOrbitIcon active={isAgent} className={iconTone(isAgent)} />
+          <span className="truncate text-[14px]">{t('agent')}</span>
         </button>
 
         {user !== null && (
-          <div className="mt-1">
-            <div className="flex items-center gap-3 px-6 py-2.5 text-[14px] font-medium text-[var(--color-ink)]">
-              <img
-                src="/assets/icons/icon_recent.svg"
-                alt=""
-                className="h-6 w-6 shrink-0 dark:invert"
-              />
+          <div className="mt-2 pt-2 border-t border-[var(--color-line)]/50">
+            <div className="flex items-center gap-2.5 px-5 py-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+              <RecentClockIcon className="h-4 w-4 shrink-0 text-[var(--color-muted)]" />
               <span>{t('recent')}</span>
             </div>
 
             {topicsError && topics.length === 0 && (
-              <div className="flex items-center justify-between gap-2 px-6 py-2">
+              <div className="flex items-center justify-between gap-2 px-5 py-2">
                 <p className="min-w-0 flex-1 text-xs text-[var(--color-danger)] line-clamp-2">
                   {topicsError}
                 </p>
@@ -178,12 +198,13 @@ export function AppSidebar({
               return (
                 <div
                   key={`${topic.id ?? label}-${idx}`}
-                  className={`mx-2 my-0.5 flex items-center rounded-xl transition-colors ${
+                  className={`group relative mx-2 my-0.5 flex items-center rounded-xl transition-colors duration-150 ${
                     isSelected
                       ? 'bg-[var(--color-ink)]/[0.08] font-semibold'
                       : 'hover:bg-[var(--color-ink)]/[0.05]'
                   }`}
                 >
+                  {activeIndicator(isSelected)}
                   <button
                     type="button"
                     onClick={() => {
@@ -196,9 +217,16 @@ export function AppSidebar({
                         go(`/search?q=${encodeURIComponent(label)}`, false);
                       }
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2 text-left text-sm text-[var(--color-ink)] cursor-pointer"
                   >
-                    <Tag className="h-[18px] w-[18px] shrink-0 text-[var(--color-muted)]" />
+                    <TopicThreadIcon
+                      active={isSelected}
+                      className={
+                        isSelected
+                          ? 'h-[18px] w-[18px] shrink-0 text-[var(--color-ink)]'
+                          : 'h-[18px] w-[18px] shrink-0 text-[var(--color-muted)] transition-colors group-hover:text-[var(--color-ink)]'
+                      }
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="truncate">{label}</div>
                       {topic.description && topic.description.trim().length > 0 && (
@@ -217,9 +245,9 @@ export function AppSidebar({
                         e.stopPropagation();
                         setTopicToDelete(topic);
                       }}
-                      className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 cursor-pointer"
+                      className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--color-danger)]/80 hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] cursor-pointer"
                     >
-                      <Trash2 className="h-[17px] w-[17px]" />
+                      <Trash2 className="h-[16px] w-[16px]" strokeWidth={1.75} />
                     </button>
                   )}
                 </div>
@@ -227,7 +255,7 @@ export function AppSidebar({
             })}
 
             {topicsLoadingMore && (
-              <div className="px-6 py-2">
+              <div className="px-5 py-2">
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-line)] border-t-[var(--color-accent)]" />
               </div>
             )}
@@ -236,7 +264,7 @@ export function AppSidebar({
               <button
                 type="button"
                 onClick={loadMoreTopics}
-                className="w-full px-6 py-2 text-left text-[13px] text-[var(--color-muted)] hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)] cursor-pointer"
+                className="w-full px-5 py-2 text-left text-[13px] text-[var(--color-muted)] hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)] cursor-pointer"
               >
                 {t('load_more_topics')}
               </button>
@@ -244,80 +272,72 @@ export function AppSidebar({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => go('/about')}
-          className={navItemClass(currentPath === '/about', true)}
-        >
-          <img
-            src="/assets/icons/icon_about_us.svg"
-            alt=""
-            className="h-6 w-6 shrink-0 dark:invert"
-          />
-          <span className="truncate">{t('about_us')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => go('/what-we-do')}
-          className={navItemClass(currentPath === '/what-we-do', true)}
-        >
-          <img
-            src="/assets/icons/icon_what_we_do.svg"
-            alt=""
-            className="h-6 w-6 shrink-0 dark:invert"
-          />
-          <span className="truncate">{t('what_we_do')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => go('/terms')}
-          className={navItemClass(currentPath === '/terms', true)}
-        >
-          <img
-            src="/assets/icons/icon_term.svg"
-            alt=""
-            className="h-6 w-6 shrink-0 dark:invert"
-          />
-          <span className="truncate">{t('terms_conditions')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => go('/privacy')}
-          className={navItemClass(currentPath === '/privacy', true)}
-        >
-          <img
-            src="/assets/icons/icon_privacy.svg"
-            alt=""
-            className="h-6 w-6 shrink-0 dark:invert"
-          />
-          <span className="truncate">{t('privacy_policy')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate?.();
-            openContactDialog();
-          }}
-          className={navItemClass(false, true)}
-        >
-          <Mail className="h-5 w-5 shrink-0 text-[var(--color-ink)]" />
-          <span className="truncate">{t('contact_us')}</span>
-        </button>
-
-        {isInTelegram && (
+        {/* Editorial info & legal links */}
+        <div className="mt-2 pt-2 border-t border-[var(--color-line)]/50">
           <button
             type="button"
-            onClick={() => go('/telegram-support')}
-            className={navItemClass(currentPath === '/telegram-support', true)}
+            onClick={() => go('/about')}
+            className={navItemClass(isAbout, true)}
           >
-            <Send className="h-5 w-5 shrink-0 text-[#0088CC]" />
-            <span className="truncate">{t('telegram_mini_app')}</span>
+            {activeIndicator(isAbout)}
+            <AboutCompassIcon active={isAbout} className={iconTone(isAbout)} />
+            <span className="truncate">{t('about_us')}</span>
           </button>
-        )}
+
+          <button
+            type="button"
+            onClick={() => go('/what-we-do')}
+            className={navItemClass(isWhatWeDo, true)}
+          >
+            {activeIndicator(isWhatWeDo)}
+            <WhatWeDoLayersIcon active={isWhatWeDo} className={iconTone(isWhatWeDo)} />
+            <span className="truncate">{t('what_we_do')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => go('/terms')}
+            className={navItemClass(isTerms, true)}
+          >
+            {activeIndicator(isTerms)}
+            <TermsDocumentIcon active={isTerms} className={iconTone(isTerms)} />
+            <span className="truncate">{t('terms_conditions')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => go('/privacy')}
+            className={navItemClass(isPrivacy, true)}
+          >
+            {activeIndicator(isPrivacy)}
+            <PrivacyShieldIcon active={isPrivacy} className={iconTone(isPrivacy)} />
+            <span className="truncate">{t('privacy_policy')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              openContactDialog();
+            }}
+            className={navItemClass(false, true)}
+          >
+            <ContactDispatchIcon className={iconTone(false)} />
+            <span className="truncate">{t('contact_us')}</span>
+          </button>
+
+          {isInTelegram && (
+            <button
+              type="button"
+              onClick={() => go('/telegram-support')}
+              className={navItemClass(isTelegram, true)}
+            >
+              {activeIndicator(isTelegram)}
+              <TelegramMiniAppIcon active={isTelegram} className={iconTone(isTelegram)} />
+              <span className="truncate">{t('telegram_mini_app')}</span>
+            </button>
+          )}
+        </div>
       </nav>
 
       {/* Bottom section: divider, theme switcher, profile, version */}
@@ -329,10 +349,10 @@ export function AppSidebar({
             <button
               type="button"
               onClick={() => openAuthDialog('signIn')}
-              className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
+              className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar)] text-white">
-                <LogIn className="h-5 w-5" />
+                <SignInIcon className="h-[18px] w-[18px] transition-transform duration-150 group-hover:translate-x-0.5" />
               </div>
               <span className="truncate text-sm font-semibold text-[var(--color-ink)]">
                 {t('sign_in')}
@@ -373,7 +393,7 @@ export function AppSidebar({
                     </div>
 
                     <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
-                      <Lock className="h-3.5 w-3.5 shrink-0" />
+                      <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                       <span className="truncate">
                         {t('signed_in_via', { provider: user.provider })}
                       </span>
@@ -381,7 +401,7 @@ export function AppSidebar({
 
                     {user.isVerified && (
                       <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--color-badge)]">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                         <span>{t('verified_account')}</span>
                       </div>
                     )}
@@ -396,7 +416,7 @@ export function AppSidebar({
                       }}
                       className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
                     >
-                      <LogOut className="h-5 w-5 text-[var(--color-danger)]" />
+                      <SignOutIcon className="h-5 w-5 text-[var(--color-danger)]" />
                       <span>{t('sign_out')}</span>
                     </button>
                   </div>
