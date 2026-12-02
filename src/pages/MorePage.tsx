@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { FileText, RefreshCw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
+import { InFeedAdUnit } from '../components/InFeedAdUnit';
 import { ResultTile } from '../components/ResultTile';
 import { ErrorView, ShimmerResultList } from '../components/StatusViews';
 
@@ -194,11 +195,19 @@ export function MorePage() {
             </div>
           ) : (
             <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-1 sm:px-2 py-1 divide-y divide-[var(--color-line)]/60 shadow-[0_1px_6px_rgba(0,0,0,0.04)]">
-              {articles.map((article, idx) => (
-                <div key={`${article.id ?? article.url ?? 'more-art'}-${idx}`} className="py-1">
-                  <ResultTile article={article} />
-                </div>
-              ))}
+              {articles.map((article, idx) => {
+                const itemKey = `${article.id ?? article.url ?? 'more-art'}-${idx}`;
+                return (
+                  <Fragment key={itemKey}>
+                    <div className="py-1">
+                      <ResultTile article={article} />
+                    </div>
+                    {(idx + 1) % 3 === 0 && (
+                      <InFeedAdUnit key={`more-ad-${idx + 1}`} />
+                    )}
+                  </Fragment>
+                );
+              })}
             </div>
           )}
 

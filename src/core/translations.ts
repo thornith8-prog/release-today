@@ -31,7 +31,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     confirm_delete_topic: 'Delete topic?',
     are_you_sure_topic:
       'Are you sure you want to delete "{topic}"? This will remove all its search history.',
-    version: 'Version: 1.0.0-Belta',
+    version: 'Version: 1.0.0-Beta',
     email_address: 'Email address',
     password: 'Password',
     create_an_account: 'Create an account',
@@ -223,7 +223,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     confirm_delete_topic: 'លុបប្រធានបទ?',
     are_you_sure_topic:
       'តើអ្នកប្រាកដថាចង់លុប "{topic}" មែនទេ? វានឹងលុបប្រវត្តិស្វែងរកទាំងអស់របស់ប្រធានបទនេះ។',
-    version: 'កំណែ: 1.0.0-Belta',
+    version: 'កំណែ: 1.0.0-Beta',
     email_address: 'អាសយដ្ឋានអ៊ីមែល',
     password: 'ពាក្យសម្ងាត់',
     create_an_account: 'បង្កើតគណនី',
@@ -280,7 +280,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     the_latest_news: 'ព័ត៌មានចុងក្រោយបំផុត',
     more: 'បន្ថែម',
     more_news: 'ព័ត៌មានបន្ថែម',
-    truth_by_partner: 'ការពិតពីដៃគូ',
+    truth_by_partner: 'ដៃគូសហការណ៍',
     no_articles_available: 'មិនមានអត្ថបទទេ',
     retry: 'ព្យាយាមម្ដងទៀត',
     article: 'អត្ថបទ',

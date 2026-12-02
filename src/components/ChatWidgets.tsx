@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Fragment, useEffect, useState } from 'react';
 import {
   AlertCircle,
   MessageSquare,
@@ -7,6 +7,7 @@ import {
 import { useApp } from '../context/AppContext';
 import type { ArticleData, ChatTurn } from '../types/models';
 import { BrandLogo } from './BrandLogo';
+import { InFeedAdUnit } from './InFeedAdUnit';
 import { ResultTile } from './ResultTile';
 
 function formatTurnTime(iso: string): string {
@@ -173,19 +174,29 @@ export function ChatEmpty({ message }: { message: string }) {
 function ChatResultItems({ items }: { items: ArticleData[] }) {
   return (
     <div className="flex flex-col divide-y divide-[var(--color-line)]/60 px-1 sm:px-2">
-      {items.map((item, idx) => (
-        <div
-          key={item.url && item.url.length > 0 ? `${item.url}-${idx}` : `${item.title ?? ''}-${idx}`}
-          className="animate-chat-appear py-1"
-          style={{ animationDelay: `${Math.min(idx * 30, 210)}ms` }}
-        >
-          <ResultTile
-            article={item}
-            streamText
-            streamDelayMs={120 * Math.min(idx, 8)}
-          />
-        </div>
-      ))}
+      {items.map((item, idx) => {
+        const itemKey =
+          item.url && item.url.length > 0
+            ? `${item.url}-${idx}`
+            : `${item.title ?? ''}-${idx}`;
+        return (
+          <Fragment key={itemKey}>
+            <div
+              className="animate-chat-appear py-1"
+              style={{ animationDelay: `${Math.min(idx * 30, 210)}ms` }}
+            >
+              <ResultTile
+                article={item}
+                streamText
+                streamDelayMs={120 * Math.min(idx, 8)}
+              />
+            </div>
+            {(idx + 1) % 3 === 0 && (
+              <InFeedAdUnit key={`result-ad-${idx + 1}`} />
+            )}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
