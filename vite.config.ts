@@ -1,14 +1,60 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    host: '0.0.0.0',
-    port: 3000,
-  },
-  build: {
-    outDir: 'dist',
-  },
+/**
+ * Explicit allowlist of non-secret public configuration keys that may be
+ * supplied either with the `VITE_` prefix or unprefixed (e.g. on Vercel or in `.env`).
+ */
+const PUBLIC_ENV_KEYS = [
+  'NEWS_API_URL',
+  'SHARE_BASE_URL',
+  'NEWS_API_LATEST_PATH',
+  'NEWS_API_PARTNERS_PATH',
+  'NEWS_API_SEARCH_PATH',
+  'NEWS_API_SEARCH_PARAM',
+  'NEWS_API_REGISTER_PATH',
+  'NEWS_API_VERIFY_EMAIL_PATH',
+  'NEWS_API_RESEND_OTP_PATH',
+  'NEWS_API_LOGIN_PATH',
+  'NEWS_API_REFRESH_PATH',
+  'NEWS_API_TOPICS_PATH',
+  'NEWS_API_SETTINGS_PATH',
+  'NEWS_API_TIMEOUT',
+  'CONTACT_EMAIL',
+  'CONTACT_TELEGRAM_URL',
+  'CONTACT_FACEBOOK_URL',
+  'CONTACT_LINKEDIN_URL',
+] as const;
+
+export default defineConfig(({ mode }) => {
+  const fileEnv = loadEnv(mode, process.cwd(), '');
+
+  const resolvePublicEnv = (key: string): string => {
+    const viteKey = `VITE_${key}`;
+    return (
+      process.env[viteKey]?.trim() ||
+      fileEnv[viteKey]?.trim() ||
+      process.env[key]?.trim() ||
+      fileEnv[key]?.trim() ||
+      ''
+    );
+  };
+
+  const define: Record<string, string> = {};
+  for (const key of PUBLIC_ENV_KEYS) {
+    define[`import.meta.env.VITE_${key}`] = JSON.stringify(resolvePublicEnv(key));
+  }
+
+  return {
+    plugins: [react(), tailwindcss()],
+    define,
+    server: {
+      host: '0.0.0.0',
+      port: 3000,
+    },
+    build: {
+      outDir: 'dist',
+    },
+  };
 });

@@ -1,4 +1,5 @@
 import dns from 'node:dns';
+import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
@@ -10,11 +11,41 @@ dns.setDefaultResultOrder('ipv4first');
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 3000;
 const HOST = '0.0.0.0';
-const UPSTREAM_BASE = (
-  process.env.NEWS_API_URL || 'https://news-ai-d115c798.fastapicloud.dev'
-).replace(/\/+$/, '');
+const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
+const MAX_BODY_BYTES = 1_048_576; // 1 MB
 
-const ALLOWED_PREFIXES = [
+function loadLocalEnvFiles(): void {
+  for (const filename of ['.env.local', '.env']) {
+    const filePath = path.join(__dirname, filename);
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const content = fs.readFileSync(filePath, 'utf8');
+      for (const rawLine of content.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eqIdx = line.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const key = line.slice(0, eqIdx).trim();
+        let val = line.slice(eqIdx + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1);
+        }
+        if (key && !(key in process.env)) {
+          process.env[key] = val;
+        }
+      }
+    } catch {
+      // Ignore unreadable local env files
+    }
+  }
+}
+
+loadLocalEnvFiles();
+
+const DEFAULT_ALLOWED_PREFIXES = [
   '/articles',
   '/search',
   '/health',
@@ -25,13 +56,84 @@ const ALLOWED_PREFIXES = [
   '/search-topic/',
 ];
 
+const PATH_ENV_KEYS = [
+  'NEWS_API_LATEST_PATH',
+  'VITE_NEWS_API_LATEST_PATH',
+  'NEWS_API_PARTNERS_PATH',
+  'VITE_NEWS_API_PARTNERS_PATH',
+  'NEWS_API_SEARCH_PATH',
+  'VITE_NEWS_API_SEARCH_PATH',
+  'NEWS_API_REGISTER_PATH',
+  'VITE_NEWS_API_REGISTER_PATH',
+  'NEWS_API_VERIFY_EMAIL_PATH',
+  'VITE_NEWS_API_VERIFY_EMAIL_PATH',
+  'NEWS_API_RESEND_OTP_PATH',
+  'VITE_NEWS_API_RESEND_OTP_PATH',
+  'NEWS_API_LOGIN_PATH',
+  'VITE_NEWS_API_LOGIN_PATH',
+  'NEWS_API_REFRESH_PATH',
+  'VITE_NEWS_API_REFRESH_PATH',
+  'NEWS_API_TOPICS_PATH',
+  'VITE_NEWS_API_TOPICS_PATH',
+  'NEWS_API_SETTINGS_PATH',
+  'VITE_NEWS_API_SETTINGS_PATH',
+];
+
+function getAllowedPrefixes(): string[] {
+  const prefixes = new Set<string>(DEFAULT_ALLOWED_PREFIXES);
+  for (const key of PATH_ENV_KEYS) {
+    const raw = process.env[key]?.trim();
+    if (!raw || !raw.startsWith('/') || raw.includes('..') || raw.includes('\\') || raw.startsWith('//')) {
+      continue;
+    }
+    const normalized = raw.length > 1 ? raw.replace(/\/+$/, '') : raw;
+    prefixes.add(normalized);
+  }
+  return Array.from(prefixes);
+}
+
+function resolveUpstreamBase(): URL {
+  const raw = (
+    process.env.NEWS_API_URL ||
+    process.env.VITE_NEWS_API_URL ||
+    DEFAULT_UPSTREAM
+  )
+    .trim()
+    .replace(/\/+$/, '');
+
+  const parsed = new URL(raw);
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Unsupported upstream protocol');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === '169.254.169.254' || host.startsWith('169.254.') || host === 'metadata.google.internal') {
+    throw new Error('Blocked upstream host');
+  }
+  return parsed;
+}
+
+function resolveTimeoutMs(): number {
+  const raw = process.env.NEWS_API_TIMEOUT || process.env.VITE_NEWS_API_TIMEOUT || '30';
+  const sec = parseInt(raw.trim(), 10);
+  if (!Number.isFinite(sec) || sec <= 0) return 30_000;
+  return Math.min(Math.max(sec, 5), 55) * 1000;
+}
+
+const UPSTREAM_BASE = resolveUpstreamBase();
+const UPSTREAM_BASE_PATH = UPSTREAM_BASE.pathname.replace(/\/+$/, '');
+const ALLOWED_PREFIXES = getAllowedPrefixes();
+const PROXY_TIMEOUT_MS = resolveTimeoutMs();
+
 function isAllowedPath(reqPath: string): boolean {
+  if (!reqPath.startsWith('/') || reqPath.startsWith('//') || reqPath.includes('..') || reqPath.includes('\\')) {
+    return false;
+  }
   return ALLOWED_PREFIXES.some((prefix) => reqPath.startsWith(prefix));
 }
 
 function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string): void {
-  const pathOnly = upstreamPathAndQuery.split('?')[0] || '/';
-  if (!isAllowedPath(pathOnly)) {
+  const [rawPathOnly = '/', rawQuery = ''] = upstreamPathAndQuery.split('?');
+  if (!isAllowedPath(rawPathOnly)) {
     res.status(403).json({ detail: 'Forbidden proxy path.' });
     return;
   }
@@ -42,7 +144,21 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
     return;
   }
 
-  const targetUrl = new URL(upstreamPathAndQuery, UPSTREAM_BASE);
+  const targetUrl = new URL(
+    `${UPSTREAM_BASE_PATH}${rawPathOnly}${rawQuery ? `?${rawQuery}` : ''}`,
+    UPSTREAM_BASE.origin,
+  );
+
+  const resolvedRelPath =
+    UPSTREAM_BASE_PATH && targetUrl.pathname.startsWith(UPSTREAM_BASE_PATH)
+      ? targetUrl.pathname.slice(UPSTREAM_BASE_PATH.length) || '/'
+      : targetUrl.pathname;
+
+  if (targetUrl.origin !== UPSTREAM_BASE.origin || !isAllowedPath(resolvedRelPath)) {
+    res.status(403).json({ detail: 'Forbidden proxy path.' });
+    return;
+  }
+
   const isHttps = targetUrl.protocol === 'https:';
   const transport = isHttps ? https : http;
 
@@ -61,7 +177,15 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
   }
 
   const bodyChunks: Buffer[] = [];
+  let totalBytes = 0;
+  let bodyTooLarge = false;
+
   req.on('data', (chunk: Buffer) => {
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_BODY_BYTES) {
+      bodyTooLarge = true;
+      return;
+    }
     bodyChunks.push(chunk);
   });
 
@@ -72,6 +196,13 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
   });
 
   req.on('end', () => {
+    if (bodyTooLarge) {
+      if (!res.headersSent) {
+        res.status(413).json({ detail: 'Request payload too large.' });
+      }
+      return;
+    }
+
     const bodyBuffer = Buffer.concat(bodyChunks);
     if (method === 'POST' && bodyBuffer.length > 0) {
       headers['Content-Type'] = 'application/json';
@@ -86,7 +217,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
         method,
         headers,
         family: 4,
-        timeout: 30000,
+        timeout: PROXY_TIMEOUT_MS,
       },
       (upstreamRes) => {
         res.status(upstreamRes.statusCode || 502);
