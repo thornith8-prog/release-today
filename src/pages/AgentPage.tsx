@@ -12,12 +12,13 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  Tag,
   TrendingUp,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NewsRepository } from '../services/repositories';
 import { type ArticleData, getTopicLabel } from '../types/models';
+import { BrandLogo } from '../components/BrandLogo';
 import { ChatErrorBanner } from '../components/ChatWidgets';
 import { ResultTile } from '../components/ResultTile';
 
@@ -298,7 +299,7 @@ export function AgentPage() {
           className="mt-4 flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-2.5 sm:flex-row sm:items-center sm:p-2"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />
+            <BrandLogo className="h-5 w-5" alt="" />
             <input
               type="text"
               value={taskInput}
@@ -365,7 +366,7 @@ export function AgentPage() {
                         onClick={() => void runAgent(label)}
                         className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-field)] cursor-pointer"
                       >
-                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent)]" />
+                        <Tag className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" />
                         <span className="truncate">{label}</span>
                       </button>
                     );
@@ -430,9 +431,7 @@ export function AgentPage() {
             <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-[0_1px_6px_rgba(0,0,0,0.04)]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)]/60 pb-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)]">
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </div>
+                  <BrandLogo className="h-7 w-7" />
                   <div className="min-w-0">
                     <h2 className="text-sm sm:text-base font-semibold text-[var(--color-ink)]">
                       {t('agent_briefing_heading')}

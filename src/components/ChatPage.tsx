@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, History, Sparkles } from 'lucide-react';
+import { ArrowDown, History } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ChatTurn } from '../types/models';
+import { BrandLogo } from './BrandLogo';
 import {
   ChatBubble,
   ChatEmpty,
@@ -57,9 +58,7 @@ export function ChatPage({
     <div className="mx-auto flex h-full w-full max-w-[900px] flex-col">
       {/* Conversation Header */}
       <div className="flex items-start gap-3 border-b border-[var(--color-line)]/60 px-4 py-3 sm:px-6">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)]">
-          <Sparkles className="h-[17px] w-[17px]" />
-        </div>
+        <BrandLogo className="mt-0.5 h-8 w-8" />
         <div className="min-w-0 flex-1">
           <h1 className="text-[15px] sm:text-base font-bold leading-snug text-[var(--color-ink)]">
             Release Today

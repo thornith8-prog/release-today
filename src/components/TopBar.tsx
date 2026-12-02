@@ -2,6 +2,7 @@ import { Mail, Menu, PanelLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { LanguageCode } from '../core/translations';
+import { BrandLogo } from './BrandLogo';
 import { PillButton } from './PillButton';
 
 export function TopBar({
@@ -49,9 +50,10 @@ export function TopBar({
             setActiveTopicId(null);
             navigate('/');
           }}
-          className="min-w-0 truncate rounded-lg px-1.5 py-1 text-left text-[15px] sm:text-base font-semibold tracking-tight text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+          className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[15px] sm:text-base font-semibold tracking-tight text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
         >
-          {t('app_name')}
+          <BrandLogo className="h-7 w-7" />
+          <span className="truncate">{t('app_name')}</span>
         </button>
       </div>
 

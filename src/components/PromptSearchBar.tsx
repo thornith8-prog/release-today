@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Sparkles } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { BrandLogo } from './BrandLogo';
 
 export function PromptSearchBar() {
   const { submitSearch, t } = useApp();
@@ -41,7 +42,7 @@ export function PromptSearchBar() {
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-[840px] items-end gap-2 rounded-[24px] border border-[var(--color-line)] bg-[var(--color-field)]/90 py-1.5 pl-3.5 pr-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all focus-within:border-[var(--color-accent)] focus-within:ring-2 focus-within:ring-[var(--color-accent)]/15 sm:pl-4 sm:pr-2"
       >
-        <Sparkles className="mb-2.5 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
+        <BrandLogo className="mb-2 h-6 w-6" alt="" />
         <textarea
           ref={textareaRef}
           rows={1}

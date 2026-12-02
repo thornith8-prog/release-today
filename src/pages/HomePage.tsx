@@ -1,6 +1,7 @@
-import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { BrandLogo } from '../components/BrandLogo';
 import { NewsCard } from '../components/NewsCard';
 import { PartnerCircle } from '../components/PartnerCircle';
 import {
@@ -98,8 +99,8 @@ export function HomePage() {
 
         {/* Chat AI Prompt Focal Section */}
         <div className="flex flex-1 flex-col items-center justify-center py-6 sm:py-10 text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-accent-soft)] text-[var(--color-badge)]">
-            <Sparkles className="h-5 w-5" />
+          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-2 shadow-sm">
+            <BrandLogo className="h-12 w-12" />
           </div>
           <h1 className="max-w-xl text-balance text-[24px] sm:text-[32px] lg:text-[38px] font-semibold leading-[1.2] tracking-tight text-[var(--color-ink)]">
             {t('find_latest_news')}

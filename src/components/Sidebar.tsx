@@ -8,13 +8,13 @@ import {
   LogOut,
   Mail,
   Send,
-  Sparkles,
   SquarePen,
   Tag,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
+import { BrandLogo } from './BrandLogo';
 import { ThemeMenuTile } from './ThemeMenu';
 
 export function AppSidebar({
@@ -104,10 +104,8 @@ export function AppSidebar({
   return (
     <aside className="flex h-full w-full flex-col bg-[var(--color-sidebar)]">
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/60 px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)]">
-            <Sparkles className="h-4 w-4" />
-          </div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <BrandLogo className="h-8 w-8" />
           <span className="truncate text-sm font-bold tracking-tight text-[var(--color-ink)]">
             {t('app_name')}
           </span>

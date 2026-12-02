@@ -3,10 +3,10 @@ import {
   AlertCircle,
   MessageSquare,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ArticleData, ChatTurn } from '../types/models';
+import { BrandLogo } from './BrandLogo';
 import { ResultTile } from './ResultTile';
 
 function formatTurnTime(iso: string): string {
@@ -53,9 +53,7 @@ function ChatAssistantHeader({
   const { t } = useApp();
   return (
     <div className="flex items-center gap-2 border-b border-[var(--color-line)]/60 px-3.5 py-2.5 sm:px-4">
-      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)]">
-        <Sparkles className="h-3.5 w-3.5" />
-      </div>
+      <BrandLogo className="h-6 w-6" />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="text-[13px] font-bold text-[var(--color-ink)]">
           Release Today
