@@ -188,7 +188,8 @@ export const AuthRepository = {
 
 export const NewsRepository = {
   async latest(skip = 0, limit = 20): Promise<ArticlesResponse> {
-    const res = await apiClient.get(Env.latestPath, { skip, limit });
+    const params: Record<string, number> = skip > 0 ? { skip, limit } : { limit };
+    const res = await apiClient.get(Env.latestPath, params);
     const json = ensureOkJson(res, 'Failed to load articles');
     return parseArticlesResponse(json);
   },

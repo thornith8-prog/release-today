@@ -15,6 +15,7 @@ interface ImportMetaEnv {
   readonly VITE_NEWS_API_TOPICS_PATH?: string;
   readonly VITE_NEWS_API_SETTINGS_PATH?: string;
   readonly VITE_NEWS_API_TIMEOUT?: string;
+  readonly VITE_USE_API_PROXY?: string;
   readonly VITE_CONTACT_EMAIL?: string;
   readonly VITE_CONTACT_TELEGRAM_URL?: string;
   readonly VITE_CONTACT_FACEBOOK_URL?: string;

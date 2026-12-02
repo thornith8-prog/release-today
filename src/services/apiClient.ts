@@ -43,9 +43,18 @@ class ApiClient {
     );
   }
 
-  private buildUrl(path: string, query?: Record<string, string | number | undefined>): string {
+  private buildUrl(
+    path: string,
+    query?: Record<string, string | number | undefined>,
+    overrideBase?: string,
+  ): string {
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    const url = new URL(`${Env.proxyBase}${normalizedPath}`, window.location.origin);
+    const base = overrideBase ?? Env.requestBase;
+    const isAbsolute = /^https?:\/\//i.test(base);
+    const url = isAbsolute
+      ? new URL(`${base}${normalizedPath}`)
+      : new URL(`${base}${normalizedPath}`, window.location.origin);
+
     if (query) {
       for (const [k, v] of Object.entries(query)) {
         if (v !== undefined && v !== null) {
@@ -53,7 +62,7 @@ class ApiClient {
         }
       }
     }
-    return `${url.pathname}${url.search}`;
+    return isAbsolute ? url.toString() : `${url.pathname}${url.search}`;
   }
 
   private async refreshAccessToken(): Promise<boolean> {
@@ -133,6 +142,7 @@ class ApiClient {
       query?: Record<string, string | number | undefined>;
       body?: unknown;
       skipAuthHeaders?: boolean;
+      overrideBase?: string;
     },
   ): Promise<ApiResponse<T>> {
     const controller = new AbortController();
@@ -158,7 +168,7 @@ class ApiClient {
         }
       }
 
-      const response = await fetch(this.buildUrl(path, options?.query), {
+      const response = await fetch(this.buildUrl(path, options?.query, options?.overrideBase), {
         method,
         headers,
         body:
@@ -185,10 +195,20 @@ class ApiClient {
         statusText: response.statusText,
       };
     } catch (err) {
-      const message =
-        err instanceof Error && err.name === 'AbortError'
-          ? 'Request timed out.'
-          : 'Unable to reach server. Please check your connection and try again.';
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      // If a direct cross-origin request fails (e.g. an unlisted Vercel preview branch origin
+      // blocked by CORS), fall back once to the same-origin /api serverless proxy.
+      if (!isAbort && !options?.overrideBase && !Env.useProxy) {
+        window.clearTimeout(timer);
+        return this.rawFetch<T>(method, path, {
+          ...options,
+          overrideBase: Env.proxyBase,
+        });
+      }
+
+      const message = isAbort
+        ? 'Request timed out.'
+        : 'Unable to reach server. Please check your connection and try again.';
       return {
         status: null,
         ok: false,
