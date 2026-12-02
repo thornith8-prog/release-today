@@ -1,50 +1,83 @@
-# Release Today — Flutter Multi-Platform Port Pack
+# Release Today — Complete Flutter Multi-Platform Port Pack
 
-This folder contains all assets, updated Dart UI modules, monochrome logo theme, bilingual translations, and post-login fixes to apply to your original Flutter repository (`thornith8-prog/release-today`) so you can build for **Android, iOS, macOS, Windows, Linux, and Web**.
+This folder contains the **full, 1-to-1 Dart port** of every visual style, layout, component, screen, logo asset, monochrome theme, bilingual translation, AI Agent workspace, and post-login fix implemented in the React app—ready to drop into your original Flutter repository (`thornith8-prog/release-today`) to build for **Android, iOS, macOS, Windows, Linux, and Web**.
 
-> **Note:** `pubspec.yaml` is intentionally not included in this workspace so it does not conflict with the React web preview here. Copy the snippet below into your local Flutter repo's `pubspec.yaml`.
+> **Note:** `pubspec.yaml` is intentionally not placed inside this workspace so it does not interfere with the React web preview here. Copy the snippet in Step B below into your local Flutter repo's `pubspec.yaml`.
 
 ---
 
-## 1. Files Included in `flutter_port/`
+## 1. Complete File Tree in `flutter_port/`
 
 ```text
 flutter_port/
   assets/icons/
-    brand_logo.png                 # 1024x1024 transparent emblem for UI BrandLogo
-    app_icon_1024.png              # 1024x1024 white square launcher icon (iOS/Android/Desktop)
-    app_icon_adaptive_fg.png       # 1024x1024 Android adaptive foreground with safe-zone margin
+    brand_logo.png                        # 1024x1024 transparent emblem for BrandLogo widget
+    app_icon_1024.png                     # 1024x1024 white square launcher icon (iOS/Android/Desktop)
+    app_icon_adaptive_fg.png              # 1024x1024 Android adaptive foreground with safe-zone margin
   web/
     favicon.png, favicon-16x16.png
-    favicons/                      # favicon.ico, 16/32px, apple-touch-icon, android-chrome, site.webmanifest
-    icons/                         # Icon-192.png, Icon-512.png, maskable icons
+    favicons/                             # favicon.ico, 16/32px, apple-touch-icon, android-chrome, site.webmanifest
+    icons/                                # Icon-192.png, Icon-512.png, maskable icons
   lib/
-    core/theme.dart                # Monochrome obsidian & white Light/Dark AppTheme + AppPalette
-    core/translations_patch.dart   # All new EN + KM keys (Chat AI, Agent, Session expiry)
-    widgets/brand_logo.dart        # Auto light/dark inverting BrandLogo widget
-    widgets/result_tile.dart       # Responsive multi-line ResultTile (no title truncation)
-    features/agent/agent_page.dart # Full AI News Research Agent screen
-    features/home/home_chat_hero.dart
-    features/shell/prompt_search_bar.dart
-    features/results/chat_and_shell_updates.dart
-  POST_LOGIN_FIXES.md              # Exact Dart patches for auth, session expiry, topics & search
+    core/
+      theme.dart                          # Monochrome obsidian & white Light/Dark AppTheme + AppPalette
+      translations.dart                   # Complete EN + KM AppTranslations
+    services/
+      api_client.dart                     # Bearer + X-User-Id, token refresh, sessionExpiredHandler, error detail parsing
+    controllers/
+      app_controller.dart                 # Boot token check, session expiry sync, OTP signedIn handling, logout redirect
+      topics_controller.dart              # Race-guarded loadTopics, deduplicated pagination, deleteTopic
+      results_controller.dart             # Fixed /search?q=...&topicId=... vs /topics/:id/entries, auto-reload on login
+    widgets/
+      brand_logo.dart                     # Auto light/dark inverting BrandLogo widget
+      pill_button.dart                    # Monochrome filled/outlined PillButton
+      theme_menu.dart                     # Light / Dark / System ThemeMenuTile
+      news_card.dart                      # Responsive carousel NewsCard with monochrome source badge
+      result_tile.dart                    # Responsive multi-line ResultTile (unclamped title & summary)
+      status_views.dart                   # LoadingView, ErrorView, ShimmerResultList
+      auth_dialog.dart                    # Responsive Sign In / Sign Up / 6-box OTP modal
+    features/
+      shell/
+        app_shell.dart                    # Collapsible desktop sidebar + mobile Drawer + TopBar + PromptSearchBar
+        top_bar.dart                      # BrandLogo lockup, KM/EN dropdown, responsive Sign In/Up & Contact buttons
+        sidebar.dart                      # BrandLogo + New Chat, Home, Agent, Recent topics (retry + active delete redirect)
+        prompt_search_bar.dart            # Chat AI auto-growing composer (Enter send / Shift+Enter newline)
+      home/
+        home_page.dart                    # Latest News carousel, Partners, Chat AI greeting + 4 starter prompts
+      more/
+        more_page.dart                    # Single-elevation bordered list, ShimmerResultList, infinite scroll
+      results/
+        chat_widgets.dart                 # ChatBubble, BrandLogo ChatAssistantHeader, Typing, Error, Empty, ChatTurnView
+        chat_page.dart                    # Unclamped multi-line prompt header, Load older entries, Jump-to-latest FAB
+        results_page.dart                 # Wired ResultsPage for /search and /topics/:topicId/entries
+      article/
+        article_detail_page.dart          # Image reset on switch, unclamped title/summary, unboxed metadata, share & CTA
+      agent/
+        agent_page.dart                   # Full AI News Research Agent (Briefing / Verify / Trends + Continue in Chat)
+  POST_LOGIN_FIXES.md                     # Summary of the 6 post-login fixes included in the controllers/services above
 ```
 
 ---
 
-## 2. Step-by-Step Apply Instructions (in your local Flutter repo)
+## 2. Apply to Your Local Flutter Repository
 
-### Step A — Copy Logo & Web Favicon Assets
-1. Copy `flutter_port/assets/icons/*` into your Flutter repo's `assets/icons/`.
-2. Copy `flutter_port/web/*` into your Flutter repo's `web/` (replacing the old favicons & `web/icons/`).
-3. Update `web/index.html` `<head>` with:
-   ```html
-   <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-   <meta name="theme-color" content="#141417" media="(prefers-color-scheme: dark)">
-   ```
+### Step A — Copy All Assets & Dart Files
+From the root of your local Flutter repository:
 
-### Step B — Update `pubspec.yaml` & Generate Mobile/Desktop App Icons
-Add `assets/icons/brand_logo.png` under `flutter.assets` and add `flutter_launcher_icons` under `dev_dependencies`:
+```bash
+cp -R flutter_port/assets/* assets/
+cp -R flutter_port/web/* web/
+cp -R flutter_port/lib/* lib/
+```
+
+Update `web/index.html` `<head>` with:
+```html
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141417" media="(prefers-color-scheme: dark)">
+```
+
+### Step B — Update `pubspec.yaml` & Generate Mobile/Desktop Icons
+Add `assets/icons/brand_logo.png` and `flutter_launcher_icons`:
 
 ```yaml
 dev_dependencies:
@@ -83,41 +116,16 @@ flutter pub get
 dart run flutter_launcher_icons
 ```
 
-### Step C — Copy Updated Dart Modules
-1. Replace `lib/core/theme.dart` with `flutter_port/lib/core/theme.dart` and wire `AppTheme.light()` / `AppTheme.dark()` in `lib/app.dart`.
-2. Merge `flutter_port/lib/core/translations_patch.dart` into `lib/core/translations.dart` (`en_US` and `km_KH`).
-3. Copy `lib/widgets/brand_logo.dart` and replace `lib/widgets/result_tile.dart`.
-4. Replace `lib/features/agent/agent_page.dart` and `lib/features/shell/prompt_search_bar.dart`.
-5. Add `HomeChatHero` (`lib/features/home/home_chat_hero.dart`) to `lib/features/home/home_page.dart`.
-6. Apply `ChatConversationHeader`, `ChatAssistantHeader`, and `BrandTitleLockup` from `lib/features/results/chat_and_shell_updates.dart` into `chat_page.dart`, `chat_widgets.dart`, `top_bar.dart`, and `sidebar.dart`.
-7. In `lib/features/more/more_page.dart`, wrap the article list in a single-elevation bordered container (`Container` with `p.surface` + `p.line`) using the updated multi-line `ResultTile`.
-8. Apply the 6 post-login fixes documented in `flutter_port/POST_LOGIN_FIXES.md`.
-
----
-
-## 3. Enable & Build Mobile + Desktop Targets
-
-If your Flutter repo does not yet have platform folders for mobile/desktop, generate them once:
+### Step C — Enable & Build All Platforms
 
 ```bash
 flutter create --platforms=android,ios,macos,windows,linux,web .
-```
 
-Then build per platform:
-
-```bash
-# Android
 flutter build apk --release
 flutter build appbundle --release
-
-# iOS (on macOS)
-flutter build ipa --release
-
-# Desktop
-flutter build macos --release     # on macOS
-flutter build windows --release   # on Windows
-flutter build linux --release     # on Linux
-
-# Web
+flutter build ipa --release       # macOS
+flutter build macos --release     # macOS
+flutter build windows --release   # Windows
+flutter build linux --release     # Linux
 flutter build web --release
 ```
