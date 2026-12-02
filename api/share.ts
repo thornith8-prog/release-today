@@ -262,7 +262,7 @@ function renderShareHtml(params: {
     ? `\n    <meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}" />`
     : '';
   const fallbackImageMeta = !hasArticleImage
-    ? `\n    <meta property="og:image:type" content="image/jpeg" />\n    <meta property="og:image:width" content="1376" />\n    <meta property="og:image:height" content="768" />`
+    ? `\n    <meta property="og:image:type" content="image/jpeg" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />`
     : '';
   const publishedMeta = publishedAt
     ? `\n    <meta property="article:published_time" content="${escapeHtml(publishedAt)}" />`
@@ -396,7 +396,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
   const title = article?.title?.trim() || SITE_NAME;
   const description = article ? buildDescription(article) : DEFAULT_DESCRIPTION;
   const articleImage = parseSafeExternalUrl(article?.image_url);
-  const fallbackImage = `${siteOrigin}/og-share.jpg`;
+  const fallbackImage = `${siteOrigin}/og-preview.jpg`;
   const imageUrl = articleImage || fallbackImage;
 
   const html = renderShareHtml({

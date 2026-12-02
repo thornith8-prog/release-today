@@ -229,7 +229,7 @@ export function SeoManager() {
     }
 
     const canonicalUrl = `${origin}${meta.canonicalPath}`;
-    const defaultImage = `${origin}/og-share.jpg`;
+    const defaultImage = `${origin}/og-preview.jpg`;
     const imageAlt = isKm
       ? 'Release Today – ប្រព័ន្ធស្វែងរកព័ត៌មានដោយ AI និងព័ត៌មានទាន់ហេតុការណ៍'
       : 'Release Today AI News Search Engine connecting verified breaking news headlines';
@@ -247,8 +247,8 @@ export function SeoManager() {
     setMeta('property', 'og:image', defaultImage);
     setMeta('property', 'og:image:secure_url', defaultImage);
     setMeta('property', 'og:image:type', 'image/jpeg');
-    setMeta('property', 'og:image:width', '1376');
-    setMeta('property', 'og:image:height', '768');
+    setMeta('property', 'og:image:width', '1200');
+    setMeta('property', 'og:image:height', '630');
     setMeta('property', 'og:image:alt', imageAlt);
 
     setMeta('name', 'twitter:card', 'summary_large_image');
@@ -256,7 +256,6 @@ export function SeoManager() {
     setMeta('name', 'twitter:description', meta.description);
     setMeta('name', 'twitter:url', canonicalUrl);
     setMeta('name', 'twitter:image', defaultImage);
-    setMeta('name', 'twitter:image:src', defaultImage);
     setMeta('name', 'twitter:image:alt', imageAlt);
 
     setLink('canonical', canonicalUrl);
