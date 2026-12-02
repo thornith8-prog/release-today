@@ -8,6 +8,7 @@ import {
   useParams,
 } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
+import { AnalyticsTracker } from './components/AnalyticsTracker';
 import { AppShell } from './components/AppShell';
 import { SeoManager } from './components/SeoManager';
 import { AgentPage } from './pages/AgentPage';
@@ -112,6 +113,7 @@ export function App() {
       <AppProvider>
         <TelegramHashSanitizer />
         <SeoManager />
+        <AnalyticsTracker />
         <AppShell>
           <Routes>
             <Route path="/" element={<HomePage />} />

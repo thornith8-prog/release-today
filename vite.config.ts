@@ -26,6 +26,7 @@ const PUBLIC_ENV_KEYS = [
   'CONTACT_TELEGRAM_URL',
   'CONTACT_FACEBOOK_URL',
   'CONTACT_LINKEDIN_URL',
+  'GA_MEASUREMENT_ID',
 ] as const;
 
 export default defineConfig(({ mode }) => {

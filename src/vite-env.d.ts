@@ -20,6 +20,7 @@ interface ImportMetaEnv {
   readonly VITE_CONTACT_TELEGRAM_URL?: string;
   readonly VITE_CONTACT_FACEBOOK_URL?: string;
   readonly VITE_CONTACT_LINKEDIN_URL?: string;
+  readonly VITE_GA_MEASUREMENT_ID?: string;
 }
 
 interface ImportMeta {

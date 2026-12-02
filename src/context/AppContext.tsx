@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import { trackSearch } from '../core/analytics';
 import { AppPrefsStorage, AuthStorage, SettingsStorage, type ThemePreference } from '../core/storage';
 import { type LanguageCode, translate } from '../core/translations';
 import { apiClient } from '../services/apiClient';
@@ -400,6 +401,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (rawQuery: string) => {
       const q = rawQuery.trim();
       if (!q) return;
+      trackSearch(q);
       if (searchSubmitHandlerRef.current) {
         searchSubmitHandlerRef.current(q);
         return;

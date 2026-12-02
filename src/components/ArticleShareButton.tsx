@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link2, Share2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { trackArticleShare } from '../core/analytics';
 import { ArticleShare, type ShareTarget } from '../core/articleShare';
 import type { ArticleData } from '../types/models';
 
@@ -96,6 +97,7 @@ export function ArticleShareButton({
     setOpen(false);
     try {
       await navigator.clipboard.writeText(shareUrl);
+      trackArticleShare('copy_link', article.id, article.source);
       showToast(t('link_copied'));
     } catch {
       showToast(t('failed_to_copy_link'));
@@ -107,6 +109,7 @@ export function ArticleShareButton({
     setOpen(false);
     const url = ArticleShare.targetUrl(target, article);
     if (!url) return;
+    trackArticleShare(target, article.id, article.source);
 
     const tgWebApp = (window as unknown as { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
     if (target === 'telegram' && tgWebApp?.openTelegramLink) {

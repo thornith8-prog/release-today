@@ -69,6 +69,7 @@ export const Env = {
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
   facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://t.me/releasetodays'),
   linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://t.me/releasetodays'),
+  gaMeasurementId: cleanEnv(import.meta.env.VITE_GA_MEASUREMENT_ID, ''),
 
   timeoutMs: safeTimeoutSec * 1000,
 };

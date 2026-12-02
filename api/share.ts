@@ -257,9 +257,12 @@ function renderShareHtml(params: {
   } = params;
 
   const pageTitle = `${title} | ${SITE_NAME}`;
-  const twitterCard = hasArticleImage ? 'summary_large_image' : 'summary';
+  const twitterCard = 'summary_large_image';
   const secureImageMeta = imageUrl.startsWith('https://')
     ? `\n    <meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}" />`
+    : '';
+  const fallbackImageMeta = !hasArticleImage
+    ? `\n    <meta property="og:image:type" content="image/jpeg" />\n    <meta property="og:image:width" content="1376" />\n    <meta property="og:image:height" content="768" />`
     : '';
   const publishedMeta = publishedAt
     ? `\n    <meta property="article:published_time" content="${escapeHtml(publishedAt)}" />`
@@ -312,7 +315,7 @@ function renderShareHtml(params: {
     <meta property="og:url" content="${escapeHtml(shareUrl)}" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:image" content="${escapeHtml(imageUrl)}" />${secureImageMeta}
+    <meta property="og:image" content="${escapeHtml(imageUrl)}" />${secureImageMeta}${fallbackImageMeta}
     <meta property="og:image:alt" content="${escapeHtml(title)}" />${publishedMeta}${authorMeta}${sectionMeta}
 
     <!-- Twitter / X / Telegram Large Card -->
@@ -393,7 +396,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
   const title = article?.title?.trim() || SITE_NAME;
   const description = article ? buildDescription(article) : DEFAULT_DESCRIPTION;
   const articleImage = parseSafeExternalUrl(article?.image_url);
-  const fallbackImage = `${siteOrigin}/favicons/android-chrome-512x512.png`;
+  const fallbackImage = `${siteOrigin}/og-share.jpg`;
   const imageUrl = articleImage || fallbackImage;
 
   const html = renderShareHtml({
