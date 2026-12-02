@@ -254,6 +254,11 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
 
 async function startServer(): Promise<void> {
   const app = express();
+  const { default: shareHandler } = await import('./api/share.ts');
+
+  app.get('/s/:id', (req, res) => {
+    void shareHandler(req, res);
+  });
 
   app.get('/api/__proxy_health', (_req, res) => {
     res.json({ status: 'ok' });

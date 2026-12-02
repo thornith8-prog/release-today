@@ -123,12 +123,8 @@ export function ChatPage({
                   </div>
                 </ChatBubble>
               </div>
-              <div className="mt-3.5">
-                <ChatBubble role="assistant">
-                  <div className="px-4 py-3.5">
-                    <ChatTypingIndicator />
-                  </div>
-                </ChatBubble>
+              <div className="mt-3.5 px-1 py-1">
+                <ChatTypingIndicator />
               </div>
             </div>
           ) : (

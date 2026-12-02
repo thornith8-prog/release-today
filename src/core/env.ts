@@ -43,7 +43,14 @@ export const Env = {
   },
 
   get shareBaseUrl(): string {
-    return stripTrailingSlash(cleanEnv(import.meta.env.VITE_SHARE_BASE_URL, this.apiUrl));
+    const configured = cleanEnv(import.meta.env.VITE_SHARE_BASE_URL, '');
+    if (configured) {
+      return stripTrailingSlash(configured);
+    }
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      return stripTrailingSlash(window.location.origin);
+    }
+    return this.apiUrl;
   },
 
   latestPath: cleanEnv(import.meta.env.VITE_NEWS_API_LATEST_PATH, '/recommendations/'),

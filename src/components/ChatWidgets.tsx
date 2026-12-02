@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   MessageSquare,
@@ -84,17 +84,43 @@ function ChatAssistantHeader({
   );
 }
 
+const SEARCH_STATUS_KEYS = [
+  'searching_news',
+  'searching_web',
+  'searching_headlines',
+  'searching_sources',
+  'searching_gathering',
+  'searching_preparing',
+] as const;
+
 export function ChatTypingIndicator() {
   const { t } = useApp();
+  const [stepIndex, setStepIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setStepIndex((prev) => (prev + 1) % SEARCH_STATUS_KEYS.length);
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const phrase = t(SEARCH_STATUS_KEYS[stepIndex]);
+
   return (
-    <div className="inline-flex items-center gap-2.5 py-1">
-      <div className="flex items-center gap-1">
+    <div
+      role="status"
+      aria-live="polite"
+      className="inline-flex items-center gap-2.5 py-1.5"
+    >
+      <div className="flex items-center gap-1" aria-hidden="true">
         <span className="typing-dot-1 h-[7px] w-[7px] rounded-full bg-[var(--color-accent)]" />
         <span className="typing-dot-2 h-[7px] w-[7px] rounded-full bg-[var(--color-accent)]" />
         <span className="typing-dot-3 h-[7px] w-[7px] rounded-full bg-[var(--color-accent)]" />
       </div>
-      <span className="text-[13px] italic font-semibold text-[var(--color-muted)]">
-        {t('searching_news')}
+      <span key={stepIndex} className="ai-phrase-enter inline-block">
+        <span className="ai-text-shimmer text-[14px] font-medium tracking-tight">
+          {phrase}
+        </span>
       </span>
     </div>
   );
@@ -195,11 +221,9 @@ export function ChatTurnView({
 
       <div className="mt-3.5">
         {turn.isLoading && turn.articles.length === 0 ? (
-          <ChatBubble role="assistant">
-            <div className="px-4 py-3.5">
-              <ChatTypingIndicator />
-            </div>
-          </ChatBubble>
+          <div className="px-1 py-1">
+            <ChatTypingIndicator />
+          </div>
         ) : turn.error && turn.articles.length === 0 ? (
           <ChatErrorBanner message={turn.error} onRetry={() => onRetry(turn)} />
         ) : turn.articles.length === 0 ? (

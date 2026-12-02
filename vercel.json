@@ -6,9 +6,20 @@
   "functions": {
     "api/proxy.ts": {
       "maxDuration": 30
+    },
+    "api/share.ts": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
+    {
+      "source": "/s/:id/",
+      "destination": "/api/share?id=:id"
+    },
+    {
+      "source": "/s/:id",
+      "destination": "/api/share?id=:id"
+    },
     {
       "source": "/api/:path*/",
       "destination": "/api/proxy?__path=:path*/"
@@ -18,7 +29,7 @@
       "destination": "/api/proxy?__path=:path*"
     },
     {
-      "source": "/((?!api/|assets/|favicons/|fonts/|.*\\..*).*)",
+      "source": "/((?!api/|s/|assets/|favicons/|fonts/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
