@@ -254,7 +254,14 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
 
 async function startServer(): Promise<void> {
   const app = express();
-  const { default: shareHandler } = await import('./api/share.ts');
+  const [{ default: shareHandler }, { default: sitemapHandler }] = await Promise.all([
+    import('./api/share.ts'),
+    import('./api/sitemap.ts'),
+  ]);
+
+  app.get('/sitemap.xml', (req, res) => {
+    void sitemapHandler(req, res);
+  });
 
   app.get('/s/:id', (req, res) => {
     void shareHandler(req, res);

@@ -6,7 +6,7 @@ const DEFAULT_DESCRIPTION =
   'AI-powered news search and discovery platform with real-time recommendations, topic tracking, and multi-turn conversational search.';
 
 const CRAWLER_UA_PATTERN =
-  /telegrambot|facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|twitterbot|linkedinbot|whatsapp|discordbot|slackbot|slack-imgproxy|applebot|pinterest|googlebot|bingbot|duckduckbot|yandexbot|baiduspider|skypeuripreview|vkshare|embedly|iframely|bitlybot|quora link preview|redditbot|snapchat|zalo|viber|kakaotalk|line\//i;
+  /telegrambot|facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|twitterbot|linkedinbot|whatsapp|discordbot|slackbot|slack-imgproxy|applebot|pinterest|googlebot|google-extended|bingbot|duckduckbot|yandexbot|baiduspider|oai-searchbot|gptbot|chatgpt-user|perplexitybot|perplexity-user|claudebot|claude-searchbot|anthropic-ai|youbot|cohere-ai|ccbot|bytespider|skypeuripreview|vkshare|embedly|iframely|bitlybot|quora link preview|redditbot|snapchat|zalo|viber|kakaotalk|line\//i;
 
 type VercelRequest = IncomingMessage & {
   query?: Record<string, unknown>;

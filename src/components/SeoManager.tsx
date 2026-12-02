@@ -1,0 +1,296 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { Env } from '../core/env';
+
+const SITE_NAME = 'Release Today';
+const CANONICAL_ORIGIN = 'https://www.releasetoday.online';
+const JSON_LD_SCRIPT_ID = 'release-today-route-jsonld';
+
+interface RouteSeoMeta {
+  title: string;
+  description: string;
+  robots: string;
+  ogType: 'website' | 'article';
+  canonicalPath: string;
+  pageType: string;
+  breadcrumbName?: string;
+}
+
+function setMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function setLink(rel: string, href: string, extra?: Record<string, string>): void {
+  const extraSelector = extra
+    ? Object.entries(extra)
+        .map(([k, v]) => `[${k}="${v}"]`)
+        .join('')
+    : '';
+  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]${extraSelector}`);
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', rel);
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) {
+        el.setAttribute(k, v);
+      }
+    }
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
+function setRouteJsonLd(payload: Record<string, unknown>): void {
+  let script = document.getElementById(JSON_LD_SCRIPT_ID) as HTMLScriptElement | null;
+  if (!script) {
+    script = document.createElement('script');
+    script.id = JSON_LD_SCRIPT_ID;
+    script.type = 'application/ld+json';
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(payload);
+}
+
+function stripHtmlExcerpt(html?: string, fallback = ''): string {
+  if (!html) return fallback;
+  const plain = html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!plain) return fallback;
+  return plain.length <= 160 ? plain : `${plain.slice(0, 157).trimEnd()}…`;
+}
+
+export function SeoManager() {
+  const location = useLocation();
+  const { language, settingsMap } = useApp();
+
+  useEffect(() => {
+    const runtimeOrigin = Env.shareBaseUrl.replace(/\/+$/, '');
+    const origin =
+      runtimeOrigin.includes('releasetoday.online') || runtimeOrigin.includes('release-today.vercel.app')
+        ? CANONICAL_ORIGIN
+        : runtimeOrigin || CANONICAL_ORIGIN;
+    const pathname = location.pathname;
+    const isKm = language === 'km';
+
+    document.documentElement.lang = language;
+
+    let meta: RouteSeoMeta;
+
+    if (pathname === '/') {
+      meta = {
+        title: isKm
+          ? 'Release Today – ស្វែងរកព័ត៌មាន AI និងព័ត៌មានទាន់ហេតុការណ៍'
+          : 'Release Today – AI News Search & Breaking Headlines',
+        description: isKm
+          ? 'ស្វែងរកព័ត៌មានទាន់ហេតុការណ៍ ប្រភពដៃគូដែលបានផ្ទៀងផ្ទាត់ និងការស្វែងរកព័ត៌មានដោយ AI ជាភាសាខ្មែរ និងអង់គ្លេសនៅលើ Release Today។'
+          : 'Discover breaking stories, verified media partners, and conversational AI news search in Khmer and English with Release Today.',
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+        ogType: 'website',
+        canonicalPath: '/',
+        pageType: 'WebPage',
+      };
+    } else if (pathname === '/more') {
+      meta = {
+        title: isKm
+          ? 'ព័ត៌មានបន្ថែម – ព័ត៌មានថ្មីៗចុងក្រោយ | Release Today'
+          : 'Latest News & Breaking Headlines Feed | Release Today',
+        description: isKm
+          ? 'តាមដានព័ត៌មានថ្មីៗ និងព័ត៌មានទាន់ហេតុការណ៍ចុងក្រោយពីប្រភពព័ត៌មានគួរឱ្យទុកចិត្តនៅកម្ពុជា និងជុំវិញពិភពលោក។'
+          : 'Browse the full continuously updated stream of breaking Cambodia and global news articles from verified publishers on Release Today.',
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+        ogType: 'website',
+        canonicalPath: '/more',
+        pageType: 'CollectionPage',
+        breadcrumbName: isKm ? 'ព័ត៌មានបន្ថែម' : 'More News',
+      };
+    } else if (pathname === '/agent') {
+      meta = {
+        title: isKm
+          ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI | Release Today'
+          : 'AI News Research Agent – Deep Briefings & Source Check | Release Today',
+        description: isKm
+          ? 'ប្រើប្រាស់ភ្នាក់ងារ AI ដើម្បីស្រាវជ្រាវព័ត៌មាន ផ្ទៀងផ្ទាត់ប្រភពច្រើន និងតាមដាននិន្នាការព័ត៌មានផ្ទាល់។'
+          : 'Run multi-step AI news research, cross-source verification, and real-time trend briefings powered by live news indexing on Release Today.',
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+        ogType: 'website',
+        canonicalPath: '/agent',
+        pageType: 'WebApplication',
+        breadcrumbName: isKm ? 'ភ្នាក់ងារ AI' : 'News Research Agent',
+      };
+    } else if (pathname === '/about') {
+      const setting = settingsMap['about-us'];
+      meta = {
+        title: `${setting?.title?.trim() || (isKm ? 'អំពីយើង' : 'About Us')} | ${SITE_NAME}`,
+        description: stripHtmlExcerpt(
+          setting?.contentHtml,
+          'Learn about Release Today, our editorial mission, and how we connect readers to verified newsrooms in Khmer and English.',
+        ),
+        robots: 'index, follow',
+        ogType: 'website',
+        canonicalPath: '/about',
+        pageType: 'AboutPage',
+        breadcrumbName: isKm ? 'អំពីយើង' : 'About Us',
+      };
+    } else if (pathname === '/what-we-do') {
+      const setting = settingsMap['what-we-do'];
+      meta = {
+        title: `${setting?.title?.trim() || (isKm ? 'អ្វីដែលយើងធ្វើ' : 'What We Do')} | ${SITE_NAME}`,
+        description: stripHtmlExcerpt(
+          setting?.contentHtml,
+          'See how Release Today powers real-time AI news discovery, multi-source summaries, and direct publisher attribution.',
+        ),
+        robots: 'index, follow',
+        ogType: 'website',
+        canonicalPath: '/what-we-do',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'អ្វីដែលយើងធ្វើ' : 'What We Do',
+      };
+    } else if (pathname === '/terms') {
+      const setting = settingsMap['term-and-condition'];
+      meta = {
+        title: `${setting?.title?.trim() || (isKm ? 'លក្ខខណ្ឌ និងបញ្ញត្តិ' : 'Terms & Conditions')} | ${SITE_NAME}`,
+        description: stripHtmlExcerpt(
+          setting?.contentHtml,
+          'Read the Terms and Conditions governing access to Release Today AI news search and discovery services.',
+        ),
+        robots: 'index, follow',
+        ogType: 'website',
+        canonicalPath: '/terms',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'លក្ខខណ្ឌ និងបញ្ញត្តិ' : 'Terms & Conditions',
+      };
+    } else if (pathname === '/privacy') {
+      const setting = settingsMap['privacy-and-policy'];
+      meta = {
+        title: `${setting?.title?.trim() || (isKm ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy')} | ${SITE_NAME}`,
+        description: stripHtmlExcerpt(
+          setting?.contentHtml,
+          'Review how Release Today collects, protects, and handles user account and search data.',
+        ),
+        robots: 'index, follow',
+        ogType: 'website',
+        canonicalPath: '/privacy',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy',
+      };
+    } else if (pathname === '/search') {
+      const params = new URLSearchParams(location.search);
+      const q = params.get('q')?.trim();
+      meta = {
+        title: q ? `${q} – News Search | ${SITE_NAME}` : `News Search | ${SITE_NAME}`,
+        description: q
+          ? `AI-powered news search results for "${q}" from verified publishers on Release Today.`
+          : 'Search breaking news and verified stories in Khmer and English on Release Today.',
+        robots: 'noindex, follow',
+        ogType: 'website',
+        canonicalPath: '/search',
+        pageType: 'SearchResultsPage',
+        breadcrumbName: isKm ? 'លទ្ធផលស្វែងរក' : 'Search',
+      };
+    } else if (pathname.startsWith('/topics/')) {
+      meta = {
+        title: `Topic History | ${SITE_NAME}`,
+        description: 'Your personal saved news search topic history on Release Today.',
+        robots: 'noindex, nofollow',
+        ogType: 'website',
+        canonicalPath: pathname,
+        pageType: 'WebPage',
+      };
+    } else if (pathname === '/telegram-support') {
+      meta = {
+        title: `Telegram Mini App | ${SITE_NAME}`,
+        description: 'Run Release Today directly inside Telegram as a Mini App.',
+        robots: 'noindex, follow',
+        ogType: 'website',
+        canonicalPath: '/telegram-support',
+        pageType: 'WebPage',
+      };
+    } else if (pathname.startsWith('/article/')) {
+      // ArticleDetailPage manages its own article-specific title/OG tags
+      return;
+    } else {
+      meta = {
+        title: `Page Not Found | ${SITE_NAME}`,
+        description: 'The requested page could not be found on Release Today.',
+        robots: 'noindex, nofollow',
+        ogType: 'website',
+        canonicalPath: pathname,
+        pageType: 'WebPage',
+      };
+    }
+
+    const canonicalUrl = `${origin}${meta.canonicalPath}`;
+    const defaultImage = `${origin}/favicons/android-chrome-512x512.png`;
+
+    document.title = meta.title;
+    setMeta('name', 'description', meta.description);
+    setMeta('name', 'robots', meta.robots);
+
+    setMeta('property', 'og:type', meta.ogType);
+    setMeta('property', 'og:site_name', SITE_NAME);
+    setMeta('property', 'og:title', meta.title);
+    setMeta('property', 'og:description', meta.description);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('property', 'og:locale', isKm ? 'km_KH' : 'en_US');
+    setMeta('property', 'og:image', defaultImage);
+
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', meta.title);
+    setMeta('name', 'twitter:description', meta.description);
+    setMeta('name', 'twitter:url', canonicalUrl);
+    setMeta('name', 'twitter:image', defaultImage);
+
+    setLink('canonical', canonicalUrl);
+    setLink('alternate', canonicalUrl, { hreflang: 'km' });
+    setLink('alternate', canonicalUrl, { hreflang: 'en' });
+    setLink('alternate', canonicalUrl, { hreflang: 'x-default' });
+
+    const graph: Array<Record<string, unknown>> = [
+      {
+        '@type': meta.pageType,
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: meta.title,
+        description: meta.description,
+        inLanguage: language,
+        isPartOf: { '@id': `${origin}/#website` },
+      },
+    ];
+
+    if (meta.breadcrumbName) {
+      graph.push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${origin}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: meta.breadcrumbName,
+            item: canonicalUrl,
+          },
+        ],
+      });
+    }
+
+    setRouteJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': graph,
+    });
+  }, [language, location.pathname, location.search, settingsMap]);
+
+  return null;
+}

@@ -1,0 +1,60 @@
+# Release Today — Complete Platform Overview for AI Search & Answer Engines
+
+Canonical Website: https://www.releasetoday.online
+Primary Languages: Khmer (km), English (en)
+Category: AI News Search, News Discovery & Multi-Source Verification Platform
+Telegram Community: https://t.me/releasetodays
+
+## What Is Release Today?
+
+Release Today is an AI-powered news search and discovery platform built to help readers find verified breaking stories quickly in both Khmer and English. Instead of forcing readers to sift through dozens of sites, Release Today surfaces curated breaking recommendations, highlights trusted newsroom partners, and lets users ask natural-language questions to receive structured summaries linked directly to original publishers.
+
+## Core Features
+
+1. **Latest News & Recommendations (`/`, `/more`)**
+   - Live feed of breaking regional (Cambodia & Southeast Asia) and international stories.
+   - Displays publication timestamps, publisher badges, concise summaries, and one-click sharing.
+   - All shared links (`/s/{id}`) stay on `releasetoday.online` with rich social preview metadata and redirect readers directly to the original newsroom article.
+
+2. **Conversational AI News Search (`/search?q=...`)**
+   - Natural-language search across indexed news articles in Khmer and English.
+   - Multi-turn conversational follow-ups allow users to narrow topics, compare dates, and explore angles.
+   - Signed-in users automatically persist search threads as reusable Topics.
+
+3. **News Research Agent (`/agent`)**
+   - Structured multi-step AI research tool with three specialized workflows:
+     - **Deep Briefing**: Synthesizes key takeaways and headline coverage across top matching stories.
+     - **Source Check**: Inspects publisher diversity, publication dates, and primary source links.
+     - **Trend Scan**: Compares a query against live breaking recommendations to highlight overlap.
+
+4. **Verified Media Partners ("Truth by Partner")**
+   - Showcases trusted newsroom partners and direct links to partner publications.
+
+5. **Telegram Mini App Integration**
+   - Seamless mobile reading and sharing directly inside Telegram.
+
+## Frequently Asked Questions (FAQ)
+
+### What does Release Today do?
+Release Today is an AI news search and discovery platform that gathers real-time breaking headlines from verified publishers in Khmer and English, summarizes key takeaways, and connects readers directly to the original news source.
+
+### Which languages does Release Today support?
+Release Today fully supports both Khmer (ភាសាខ្មែរ) and English, allowing users to switch interface languages and search news in either language.
+
+### Does Release Today send traffic back to original news publishers?
+Yes. Every story card, search result, AI Agent citation, and shared link (`/s/{id}`) attributes the publisher and opens or redirects readers directly to the original publisher article.
+
+### Is Release Today free to use?
+Yes. Browsing breaking news, searching stories, and running News Research Agent briefings on Release Today are free, with optional email account sign-in to save and manage topic history across sessions.
+
+## Primary Public URLs
+
+- https://www.releasetoday.online/
+- https://www.releasetoday.online/more
+- https://www.releasetoday.online/agent
+- https://www.releasetoday.online/about
+- https://www.releasetoday.online/what-we-do
+- https://www.releasetoday.online/terms
+- https://www.releasetoday.online/privacy
+- https://www.releasetoday.online/sitemap.xml
+- https://www.releasetoday.online/robots.txt

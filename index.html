@@ -3,28 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Release Today – AI News Search &amp; Breaking Headlines</title>
     <meta
       name="description"
-      content="Discover breaking stories, verified news partners, and AI-powered conversational news search in Khmer and English with Release Today."
+      content="Discover breaking stories, verified media partners, and conversational AI news search in Khmer and English with Release Today."
+    />
+    <meta
+      name="keywords"
+      content="Release Today, AI news search, breaking news, Cambodia news, Khmer news, English news, news discovery, verified news sources, AI news research agent, Telegram news"
+    />
+    <meta name="author" content="Release Today" />
+    <meta name="application-name" content="Release Today" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta
+      name="googlebot"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141417" media="(prefers-color-scheme: dark)" />
-    <meta property="og:title" content="Release Today – AI News Search & Discovery" />
+
+    <link rel="canonical" href="https://www.releasetoday.online/" />
+    <link rel="alternate" hreflang="km" href="https://www.releasetoday.online/" />
+    <link rel="alternate" hreflang="en" href="https://www.releasetoday.online/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.releasetoday.online/" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://www.releasetoday.online/llms.txt" />
+
+    <!-- OpenGraph / Facebook / Telegram / LinkedIn -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Release Today" />
+    <meta property="og:url" content="https://www.releasetoday.online/" />
+    <meta property="og:locale" content="km_KH" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="Release Today – AI News Search &amp; Breaking Headlines" />
     <meta
       property="og:description"
-      content="Discover breaking stories, verified news partners, and AI-powered conversational news search in Khmer and English with Release Today."
+      content="Discover breaking stories, verified media partners, and conversational AI news search in Khmer and English with Release Today."
     />
-    <meta property="og:image" content="/favicons/android-chrome-512x512.png" />
-    <meta property="og:image:alt" content="Release Today" />
-    <meta property="og:site_name" content="Release Today" />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://www.releasetoday.online/favicons/android-chrome-512x512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Release Today logo" />
+
+    <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Release Today – AI News Search & Discovery" />
+    <meta name="twitter:url" content="https://www.releasetoday.online/" />
+    <meta name="twitter:title" content="Release Today – AI News Search &amp; Breaking Headlines" />
     <meta
       name="twitter:description"
-      content="Discover breaking stories, verified news partners, and AI-powered conversational news search in Khmer and English with Release Today."
+      content="Discover breaking stories, verified media partners, and conversational AI news search in Khmer and English with Release Today."
     />
-    <meta name="twitter:image" content="/favicons/android-chrome-512x512.png" />
+    <meta name="twitter:image" content="https://www.releasetoday.online/favicons/android-chrome-512x512.png" />
+    <meta name="twitter:image:alt" content="Release Today logo" />
 
     <link rel="apple-touch-icon" href="/favicons/apple-touch-icon.png" />
     <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -32,21 +64,132 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png" />
     <link rel="manifest" href="/favicons/site.webmanifest" />
 
-    <title>Release Today – AI News Search & Discovery</title>
+    <!-- Schema.org Structured Data for Search Engines & AI Answer Engines -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Release Today",
-        "applicationCategory": "NewsApplication",
-        "operatingSystem": "All",
-        "description": "AI-powered news search and discovery platform with real-time recommendations, topic tracking, and multi-turn conversational search."
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.releasetoday.online/#organization",
+            "name": "Release Today",
+            "url": "https://www.releasetoday.online/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://www.releasetoday.online/favicons/android-chrome-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "sameAs": [
+              "https://t.me/releasetodays"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.releasetoday.online/#website",
+            "url": "https://www.releasetoday.online/",
+            "name": "Release Today",
+            "description": "Bilingual Khmer and English AI-powered news search, breaking headline discovery, and verified publisher briefings.",
+            "inLanguage": ["km", "en"],
+            "publisher": {
+              "@id": "https://www.releasetoday.online/#organization"
+            },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://www.releasetoday.online/search?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://www.releasetoday.online/#app",
+            "name": "Release Today",
+            "url": "https://www.releasetoday.online/",
+            "applicationCategory": "NewsApplication",
+            "operatingSystem": "All",
+            "inLanguage": ["km", "en"],
+            "description": "AI-powered news search and discovery platform with real-time recommendations, topic tracking, multi-turn conversational search, and a News Research Agent.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Real-time breaking news recommendations",
+              "Bilingual Khmer and English AI conversational news search",
+              "AI News Research Agent with Deep Briefing, Source Check, and Trend Scan",
+              "Verified media partner directory",
+              "Direct publisher attribution and Telegram Mini App support"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.releasetoday.online/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Release Today?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Release Today is a bilingual Khmer and English AI-powered news search and discovery platform that gathers real-time breaking headlines from verified publishers and provides conversational search and AI research briefings."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which languages does Release Today support?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Release Today supports both Khmer and English for reading breaking news, searching stories, and running AI News Research Agent briefings."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Release Today link to original news publishers?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every headline, search result, AI briefing citation, and shared link attributes the source newsroom and links or redirects readers directly to the original publisher article."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What can the Release Today News Research Agent do?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The News Research Agent performs multi-step live news queries across three modes: Deep Briefing for synthesized takeaways, Source Check for publisher verification, and Trend Scan to compare topics with live breaking stories."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
     <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.6">
+        <h1>Release Today – AI News Search &amp; Breaking Headlines</h1>
+        <p>
+          Discover real-time breaking stories, verified media partners, multi-turn conversational AI news search,
+          and News Research Agent briefings in Khmer and English.
+        </p>
+        <nav aria-label="Primary links">
+          <ul>
+            <li><a href="/">Home – Latest News</a></li>
+            <li><a href="/more">More News</a></li>
+            <li><a href="/agent">AI News Research Agent</a></li>
+            <li><a href="/about">About Us</a></li>
+            <li><a href="/what-we-do">What We Do</a></li>
+            <li><a href="/terms">Terms &amp; Conditions</a></li>
+            <li><a href="/privacy">Privacy Policy</a></li>
+          </ul>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

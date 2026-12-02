@@ -1,0 +1,27 @@
+# Release Today
+
+> Release Today is a bilingual (Khmer and English) AI-powered news search, breaking-headline discovery, and multi-source verification platform at https://www.releasetoday.online.
+
+Release Today aggregates real-time stories from verified media partners, provides multi-turn conversational AI news search, and offers an AI News Research Agent for deep briefings, source verification, and trend scans.
+
+## Core Pages
+
+- [Home](https://www.releasetoday.online/): Real-time breaking news carousel, verified media partners, and conversational AI news search prompt.
+- [More News](https://www.releasetoday.online/more): Full continuously updated feed of latest recommended news articles with source attribution and direct publisher links.
+- [News Research Agent](https://www.releasetoday.online/agent): Multi-step AI news research workspace supporting Deep Briefing, Source Check, and Trend Scan modes.
+- [About Us](https://www.releasetoday.online/about): Editorial mission, vision, and background of Release Today.
+- [What We Do](https://www.releasetoday.online/what-we-do): Overview of how Release Today indexes, summarizes, and connects readers to original news publishers.
+- [Terms & Conditions](https://www.releasetoday.online/terms): Terms governing use of Release Today.
+- [Privacy Policy](https://www.releasetoday.online/privacy): Data privacy practices and user rights.
+
+## Key Capabilities
+
+- **Bilingual News Discovery (`km` & `en`)**: Supports both Khmer and English queries and interfaces.
+- **Multi-Turn Conversational Search**: Ask natural-language news questions and refine follow-up queries with tracked topic history.
+- **Verified Publisher Attribution**: Every summarized headline links directly to the original publisher article via shareable canonical links (`/s/{article_id}`).
+- **Cross-Platform Access**: Available on web (`https://www.releasetoday.online`) and as a Telegram Mini App.
+
+## Machine-Readable Resources
+
+- [Full Documentation for AI Systems](https://www.releasetoday.online/llms-full.txt)
+- [XML Sitemap (including latest articles)](https://www.releasetoday.online/sitemap.xml)

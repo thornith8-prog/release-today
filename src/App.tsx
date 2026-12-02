@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { AppShell } from './components/AppShell';
+import { SeoManager } from './components/SeoManager';
 import { AgentPage } from './pages/AgentPage';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import { HomePage } from './pages/HomePage';
@@ -110,6 +111,7 @@ export function App() {
     <BrowserRouter>
       <AppProvider>
         <TelegramHashSanitizer />
+        <SeoManager />
         <AppShell>
           <Routes>
             <Route path="/" element={<HomePage />} />
