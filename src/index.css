@@ -296,3 +296,10 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   display: none !important;
 }
 
+/* Defer off-screen layout/paint cost on long news feeds */
+.result-tile-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 130px;
+}
+
+

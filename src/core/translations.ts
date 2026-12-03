@@ -215,6 +215,10 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     profile_update_failed: 'Failed to update profile.',
     profile_invalid_avatar_url: 'Avatar URL must start with http:// or https://',
     profile_open: 'Open user profile',
+    offline_banner:
+      'No internet connection. Data will automatically reload once reconnected.',
+    reconnected_banner: 'Back online — restoring data…',
+    check_connection: 'Retry',
   },
   km: {
     app_name: 'Release Today',
@@ -431,6 +435,10 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     profile_update_failed: 'មិនអាចកែប្រែប្រវត្តិរូបបានទេ។',
     profile_invalid_avatar_url: 'តំណរូបភាពត្រូវតែចាប់ផ្ដើមដោយ http:// ឬ https://',
     profile_open: 'បើកប្រវត្តិរូបអ្នកប្រើប្រាស់',
+    offline_banner:
+      'គ្មានការតភ្ជាប់អ៊ីនធឺណិត។ ទិន្នន័យនឹងផ្ទុកឡើងវិញដោយស្វ័យប្រវត្តិនៅពេលភ្ជាប់ឡើងវិញ។',
+    reconnected_banner: 'បានភ្ជាប់អ៊ីនធឺណិតឡើងវិញ — កំពុងផ្ទុកទិន្នន័យឡើងវិញ…',
+    check_connection: 'ព្យាយាមម្ដងទៀត',
   },
 };
 

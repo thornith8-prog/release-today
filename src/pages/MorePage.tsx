@@ -38,13 +38,18 @@ function mergeUniqueArticles(
 }
 
 export function MorePage() {
-  const { homeArticles, t } = useApp();
+  const { homeArticles, isOnline, onlineRecoveryCount, t } = useApp();
   const [articles, setArticles] = useState<ArticleData[]>(() =>
     homeArticles.length > 0 ? mergeUniqueArticles([], homeArticles).merged : [],
   );
   const [isLoading, setIsLoading] = useState<boolean>(homeArticles.length === 0);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isOnlineRef = useRef<boolean>(isOnline);
+  isOnlineRef.current = isOnline;
+  const errorRef = useRef<string | null>(error);
+  errorRef.current = error;
 
   const articlesRef = useRef<ArticleData[]>(articles);
   articlesRef.current = articles;
@@ -66,6 +71,13 @@ export function MorePage() {
         return;
       }
       if (fetchingRef.current) return;
+      if (!isOnlineRef.current) {
+        setIsLoading(false);
+        if (articlesRef.current.length === 0) {
+          setError('No internet connection. Waiting to reconnect…');
+        }
+        return;
+      }
       fetchingRef.current = true;
       setIsLoading(true);
       setError(null);
@@ -97,12 +109,14 @@ export function MorePage() {
       fetchingRef.current ||
       isLoading ||
       isLoadingMore ||
-      !lastPageFullRef.current
+      !lastPageFullRef.current ||
+      !isOnlineRef.current
     ) {
       return;
     }
     fetchingRef.current = true;
     setIsLoadingMore(true);
+    setError(null);
     try {
       const res = await NewsRepository.latest(skipRef.current, PAGE_LIMIT);
       const list = res.data ?? [];
@@ -140,6 +154,16 @@ export function MorePage() {
       setIsLoading(false);
     }
   }, [articles.length, homeArticles]);
+
+  // Automatically restore articles or retry failed pagination after internet recovery
+  useEffect(() => {
+    if (onlineRecoveryCount === 0) return;
+    if (articlesRef.current.length === 0) {
+      void loadFirst(true);
+    } else if (errorRef.current) {
+      void loadMore();
+    }
+  }, [loadFirst, loadMore, onlineRecoveryCount]);
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -200,7 +224,7 @@ export function MorePage() {
                 return (
                   <Fragment key={itemKey}>
                     <div className="py-1">
-                      <ResultTile article={article} />
+                      <ResultTile article={article} priority={idx < 4} />
                     </div>
                     {(idx + 1) % 3 === 0 && (
                       <InFeedAdUnit key={`more-ad-${idx + 1}`} />

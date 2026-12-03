@@ -39,6 +39,7 @@ export function ProfileDialog() {
     syncUserProfile,
     logout,
     showToast,
+    onlineRecoveryCount,
     t,
   } = useApp();
 
@@ -104,6 +105,18 @@ export function ProfileDialog() {
       setFieldErrors({});
     }
   }, [profileDialogOpen, hasUser, loadProfile]);
+
+  const loadErrorRef = useRef<string | null>(loadError);
+  loadErrorRef.current = loadError;
+  const loadingRef = useRef<boolean>(loading);
+  loadingRef.current = loading;
+
+  useEffect(() => {
+    if (onlineRecoveryCount === 0) return;
+    if (profileDialogOpen && hasUser && loadErrorRef.current && !loadingRef.current) {
+      void loadProfile();
+    }
+  }, [hasUser, loadProfile, onlineRecoveryCount, profileDialogOpen]);
 
   useEffect(() => {
     if (!profileDialogOpen) return;

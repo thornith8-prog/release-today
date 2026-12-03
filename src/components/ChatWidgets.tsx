@@ -189,6 +189,7 @@ function ChatResultItems({ items }: { items: ArticleData[] }) {
                 article={item}
                 streamText
                 streamDelayMs={120 * Math.min(idx, 8)}
+                priority={idx < 4}
               />
             </div>
             {(idx + 1) % 3 === 0 && (

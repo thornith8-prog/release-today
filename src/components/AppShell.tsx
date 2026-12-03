@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AuthDialog } from './AuthDialog';
@@ -16,6 +17,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     mobileDrawerOpen,
     setMobileDrawerOpen,
     toasts,
+    isOnline,
+    justReconnected,
+    retryConnection,
+    t,
   } = useApp();
 
   const [isWide, setIsWide] = useState<boolean>(() =>
@@ -75,6 +80,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col h-full">
         <TopBar wide={isWide} onMenu={handleMenu} />
+        {(!isOnline || justReconnected) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex shrink-0 items-center justify-between gap-3 border-b px-3 py-2 text-xs sm:px-5 sm:text-[13px] ${
+              !isOnline
+                ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              {!isOnline ? (
+                <WifiOff className="h-4 w-4 shrink-0" />
+              ) : (
+                <Wifi className="h-4 w-4 shrink-0" />
+              )}
+              <span className="truncate font-medium">
+                {!isOnline ? t('offline_banner') : t('reconnected_banner')}
+              </span>
+            </div>
+            {!isOnline && (
+              <button
+                type="button"
+                onClick={retryConnection}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-current/25 px-2.5 py-1 text-xs font-semibold hover:bg-current/10 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{t('check_connection')}</span>
+              </button>
+            )}
+          </div>
+        )}
         <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
         <PromptSearchBar />
       </div>

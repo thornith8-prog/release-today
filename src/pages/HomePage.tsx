@@ -66,7 +66,7 @@ export function HomePage() {
                     key={`${article.id ?? article.url ?? 'home-art'}-${idx}`}
                     className="h-full w-[220px] sm:w-[260px] lg:w-[290px] shrink-0 snap-start"
                   >
-                    <NewsCard article={article} />
+                    <NewsCard article={article} priority={idx < 4} />
                   </div>
                 ))}
               </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { trackOutboundArticle } from '../core/analytics';
 import type { ArticleData } from '../types/models';
+import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
 
 const streamedHistory = new Set<string>();
@@ -93,14 +95,13 @@ export function ResultTile({
   article,
   streamText = false,
   streamDelayMs = 0,
+  priority = false,
 }: {
   article: ArticleData;
   streamText?: boolean;
   streamDelayMs?: number;
+  priority?: boolean;
 }) {
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgError, setImgError] = useState(false);
-
   const title = article.title ?? '';
   const imageUrl = article.imageUrl ?? '';
   const summary = article.summary ?? '';
@@ -108,17 +109,13 @@ export function ResultTile({
   const itemKey = article.url && article.url.length > 0 ? article.url : title;
   const dateText = formatArticleDate(article.publishedAt);
 
-  useEffect(() => {
-    setImgLoaded(false);
-    setImgError(false);
-  }, [imageUrl]);
-
   const handleOpen = () => {
     const raw = article.url?.trim();
     if (!raw) return;
     try {
       const uri = new URL(raw);
       if (uri.protocol === 'http:' || uri.protocol === 'https:') {
+        trackOutboundArticle(article.id, article.source, uri.toString());
         window.open(uri.toString(), '_blank', 'noopener,noreferrer');
       }
     } catch {
@@ -137,32 +134,21 @@ export function ResultTile({
           handleOpen();
         }
       }}
-      className={`group rounded-xl p-3 sm:p-4 transition-colors duration-150 hover:bg-[var(--color-field)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
+      className={`result-tile-item group rounded-xl p-3 sm:p-4 transition-colors duration-150 hover:bg-[var(--color-field)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
         article.url ? 'cursor-pointer' : ''
       }`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
         {imageUrl && (
           <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-[var(--color-field)] sm:h-[94px] sm:w-[152px] md:w-[168px]">
-            {!imgLoaded && !imgError && <div className="shimmer-bg absolute inset-0" />}
-            {!imgError ? (
-              <img
-                src={imageUrl}
-                alt={title || 'Article'}
-                referrerPolicy="no-referrer"
-                onLoad={() => setImgLoaded(true)}
-                onError={() => setImgError(true)}
-                className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
-                  imgLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-            ) : (
-              <img
-                src="/assets/icons/ic_news.png"
-                alt="Article"
-                className="h-full w-full object-cover"
-              />
-            )}
+            <ArticleImage
+              src={imageUrl}
+              alt={title || 'Article'}
+              priority={priority}
+              width={168}
+              height={94}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
           </div>
         )}
 

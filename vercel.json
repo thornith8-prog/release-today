@@ -12,6 +12,9 @@
     },
     "api/sitemap.ts": {
       "maxDuration": 15
+    },
+    "api/image.ts": {
+      "maxDuration": 15
     }
   },
   "headers": [
@@ -76,6 +79,10 @@
     {
       "source": "/s/:id",
       "destination": "/api/share?id=:id"
+    },
+    {
+      "source": "/api/image",
+      "destination": "/api/image"
     },
     {
       "source": "/api/:path*/",

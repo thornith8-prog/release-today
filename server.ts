@@ -258,9 +258,14 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
 
 async function startServer(): Promise<void> {
   const app = express();
-  const [{ default: shareHandler }, { default: sitemapHandler }] = await Promise.all([
+  const [
+    { default: shareHandler },
+    { default: sitemapHandler },
+    { default: imageHandler },
+  ] = await Promise.all([
     import('./api/share.ts'),
     import('./api/sitemap.ts'),
+    import('./api/image.ts'),
   ]);
 
   app.get('/sitemap.xml', (req, res) => {
@@ -273,6 +278,10 @@ async function startServer(): Promise<void> {
 
   app.get('/api/__proxy_health', (_req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  app.get('/api/image', (req, res) => {
+    void imageHandler(req, res);
   });
 
   app.use('/api', (req, res) => {

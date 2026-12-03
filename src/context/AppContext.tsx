@@ -25,6 +25,8 @@ import {
   type UserProfile,
   getAuthDisplayName,
 } from '../types/models';
+import { clearFailedImages } from '../utils/imageUtils';
+import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
 
 export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
 
@@ -149,6 +151,12 @@ interface AppContextValue {
   closeProfileDialog: () => void;
   showToast: (message: string) => void;
   toasts: ToastItem[];
+
+  // Internet connectivity & auto-recovery
+  isOnline: boolean;
+  justReconnected: boolean;
+  onlineRecoveryCount: number;
+  retryConnection: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -479,6 +487,108 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [activeTopicId, location.pathname, location.search, navigate],
   );
 
+  const [isOnline, setIsOnline] = useState<boolean>(() => isBrowserOnline());
+  const [justReconnected, setJustReconnected] = useState<boolean>(false);
+  const [onlineRecoveryCount, setOnlineRecoveryCount] = useState<number>(0);
+
+  const isOnlineRef = useRef<boolean>(isOnline);
+  isOnlineRef.current = isOnline;
+  const reconnectedTimerRef = useRef<number | null>(null);
+
+  const markOffline = useCallback(() => {
+    if (!isOnlineRef.current) return;
+    isOnlineRef.current = false;
+    setIsOnline(false);
+    setJustReconnected(false);
+    if (reconnectedTimerRef.current !== null) {
+      window.clearTimeout(reconnectedTimerRef.current);
+      reconnectedTimerRef.current = null;
+    }
+  }, []);
+
+  const markOnlineRecovered = useCallback(() => {
+    const wasOffline = !isOnlineRef.current;
+    isOnlineRef.current = true;
+    setIsOnline(true);
+    if (wasOffline) {
+      setOnlineRecoveryCount((c) => c + 1);
+      setJustReconnected(true);
+      if (reconnectedTimerRef.current !== null) {
+        window.clearTimeout(reconnectedTimerRef.current);
+      }
+      reconnectedTimerRef.current = window.setTimeout(() => {
+        setJustReconnected(false);
+        reconnectedTimerRef.current = null;
+      }, 2800);
+    }
+  }, []);
+
+  const probeConnectivity = useCallback(async (): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      markOffline();
+      return false;
+    }
+    try {
+      const res = await fetch('/api/__proxy_health', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4500),
+      });
+      if (res.ok) {
+        markOnlineRecovered();
+        return true;
+      }
+    } catch {
+      // Fall through: still offline or server unreachable
+    }
+    return false;
+  }, [markOffline, markOnlineRecovered]);
+
+  const retryConnection = useCallback(() => {
+    void probeConnectivity().then((ok) => {
+      if (ok && isOnlineRef.current) {
+        setOnlineRecoveryCount((c) => c + 1);
+      }
+    });
+  }, [probeConnectivity]);
+
+  useEffect(() => {
+    const onOffline = () => markOffline();
+    const onOnline = () => {
+      markOnlineRecovered();
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    apiClient.setNetworkStatusHandler((online) => {
+      if (online) {
+        markOnlineRecovered();
+      } else {
+        markOffline();
+      }
+    });
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      apiClient.setNetworkStatusHandler(null);
+      if (reconnectedTimerRef.current !== null) {
+        window.clearTimeout(reconnectedTimerRef.current);
+        reconnectedTimerRef.current = null;
+      }
+    };
+  }, [markOffline, markOnlineRecovered]);
+
+  // While disconnected, periodically check connectivity so recovery works even if
+  // the browser does not emit an 'online' event (e.g. Wi-Fi router drop/recovery).
+  useEffect(() => {
+    if (isOnline) return;
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      void probeConnectivity();
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [isOnline, probeConnectivity]);
+
   // Home articles & partners (permanent cache)
   const [homeArticles, setHomeArticles] = useState<ArticleData[]>([]);
   const [homeLoading, setHomeLoading] = useState(true);
@@ -487,7 +597,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [partnersLoading, setPartnersLoading] = useState(true);
   const [partnersError, setPartnersError] = useState<string | null>(null);
 
+  const homeArticlesRef = useRef<ArticleData[]>(homeArticles);
+  homeArticlesRef.current = homeArticles;
+  const homeLoadingRef = useRef<boolean>(homeLoading);
+  homeLoadingRef.current = homeLoading;
+  const homeErrorRef = useRef<string | null>(homeError);
+  homeErrorRef.current = homeError;
+
+  const partnersRef = useRef<PartnerItem[]>(partners);
+  partnersRef.current = partners;
+  const partnersLoadingRef = useRef<boolean>(partnersLoading);
+  partnersLoadingRef.current = partnersLoading;
+  const partnersErrorRef = useRef<string | null>(partnersError);
+  partnersErrorRef.current = partnersError;
+
+  const topicsRef = useRef<TopicItem[]>(topics);
+  topicsRef.current = topics;
+  const topicsErrorRef = useRef<string | null>(topicsError);
+  topicsErrorRef.current = topicsError;
+  const userRef = useRef<AppUser | null>(user);
+  userRef.current = user;
+
   const loadHomeArticles = useCallback(async () => {
+    if (!isOnlineRef.current || !isBrowserOnline()) {
+      setHomeLoading(false);
+      if (homeArticlesRef.current.length === 0) {
+        setHomeError('No internet connection. Waiting to reconnect…');
+      }
+      return;
+    }
     setHomeLoading(true);
     setHomeError(null);
     try {
@@ -495,13 +633,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setHomeArticles(res.data);
     } catch (err) {
       const msg = err instanceof Error ? err.message.trim() : '';
-      setHomeError(msg || 'Failed to load articles.');
+      if (homeArticlesRef.current.length === 0) {
+        setHomeError(msg || 'Failed to load articles.');
+      }
     } finally {
       setHomeLoading(false);
     }
   }, []);
 
   const loadPartners = useCallback(async () => {
+    if (!isOnlineRef.current || !isBrowserOnline()) {
+      setPartnersLoading(false);
+      if (partnersRef.current.length === 0) {
+        setPartnersError('No internet connection. Waiting to reconnect…');
+      }
+      return;
+    }
     setPartnersLoading(true);
     setPartnersError(null);
     try {
@@ -509,7 +656,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setPartners(res.data?.items ?? []);
     } catch (err) {
       const msg = err instanceof Error ? err.message.trim() : '';
-      setPartnersError(msg || 'Failed to load partners.');
+      if (partnersRef.current.length === 0) {
+        setPartnersError(msg || 'Failed to load partners.');
+      }
     } finally {
       setPartnersLoading(false);
     }
@@ -523,10 +672,63 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     loadHomeArticles();
     loadPartners();
-    NewsRepository.syncSettings().then((updated) => {
+    if (isBrowserOnline()) {
+      NewsRepository.syncSettings().then((updated) => {
+        setSettingsMap(updated);
+      });
+    }
+  }, [loadHomeArticles, loadPartners]);
+
+  // Automatically restore failed or missing global data once internet recovers
+  useEffect(() => {
+    if (onlineRecoveryCount === 0) return;
+
+    clearFailedImages();
+
+    if (
+      shouldAutoRetryOnRecovery({
+        hasData: homeArticlesRef.current.length > 0,
+        error: homeErrorRef.current,
+        isLoading: homeLoadingRef.current,
+      })
+    ) {
+      void loadHomeArticles();
+    }
+
+    if (
+      shouldAutoRetryOnRecovery({
+        hasData: partnersRef.current.length > 0,
+        error: partnersErrorRef.current,
+        isLoading: partnersLoadingRef.current,
+      })
+    ) {
+      void loadPartners();
+    }
+
+    void NewsRepository.syncSettings().then((updated) => {
       setSettingsMap(updated);
     });
-  }, [loadHomeArticles, loadPartners]);
+
+    const hasSession =
+      Boolean(AuthStorage.accessToken || AuthStorage.refreshToken) &&
+      userRef.current !== null;
+    if (hasSession) {
+      if (topicsRef.current.length === 0 || topicsErrorRef.current) {
+        void loadTopics();
+      }
+      if (!hydratedProfileUserRef.current) {
+        void ProfileRepository.get()
+          .then((profile) => {
+            hydratedProfileUserRef.current =
+              userRef.current?.userId || userRef.current?.email || 'signed-in';
+            syncUserProfile(profile);
+          })
+          .catch(() => {
+            // Silently ignore if profile record does not exist yet
+          });
+      }
+    }
+  }, [loadHomeArticles, loadPartners, loadTopics, onlineRecoveryCount, syncUserProfile]);
 
   // Telegram Mini App detection
   const [isInTelegram, setIsInTelegram] = useState(false);
@@ -655,6 +857,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       closeProfileDialog,
       showToast,
       toasts,
+      isOnline,
+      justReconnected,
+      onlineRecoveryCount,
+      retryConnection,
     }),
     [
       language,
@@ -706,6 +912,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       closeProfileDialog,
       showToast,
       toasts,
+      isOnline,
+      justReconnected,
+      onlineRecoveryCount,
+      retryConnection,
     ],
   );
 

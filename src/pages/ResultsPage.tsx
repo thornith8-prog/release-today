@@ -20,6 +20,7 @@ export function ResultsPage() {
     setActiveTopicId,
     registerSearchSubmitHandler,
     loadTopics,
+    onlineRecoveryCount,
   } = useApp();
 
   const isTopicRoute = topicIdParam !== undefined;
@@ -417,6 +418,26 @@ export function ResultsPage() {
     },
     [effectiveRequestTopicId, isTopicRoute, loadTopics, setActiveTopicId],
   );
+
+  const turnsRef = useRef<ChatTurn[]>(turns);
+  turnsRef.current = turns;
+  const topErrorRef = useRef<string | null>(topError);
+  topErrorRef.current = topError;
+
+  // Automatically restore failed search turns or topic entries once internet recovers
+  useEffect(() => {
+    if (onlineRecoveryCount === 0) return;
+    if (topErrorRef.current) {
+      void loadInitial();
+      return;
+    }
+    const failedTurns = turnsRef.current.filter(
+      (turn) => Boolean(turn.error) && turn.articles.length === 0 && !turn.isLoading,
+    );
+    for (const turn of failedTurns) {
+      void retryTurn(turn);
+    }
+  }, [loadInitial, onlineRecoveryCount, retryTurn]);
 
   const loadMoreEntries = useCallback(async () => {
     if (!isTopicRoute || routeTopicId === null || isLoadingMore || !hasMore) {

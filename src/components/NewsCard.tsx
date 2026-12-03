@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { trackOutboundArticle } from '../core/analytics';
 import type { ArticleData } from '../types/models';
+import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
 
 function formatCardDate(dateStr?: string): string {
@@ -17,11 +17,13 @@ function formatCardDate(dateStr?: string): string {
   return `${day}/${month}/${year}`;
 }
 
-export function NewsCard({ article }: { article: ArticleData }) {
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgError, setImgError] = useState(false);
-  const [logoError, setLogoError] = useState(false);
-
+export function NewsCard({
+  article,
+  priority = false,
+}: {
+  article: ArticleData;
+  priority?: boolean;
+}) {
   const handleOpen = () => {
     const raw = article.url?.trim();
     if (!raw) return;
@@ -52,20 +54,15 @@ export function NewsCard({ article }: { article: ArticleData }) {
       className="group relative h-full w-full shrink-0 overflow-hidden rounded-[10px] border border-[var(--color-line)] bg-[#0A0E28] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
     >
       {/* Background image */}
-      {article.imageUrl && !imgError && (
-        <>
-          {!imgLoaded && <div className="shimmer-bg absolute inset-0" />}
-          <img
-            src={article.imageUrl}
-            alt={article.title ?? 'News article'}
-            referrerPolicy="no-referrer"
-            onLoad={() => setImgLoaded(true)}
-            onError={() => setImgError(true)}
-            className={`absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
-              imgLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-        </>
+      {article.imageUrl && (
+        <ArticleImage
+          src={article.imageUrl}
+          alt={article.title ?? 'News article'}
+          priority={priority}
+          width={290}
+          height={204}
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        />
       )}
 
       {/* Bottom gradient scrim */}
@@ -98,18 +95,23 @@ export function NewsCard({ article }: { article: ArticleData }) {
 
       {/* Bottom-right source logo */}
       <div className="absolute right-2 bottom-2 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center overflow-hidden rounded-full bg-[var(--color-accent)]">
-        {article.logoUrl && !logoError ? (
-          <img
+        {article.logoUrl ? (
+          <ArticleImage
             src={article.logoUrl}
             alt={article.source ?? 'Source'}
-            referrerPolicy="no-referrer"
-            onError={() => setLogoError(true)}
+            priority={priority}
+            width={36}
+            height={36}
+            showShimmer={false}
             className="h-full w-full object-cover"
           />
         ) : (
           <img
             src="/assets/icons/ic_news.png"
             alt="News"
+            width={36}
+            height={36}
+            decoding="async"
             className="h-full w-full object-cover"
           />
         )}

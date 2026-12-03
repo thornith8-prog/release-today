@@ -13,6 +13,7 @@ class ApiClient {
   private refreshPromise: Promise<boolean> | null = null;
   private currentUserIdGetter: (() => string | undefined) | null = null;
   private sessionExpiredHandler: (() => void) | null = null;
+  private networkStatusHandler: ((online: boolean) => void) | null = null;
 
   setAuthToken(token: string | null): void {
     this.authToken = token && token.length > 0 ? token : null;
@@ -24,6 +25,10 @@ class ApiClient {
 
   setSessionExpiredHandler(handler: (() => void) | null): void {
     this.sessionExpiredHandler = handler;
+  }
+
+  setNetworkStatusHandler(handler: ((online: boolean) => void) | null): void {
+    this.networkStatusHandler = handler;
   }
 
   private getCurrentUserId(): string | undefined {
@@ -145,6 +150,16 @@ class ApiClient {
       overrideBase?: string;
     },
   ): Promise<ApiResponse<T>> {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.networkStatusHandler?.(false);
+      return {
+        status: null,
+        ok: false,
+        body: null,
+        statusText: 'No internet connection. Waiting to reconnect…',
+      };
+    }
+
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), Env.timeoutMs);
 
@@ -176,6 +191,8 @@ class ApiClient {
         signal: controller.signal,
       });
 
+      this.networkStatusHandler?.(true);
+
       const text = await response.text();
       let parsedBody: unknown = null;
       if (text.trim().length > 0) {
@@ -194,9 +211,10 @@ class ApiClient {
       };
     } catch (err) {
       const isAbort = err instanceof Error && err.name === 'AbortError';
+      const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
       // If a direct cross-origin request fails (e.g. an unlisted Vercel preview branch origin
       // blocked by CORS), fall back once to the same-origin /api serverless proxy.
-      if (!isAbort && !options?.overrideBase && !Env.useProxy) {
+      if (!isAbort && !isOfflineNow && !options?.overrideBase && !Env.useProxy) {
         window.clearTimeout(timer);
         return this.rawFetch<T>(method, path, {
           ...options,
@@ -204,9 +222,13 @@ class ApiClient {
         });
       }
 
-      const message = isAbort
-        ? 'Request timed out.'
-        : 'Unable to reach server. Please check your connection and try again.';
+      this.networkStatusHandler?.(false);
+
+      const message = isOfflineNow
+        ? 'No internet connection. Waiting to reconnect…'
+        : isAbort
+          ? 'Request timed out. Waiting for connection…'
+          : 'Unable to reach server. Please check your connection and try again.';
       return {
         status: null,
         ok: false,

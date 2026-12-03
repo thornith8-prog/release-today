@@ -67,6 +67,7 @@ export function AgentPage() {
     loadTopics,
     setActiveTopicId,
     registerSearchSubmitHandler,
+    onlineRecoveryCount,
     t,
   } = useApp();
 
@@ -159,6 +160,17 @@ export function AgentPage() {
       registerSearchSubmitHandler(null);
     };
   }, [registerSearchSubmitHandler, runAgent]);
+
+  const agentRecoveryStateRef = useRef({ error, activeQuery, isRunning });
+  agentRecoveryStateRef.current = { error, activeQuery, isRunning };
+
+  useEffect(() => {
+    if (onlineRecoveryCount === 0) return;
+    const { error: currentErr, activeQuery: q, isRunning: running } = agentRecoveryStateRef.current;
+    if (currentErr && q && !running) {
+      void runAgent(q);
+    }
+  }, [onlineRecoveryCount, runAgent]);
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
