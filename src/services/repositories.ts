@@ -5,6 +5,8 @@ import {
   type AuthActionResult,
   type AuthMeResult,
   type AuthTokenResult,
+  type ContactMessageCreatePayload,
+  type ContactMessageResult,
   type PartnerResponse,
   type SetNewPasswordPayload,
   type SettingItem,
@@ -14,6 +16,7 @@ import {
   type UserProfileUpdatePayload,
   parseArticlesResponse,
   parseAuthUserSummary,
+  parseContactMessageResponse,
   parsePartnerResponse,
   parseSetting,
   parseTopicEntriesResponse,
@@ -405,5 +408,28 @@ export const ProfileRepository = {
     const res = await apiClient.post(Env.profilePath, payload);
     const json = ensureOkJson(res, 'Failed to create profile');
     return parseUserProfile(json);
+  },
+};
+
+export const ContactRepository = {
+  async submit(payload: ContactMessageCreatePayload): Promise<ContactMessageResult> {
+    const res = await apiClient.post(Env.contactUsPath, {
+      username: payload.username.trim(),
+      email: payload.email.trim(),
+      title: payload.title.trim(),
+      message: payload.message.trim(),
+    });
+    const json = ensureOkJson(res, 'Failed to send message');
+    const bodyMap = asMap(json);
+    const statusStr = typeof bodyMap?.status === 'string' ? bodyMap.status.toLowerCase() : '';
+    const codeNum = typeof bodyMap?.code === 'number' ? bodyMap.code : 0;
+    if (statusStr === 'error' || codeNum >= 400) {
+      const msg =
+        (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
+        (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
+        'Failed to send message. Please try again.';
+      throw new ApiException(msg, codeNum || res.status);
+    }
+    return parseContactMessageResponse(json);
   },
 };

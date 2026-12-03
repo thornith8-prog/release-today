@@ -55,6 +55,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/auth/',
   '/search-topic/',
   '/profile',
+  '/contact-us',
 ];
 
 const PATH_ENV_KEYS = [
@@ -80,6 +81,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_SETTINGS_PATH',
   'NEWS_API_PROFILE_PATH',
   'VITE_NEWS_API_PROFILE_PATH',
+  'NEWS_API_CONTACT_US_PATH',
+  'VITE_NEWS_API_CONTACT_US_PATH',
 ];
 
 function getAllowedPrefixes(): string[] {

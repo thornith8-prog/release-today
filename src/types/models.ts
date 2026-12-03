@@ -189,6 +189,26 @@ export interface AuthActionResult {
   user?: AuthUserSummary;
 }
 
+export interface ContactMessageCreatePayload {
+  username: string;
+  email: string;
+  title: string;
+  message: string;
+}
+
+export interface ContactMessageResult {
+  id?: number;
+  username: string;
+  email: string;
+  title: string;
+  message: string;
+  status: string;
+  emailSent: boolean;
+  recipientEmail?: string;
+  createdAt?: string;
+  serverMessage?: string;
+}
+
 function asRecord(val: unknown): Record<string, unknown> | null {
   return val !== null && typeof val === 'object' && !Array.isArray(val)
     ? (val as Record<string, unknown>)
@@ -494,5 +514,28 @@ export function parseUserProfile(raw: unknown): UserProfile {
     preferences,
     createdAt: toStr(json.created_at ?? json.createdAt),
     updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+export function parseContactMessageResponse(raw: unknown): ContactMessageResult {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+  const serverMessage =
+    nested && typeof top.message === 'string' && top.message.trim().length > 0
+      ? top.message.trim()
+      : undefined;
+
+  return {
+    id: toInt(json.id),
+    username: toStr(json.username) ?? '',
+    email: toStr(json.email) ?? '',
+    title: toStr(json.title) ?? '',
+    message: toStr(json.message) ?? '',
+    status: toStr(json.status) ?? 'received',
+    emailSent: Boolean(json.email_sent ?? json.emailSent ?? false),
+    recipientEmail: toStr(json.recipient_email ?? json.recipientEmail),
+    createdAt: toStr(json.created_at ?? json.createdAt),
+    serverMessage,
   };
 }

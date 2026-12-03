@@ -1,68 +1,85 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, Mail, Send, User, X } from 'lucide-react';
+import { FileText, Loader2, Mail, Send, User, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Env } from '../core/env';
-
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-}
+import { ApiException, ContactRepository } from '../services/repositories';
+import {
+  buildContactPayload,
+  CONTACT_FIELD_LIMITS,
+  type ContactFieldErrors,
+  validateContactForm,
+} from '../utils/contactUtils';
 
 export function ContactUsDialog() {
-  const { contactDialogOpen, closeContactDialog, showToast, t } = useApp();
+  const { contactDialogOpen, closeContactDialog, showToast, t, user } = useApp();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    email?: string;
-    message?: string;
-  }>({});
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
 
   useEffect(() => {
     if (contactDialogOpen) {
-      setName('');
-      setEmail('');
+      setName(user?.name?.trim() || '');
+      setEmail(user?.email?.trim() || '');
       setSubject('');
       setMessage('');
+      setSubmitting(false);
       setErrorMessage(null);
       setFieldErrors({});
     }
-  }, [contactDialogOpen]);
+  }, [contactDialogOpen, user?.name, user?.email]);
+
+  useEffect(() => {
+    if (!contactDialogOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        closeContactDialog();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [contactDialogOpen, submitting, closeContactDialog]);
 
   if (!contactDialogOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const errors: { name?: string; email?: string; message?: string } = {};
-    if (!name.trim()) errors.name = t('please_enter_your_name');
-    if (!email.trim()) {
-      errors.email = t('please_enter_email');
-    } else if (!isValidEmail(email)) {
-      errors.email = t('please_enter_valid_email');
-    }
-    const trimmedMsg = message.trim();
-    if (!trimmedMsg) {
-      errors.message = t('please_enter_a_message');
-    } else if (trimmedMsg.length < 10) {
-      errors.message = t('message_min_length');
-    }
+  const clearFieldError = (field: keyof ContactFieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (errorMessage) setErrorMessage(null);
+  };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const errors = validateContactForm({ name, email, subject, message });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
-    const mailSubject = subject.trim() || `Release Today contact from ${name.trim()}`;
-    const mailBody = `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${trimmedMsg}`;
-    const mailtoUrl = `mailto:${encodeURIComponent(Env.contactEmail)}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
+    setSubmitting(true);
+    setErrorMessage(null);
 
     try {
-      window.location.href = mailtoUrl;
+      const payload = buildContactPayload({ name, email, subject, message });
+      await ContactRepository.submit(payload);
       closeContactDialog();
-      showToast(t('thanks_email_ready'));
-    } catch {
-      setErrorMessage(t('could_not_open_email_app', { email: Env.contactEmail }));
+      showToast(t('contact_sent_success'));
+    } catch (err) {
+      const msg =
+        err instanceof ApiException && err.message.trim().length > 0
+          ? err.message
+          : t('contact_send_failed');
+      setErrorMessage(msg);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -80,22 +97,35 @@ export function ContactUsDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          closeContactDialog();
+        }
+      }}
+    >
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby="contact-us-dialog-title"
         className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5 sm:p-7 shadow-2xl"
       >
-        <form onSubmit={handleSubmit} className="flex flex-col">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-2xl font-bold text-[var(--color-ink)]">
+            <h2
+              id="contact-us-dialog-title"
+              className="text-2xl font-bold text-[var(--color-ink)]"
+            >
               {t('contact_us')}
             </h2>
             <button
               type="button"
               title={t('close')}
+              aria-label={t('close')}
+              disabled={submitting}
               onClick={closeContactDialog}
-              className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-field)] cursor-pointer"
+              className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-field)] disabled:opacity-50 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -107,6 +137,7 @@ export function ContactUsDialog() {
 
           {errorMessage && (
             <div
+              role="alert"
               className="mt-4 rounded-lg border p-3 text-[13px]"
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--color-danger) 8%, transparent)',
@@ -120,83 +151,145 @@ export function ContactUsDialog() {
 
           <div className="mt-5 space-y-3.5">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
+              <label
+                htmlFor="contact-username"
+                className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+              >
                 {t('your_name')}
               </label>
               <div className="relative">
                 <User className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-muted)]" />
                 <input
+                  id="contact-username"
+                  name="username"
                   type="text"
-                  maxLength={80}
+                  maxLength={CONTACT_FIELD_LIMITS.usernameMax}
+                  disabled={submitting}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-3 pl-10 pr-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    clearFieldError('name');
+                  }}
+                  placeholder={t('your_name_hint')}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-3 pl-10 pr-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-60"
                 />
               </div>
               {fieldErrors.name && (
-                <p className="mt-1 text-xs text-[var(--color-danger)]">{fieldErrors.name}</p>
+                <p className="mt-1 text-xs text-[var(--color-danger)]">{t(fieldErrors.name)}</p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
+              <label
+                htmlFor="contact-email"
+                className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+              >
                 {t('email_address')}
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-muted)]" />
                 <input
+                  id="contact-email"
+                  name="email"
                   type="email"
+                  disabled={submitting}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    clearFieldError('email');
+                  }}
                   placeholder={t('hint_email')}
-                  className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-3 pl-10 pr-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-3 pl-10 pr-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-60"
                 />
               </div>
               {fieldErrors.email && (
-                <p className="mt-1 text-xs text-[var(--color-danger)]">{fieldErrors.email}</p>
+                <p className="mt-1 text-xs text-[var(--color-danger)]">{t(fieldErrors.email)}</p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
-                {t('subject_optional')}
+              <label
+                htmlFor="contact-title"
+                className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+              >
+                {t('subject_label')}
               </label>
               <div className="relative">
                 <FileText className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-muted)]" />
                 <input
+                  id="contact-title"
+                  name="title"
                   type="text"
-                  maxLength={120}
+                  maxLength={CONTACT_FIELD_LIMITS.titleMax}
+                  disabled={submitting}
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-3 pl-10 pr-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    clearFieldError('subject');
+                  }}
+                  placeholder={t('subject_hint')}
+                  aria-invalid={Boolean(fieldErrors.subject)}
+                  className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-3 pl-10 pr-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-60"
                 />
               </div>
+              {fieldErrors.subject && (
+                <p className="mt-1 text-xs text-[var(--color-danger)]">{t(fieldErrors.subject)}</p>
+              )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
-                {t('message_label')}
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="contact-message"
+                  className="block text-xs font-medium text-[var(--color-muted)]"
+                >
+                  {t('message_label')}
+                </label>
+                {message.length > 0 && (
+                  <span className="text-[11px] tabular-nums text-[var(--color-muted)]">
+                    {message.trim().length} / {CONTACT_FIELD_LIMITS.messageMax}
+                  </span>
+                )}
+              </div>
               <textarea
+                id="contact-message"
+                name="message"
                 rows={4}
-                maxLength={2000}
+                maxLength={CONTACT_FIELD_LIMITS.messageMax}
+                disabled={submitting}
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  clearFieldError('message');
+                }}
                 placeholder={t('message_hint')}
-                className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] p-3.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                aria-invalid={Boolean(fieldErrors.message)}
+                className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] p-3.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-60"
               />
               {fieldErrors.message && (
-                <p className="mt-1 text-xs text-[var(--color-danger)]">{fieldErrors.message}</p>
+                <p className="mt-1 text-xs text-[var(--color-danger)]">{t(fieldErrors.message)}</p>
               )}
             </div>
           </div>
 
           <button
             type="submit"
-            className="mt-4 flex h-[46px] items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] text-[15px] font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+            disabled={submitting}
+            className="mt-4 flex h-[46px] items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] text-[15px] font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
-            <Send className="h-[18px] w-[18px]" />
-            <span>{t('send_message')}</span>
+            {submitting ? (
+              <>
+                <Loader2 className="h-[18px] w-[18px] animate-spin" />
+                <span>{t('sending_message')}</span>
+              </>
+            ) : (
+              <>
+                <Send className="h-[18px] w-[18px]" />
+                <span>{t('send_message')}</span>
+              </>
+            )}
           </button>
 
           <div className="mt-5 flex items-center gap-3">

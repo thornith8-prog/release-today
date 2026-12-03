@@ -70,6 +70,7 @@ export const Env = {
   topicsPath: cleanEnv(import.meta.env.VITE_NEWS_API_TOPICS_PATH, '/search-topic/topics'),
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),
+  contactUsPath: cleanEnv(import.meta.env.VITE_NEWS_API_CONTACT_US_PATH, '/contact-us'),
 
   contactEmail: cleanEnv(import.meta.env.VITE_CONTACT_EMAIL, 'support@newsai.app'),
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
