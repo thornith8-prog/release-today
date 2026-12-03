@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import {
   BrowserRouter,
   Route,
   Routes,
+  matchPath,
   useLocation,
   useNavigate,
   useParams,
@@ -107,6 +109,17 @@ function TelegramHashSanitizer() {
   return null;
 }
 
+function SpeedInsightsTracker() {
+  const { pathname } = useLocation();
+  let route = pathname || '/';
+  if (matchPath('/article/:id', pathname)) {
+    route = '/article/[id]';
+  } else if (matchPath('/topics/:topicId/entries', pathname)) {
+    route = '/topics/[topicId]/entries';
+  }
+  return <SpeedInsights route={route} />;
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -114,6 +127,7 @@ export function App() {
         <TelegramHashSanitizer />
         <SeoManager />
         <AnalyticsTracker />
+        <SpeedInsightsTracker />
         <AppShell>
           <Routes>
             <Route path="/" element={<HomePage />} />

@@ -10,6 +10,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "dompurify": "^3.2.4",
     "express": "^4.21.2",
     "lucide-react": "^0.475.0",

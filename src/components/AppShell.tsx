@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AuthDialog } from './AuthDialog';
 import { ContactUsDialog } from './ContactUsDialog';
+import { ForcePasswordChangeDialog } from './ForcePasswordChangeDialog';
 import { ProfileDialog } from './ProfileDialog';
 import { PromptSearchBar } from './PromptSearchBar';
 import { AppSidebar } from './Sidebar';
@@ -65,10 +66,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!isWide && mobileDrawerOpen && (
         <div className="fixed inset-0 z-40 flex">
           <div
-            className="fixed inset-0 bg-black/40 transition-opacity"
+            className="drawer-backdrop-in fixed inset-0 bg-black/40"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="relative z-10 h-full w-[300px] max-w-[85vw] border-r border-[var(--color-line)] bg-[var(--color-sidebar)] shadow-2xl">
+          <div className="drawer-panel-in relative z-10 h-full w-[300px] max-w-[85vw] border-r border-[var(--color-line)] bg-[var(--color-sidebar)] shadow-2xl">
             <AppSidebar
               currentPath={location.pathname}
               onNavigate={() => setMobileDrawerOpen(false)}
@@ -112,7 +113,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         )}
-        <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
+        <main className="min-h-0 flex-1 overflow-hidden">
+          <div
+            key={
+              location.pathname === '/search'
+                ? `${location.pathname}${location.search}`
+                : location.pathname
+            }
+            className="page-enter h-full w-full"
+          >
+            {children}
+          </div>
+        </main>
         <PromptSearchBar />
       </div>
 
@@ -120,6 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AuthDialog />
       <ContactUsDialog />
       <ProfileDialog />
+      <ForcePasswordChangeDialog />
 
       {/* Floating toast container */}
       {toasts.length > 0 && (

@@ -257,6 +257,100 @@ body,
   animation: chat-appear 420ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.page-enter {
+  animation: page-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: transform, opacity;
+}
+
+@keyframes sidebar-ripple-expand {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.22;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.sidebar-click-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background-color: var(--color-ink);
+  animation: sidebar-ripple-expand 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sidebar-indicator-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
+  }
+}
+
+.sidebar-active-indicator {
+  animation: sidebar-indicator-in 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes sidebar-icon-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.sidebar-icon-active {
+  animation: sidebar-icon-pop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes drawer-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.drawer-backdrop-in {
+  animation: drawer-backdrop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes drawer-panel-in {
+  from {
+    opacity: 0.7;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-panel-in {
+  animation: drawer-panel-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shimmer-bg,
   .typing-dot-1,
@@ -265,7 +359,13 @@ body,
   .ai-text-shimmer,
   .ai-phrase-enter,
   .ai-sparkle-pulse,
-  .animate-chat-appear {
+  .animate-chat-appear,
+  .page-enter,
+  .sidebar-click-ripple,
+  .sidebar-active-indicator,
+  .sidebar-icon-active,
+  .drawer-backdrop-in,
+  .drawer-panel-in {
     animation: none !important;
   }
   .ai-text-shimmer {

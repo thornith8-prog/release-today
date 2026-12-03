@@ -93,7 +93,7 @@
       "destination": "/api/proxy?__path=:path*"
     },
     {
-      "source": "/((?!api/|s/|assets/|favicons/|fonts/|.*\\..*).*)",
+      "source": "/((?!_vercel/|api/|s/|assets/|favicons/|fonts/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

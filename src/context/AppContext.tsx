@@ -100,7 +100,16 @@ interface AppContextValue {
 
   // Auth & User
   user: AppUser | null;
+  mustChangePassword: boolean;
+  pendingTempPassword: string;
+  sessionExpiredNotice: string | null;
+  clearSessionExpiredNotice: () => void;
   loginWithEmail: (username: string, password: string) => Promise<AuthTokenResult>;
+  completeForcedPasswordChange: (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string,
+  ) => Promise<AuthTokenResult>;
   registerWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
   verifyEmailOtp: (
     email: string,
@@ -235,13 +244,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId: stored.userId,
       email: stored.email,
       isVerified: stored.isVerified,
+      mustChangePassword: Boolean(stored.mustChangePassword),
       avatarUrl: stored.avatarUrl,
     };
   });
 
+  const [mustChangePassword, setMustChangePassword] = useState<boolean>(() => {
+    const hasToken = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken);
+    return hasToken && Boolean(AuthStorage.user?.mustChangePassword);
+  });
+  const [sessionVerified, setSessionVerified] = useState<boolean>(
+    () => !Boolean(AuthStorage.accessToken && AuthStorage.user),
+  );
+  const [pendingTempPassword, setPendingTempPassword] = useState<string>('');
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
+  const clearSessionExpiredNotice = useCallback(() => setSessionExpiredNotice(null), []);
+
   useEffect(() => {
     apiClient.setUserIdGetter(() => user?.userId);
   }, [user]);
+
+  useEffect(() => {
+    apiClient.setMustChangePassword(mustChangePassword);
+  }, [mustChangePassword]);
 
   // Topics
   const [topics, setTopics] = useState<TopicItem[]>([]);
@@ -356,10 +381,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const hydratedProfileUserRef = useRef<string | null>(null);
+  const verifiedSessionTokenRef = useRef<string | null>(null);
+
+  const activatePasswordChangeGate = useCallback(() => {
+    apiClient.setMustChangePassword(true);
+    setMustChangePassword(true);
+    setProfileDialogOpen(false);
+    setAuthDialogOpen(false);
+    const existing = AuthStorage.user;
+    if (existing) {
+      AuthStorage.saveUser({ ...existing, mustChangePassword: true });
+    }
+    setUser((prev) => (prev ? { ...prev, mustChangePassword: true } : prev));
+  }, []);
+
+  // Validate existing session via GET /auth/me (catches 401 TOKEN_EXPIRED and 200 must_change_password: true)
+  useEffect(() => {
+    const token = AuthStorage.accessToken;
+    if (!token || user === null) {
+      verifiedSessionTokenRef.current = null;
+      setSessionVerified(true);
+      return;
+    }
+    if (verifiedSessionTokenRef.current === token) return;
+    verifiedSessionTokenRef.current = token;
+    setSessionVerified(false);
+
+    let cancelled = false;
+    void AuthRepository.me()
+      .then((me) => {
+        if (cancelled) return;
+        const existing = AuthStorage.user;
+        const merged = {
+          userId: me.user.userId || existing?.userId || '',
+          username: me.user.username || existing?.username || '',
+          email: me.user.email || existing?.email,
+          role: me.user.role || existing?.role || 'USER_ROLE',
+          isActive: me.user.isActive,
+          isVerified: me.user.isVerified,
+          mustChangePassword: me.mustChangePassword,
+          firstName: me.user.firstName ?? existing?.firstName,
+          lastName: me.user.lastName ?? existing?.lastName,
+          avatarUrl: me.user.avatarUrl ?? existing?.avatarUrl,
+        };
+        AuthStorage.saveUser(merged);
+        apiClient.setMustChangePassword(me.mustChangePassword);
+        setMustChangePassword(me.mustChangePassword);
+        setSessionVerified(true);
+        setUser((prev) => ({
+          name: getAuthDisplayName(merged),
+          provider: prev?.provider ?? 'email',
+          userId: merged.userId || prev?.userId,
+          email: merged.email ?? prev?.email,
+          isVerified: merged.isVerified,
+          mustChangePassword: me.mustChangePassword,
+          avatarUrl: merged.avatarUrl ?? prev?.avatarUrl,
+        }));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        // If offline (no HTTP status), allow cached session until connectivity returns;
+        // if 401, apiClient's sessionExpiredHandler already clears the session.
+        if (err && typeof err === 'object' && 'statusCode' in err && err.statusCode === null) {
+          verifiedSessionTokenRef.current = null;
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     const hasSession = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken) && user !== null;
-    if (hasSession) {
+    if (hasSession && sessionVerified && !mustChangePassword) {
       loadTopics();
       const uid = user?.userId || user?.email || 'signed-in';
       if (hydratedProfileUserRef.current !== uid) {
@@ -372,32 +467,113 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             // Silently ignore if profile record does not exist yet
           });
       }
-    } else {
+    } else if (!hasSession) {
       hydratedProfileUserRef.current = null;
     }
-  }, [loadTopics, syncUserProfile, user]);
+  }, [loadTopics, mustChangePassword, sessionVerified, syncUserProfile, user]);
 
   // Auth methods
   const loginWithEmail = useCallback(
     async (username: string, password: string): Promise<AuthTokenResult> => {
       const tokenResult = await AuthRepository.login(username, password);
+      const requiresChange = Boolean(
+        tokenResult.mustChangePassword || tokenResult.user.mustChangePassword,
+      );
       apiClient.setAuthToken(tokenResult.accessToken);
+      apiClient.setMustChangePassword(requiresChange);
       AuthStorage.saveToken({
         accessToken: tokenResult.accessToken,
-        refreshToken: tokenResult.refreshToken,
+        refreshToken: tokenResult.refreshToken ?? null,
         tokenType: tokenResult.tokenType,
         expiresInSeconds: tokenResult.expiresIn,
       });
-      AuthStorage.saveUser(tokenResult.user);
+      const userSummary = {
+        ...tokenResult.user,
+        mustChangePassword: requiresChange,
+      };
+      AuthStorage.saveUser(userSummary);
+      verifiedSessionTokenRef.current = tokenResult.accessToken;
+      hydratedProfileUserRef.current = null;
+      setSessionVerified(true);
+      setSessionExpiredNotice(null);
+      setMustChangePassword(requiresChange);
+      setPendingTempPassword(requiresChange ? password : '');
+      if (requiresChange) {
+        setProfileDialogOpen(false);
+        setTopics([]);
+        setTopicsError(null);
+      }
       setUser({
-        name: getAuthDisplayName(tokenResult.user),
+        name: getAuthDisplayName(userSummary),
         provider: 'email',
-        userId: tokenResult.user.userId,
-        email: tokenResult.user.email,
-        isVerified: tokenResult.user.isVerified,
-        avatarUrl: tokenResult.user.avatarUrl,
+        userId: userSummary.userId,
+        email: userSummary.email,
+        isVerified: userSummary.isVerified,
+        mustChangePassword: requiresChange,
+        avatarUrl: userSummary.avatarUrl,
       });
-      return tokenResult;
+      return {
+        ...tokenResult,
+        mustChangePassword: requiresChange,
+        user: userSummary,
+      };
+    },
+    [],
+  );
+
+  const completeForcedPasswordChange = useCallback(
+    async (
+      currentPassword: string,
+      newPassword: string,
+      confirmPassword: string,
+    ): Promise<AuthTokenResult> => {
+      const tokenResult = await AuthRepository.setNewPassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      });
+      const stillRequired = Boolean(
+        tokenResult.mustChangePassword || tokenResult.user.mustChangePassword,
+      );
+      apiClient.setAuthToken(tokenResult.accessToken);
+      apiClient.setMustChangePassword(stillRequired);
+      AuthStorage.saveToken({
+        accessToken: tokenResult.accessToken,
+        refreshToken: tokenResult.refreshToken ?? null,
+        tokenType: tokenResult.tokenType,
+        expiresInSeconds: tokenResult.expiresIn,
+      });
+      const existing = AuthStorage.user;
+      const userSummary = {
+        ...tokenResult.user,
+        userId: tokenResult.user.userId || existing?.userId || '',
+        username: tokenResult.user.username || existing?.username || '',
+        email: tokenResult.user.email || existing?.email,
+        firstName: tokenResult.user.firstName ?? existing?.firstName,
+        lastName: tokenResult.user.lastName ?? existing?.lastName,
+        avatarUrl: tokenResult.user.avatarUrl ?? existing?.avatarUrl,
+        mustChangePassword: stillRequired,
+      };
+      AuthStorage.saveUser(userSummary);
+      verifiedSessionTokenRef.current = tokenResult.accessToken;
+      hydratedProfileUserRef.current = null;
+      setSessionVerified(true);
+      setPendingTempPassword('');
+      setMustChangePassword(stillRequired);
+      setUser({
+        name: getAuthDisplayName(userSummary),
+        provider: 'email',
+        userId: userSummary.userId,
+        email: userSummary.email,
+        isVerified: userSummary.isVerified,
+        mustChangePassword: stillRequired,
+        avatarUrl: userSummary.avatarUrl,
+      });
+      return {
+        ...tokenResult,
+        mustChangePassword: stillRequired,
+        user: userSummary,
+      };
     },
     [],
   );
@@ -453,7 +629,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     topicsRequestIdRef.current += 1;
+    verifiedSessionTokenRef.current = null;
+    hydratedProfileUserRef.current = null;
     apiClient.setAuthToken(null);
+    apiClient.setMustChangePassword(false);
+    setMustChangePassword(false);
+    setPendingTempPassword('');
     setActiveTopicId(null);
     setProfileDialogOpen(false);
     setTopics([]);
@@ -711,7 +892,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const hasSession =
       Boolean(AuthStorage.accessToken || AuthStorage.refreshToken) &&
-      userRef.current !== null;
+      userRef.current !== null &&
+      !mustChangePassword;
     if (hasSession) {
       if (topicsRef.current.length === 0 || topicsErrorRef.current) {
         void loadTopics();
@@ -728,7 +910,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
       }
     }
-  }, [loadHomeArticles, loadPartners, loadTopics, onlineRecoveryCount, syncUserProfile]);
+  }, [loadHomeArticles, loadPartners, loadTopics, mustChangePassword, onlineRecoveryCount, syncUserProfile]);
 
   // Telegram Mini App detection
   const [isInTelegram, setIsInTelegram] = useState(false);
@@ -768,7 +950,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const closeContactDialog = useCallback(() => setContactDialogOpen(false), []);
 
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
-  const openProfileDialog = useCallback(() => setProfileDialogOpen(true), []);
+  const openProfileDialog = useCallback(() => {
+    if (mustChangePassword) return;
+    setProfileDialogOpen(true);
+  }, [mustChangePassword]);
   const closeProfileDialog = useCallback(() => setProfileDialogOpen(false), []);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -797,12 +982,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     apiClient.setSessionExpiredHandler(() => {
       logout();
+      setSessionExpiredNotice(t('session_expired_temp_hint'));
       showToast(t('session_expired'));
+      openAuthDialog('signIn');
+    });
+    apiClient.setPasswordChangeRequiredHandler(() => {
+      activatePasswordChangeGate();
     });
     return () => {
       apiClient.setSessionExpiredHandler(null);
+      apiClient.setPasswordChangeRequiredHandler(null);
     };
-  }, [logout, showToast, t]);
+  }, [activatePasswordChangeGate, logout, openAuthDialog, showToast, t]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -820,7 +1011,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       registerSearchSubmitHandler,
       submitSearch,
       user,
+      mustChangePassword,
+      pendingTempPassword,
+      sessionExpiredNotice,
+      clearSessionExpiredNotice,
       loginWithEmail,
+      completeForcedPasswordChange,
       registerWithEmail,
       verifyEmailOtp,
       resendVerificationOtp,
@@ -875,7 +1071,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       registerSearchSubmitHandler,
       submitSearch,
       user,
+      mustChangePassword,
+      pendingTempPassword,
+      sessionExpiredNotice,
+      clearSessionExpiredNotice,
       loginWithEmail,
+      completeForcedPasswordChange,
       registerWithEmail,
       verifyEmailOtp,
       resendVerificationOtp,

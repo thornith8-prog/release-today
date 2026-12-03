@@ -45,13 +45,15 @@ const KEYS = {
 export const AuthStorage = {
   saveToken(params: {
     accessToken: string;
-    refreshToken?: string;
+    refreshToken?: string | null;
     tokenType?: string;
     expiresInSeconds?: number;
   }): void {
     writeRaw(KEYS.accessToken, params.accessToken);
     if (params.refreshToken) {
       writeRaw(KEYS.refreshToken, params.refreshToken);
+    } else if (params.refreshToken === null) {
+      removeRaw(KEYS.refreshToken);
     }
     if (params.tokenType) {
       writeRaw(KEYS.tokenType, params.tokenType);
@@ -97,6 +99,7 @@ export const AuthStorage = {
         role: user.role,
         is_active: user.isActive,
         is_verified: user.isVerified,
+        must_change_password: Boolean(user.mustChangePassword),
         first_name: user.firstName,
         last_name: user.lastName,
         avatar_url: user.avatarUrl,

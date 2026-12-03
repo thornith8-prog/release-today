@@ -3,8 +3,10 @@ import { SettingsStorage } from '../core/storage';
 import {
   type ArticlesResponse,
   type AuthActionResult,
+  type AuthMeResult,
   type AuthTokenResult,
   type PartnerResponse,
+  type SetNewPasswordPayload,
   type SettingItem,
   type TopicEntriesResponse,
   type TopicsResponse,
@@ -18,14 +20,21 @@ import {
   parseTopicsResponse,
   parseUserProfile,
 } from '../types/models';
+import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { apiClient, type ApiResponse } from './apiClient';
 
 export class AuthApiException extends Error {
   statusCode: number | null;
-  constructor(message: string, statusCode: number | null = null) {
+  errorCode: string | null;
+  constructor(
+    message: string,
+    statusCode: number | null = null,
+    errorCode: string | null = null,
+  ) {
     super(message);
     this.name = 'AuthApiException';
     this.statusCode = statusCode;
+    this.errorCode = errorCode;
   }
 }
 
@@ -44,6 +53,26 @@ function asMap(val: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function extractAuthErrorCode(res: ApiResponse): string | null {
+  const map = asMap(res.body);
+  if (!map) return null;
+  const detailMap = asMap(map.detail);
+  const candidates = [
+    map.error_code,
+    map.error,
+    typeof map.code === 'string' ? map.code : null,
+    detailMap?.code,
+    detailMap?.error_code,
+    detailMap?.error,
+  ];
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim().length > 0) {
+      return c.trim();
+    }
+  }
+  return null;
+}
+
 function extractAuthError(res: ApiResponse, fallback: string): string {
   const map = asMap(res.body);
   if (map) {
@@ -52,6 +81,15 @@ function extractAuthError(res: ApiResponse, fallback: string): string {
     }
     if (typeof map.detail === 'string' && map.detail.trim().length > 0) {
       return map.detail.trim();
+    }
+    const detailMap = asMap(map.detail);
+    if (detailMap) {
+      if (typeof detailMap.message === 'string' && detailMap.message.trim().length > 0) {
+        return detailMap.message.trim();
+      }
+      if (typeof detailMap.detail === 'string' && detailMap.detail.trim().length > 0) {
+        return detailMap.detail.trim();
+      }
     }
     if (Array.isArray(map.detail) && map.detail.length > 0) {
       const msgs = map.detail
@@ -66,20 +104,63 @@ function extractAuthError(res: ApiResponse, fallback: string): string {
   if (res.status === null) {
     return 'Unable to reach server. Please check your connection and try again.';
   }
+  if (res.status >= 500) {
+    return `Authentication service error (${res.status}). Please try again shortly.`;
+  }
   return fallback;
 }
 
 function unwrapAuthResponse(res: ApiResponse, fallbackError: string): Record<string, unknown> {
   const body = asMap(res.body);
+  const errorCode = extractAuthErrorCode(res);
   if (!res.ok || !body) {
-    throw new AuthApiException(extractAuthError(res, fallbackError), res.status);
+    throw new AuthApiException(extractAuthError(res, fallbackError), res.status, errorCode);
   }
   const status = typeof body.status === 'string' ? body.status.toLowerCase() : '';
   const code = typeof body.code === 'number' ? body.code : 0;
   if (status === 'error' || code >= 400) {
-    throw new AuthApiException(extractAuthError(res, fallbackError), res.status);
+    throw new AuthApiException(extractAuthError(res, fallbackError), res.status, errorCode);
   }
   return body;
+}
+
+function parseTokenEnvelope(
+  body: Record<string, unknown>,
+  missingDataMessage: string,
+): AuthTokenResult {
+  const dataMap = asMap(body.data) ?? (typeof body.access_token === 'string' ? body : null);
+  if (!dataMap) {
+    throw new AuthApiException(missingDataMessage);
+  }
+  const accessToken = String(dataMap.access_token ?? '');
+  if (!accessToken) {
+    throw new AuthApiException('Authentication token missing from response.');
+  }
+  const mustChangePassword = extractMustChangePassword(body);
+  const userMap = asMap(dataMap.user) ?? {};
+  const parsedUser = parseAuthUserSummary(userMap);
+  const user = {
+    ...parsedUser,
+    mustChangePassword: parsedUser.mustChangePassword || mustChangePassword,
+  };
+  const rawExpires = dataMap.expires_in ?? dataMap.expiresIn;
+  const expiresIn =
+    typeof rawExpires === 'number'
+      ? rawExpires
+      : parseInt(String(rawExpires ?? '300'), 10) || 300;
+
+  return {
+    accessToken,
+    refreshToken:
+      typeof dataMap.refresh_token === 'string' && dataMap.refresh_token.length > 0
+        ? dataMap.refresh_token
+        : undefined,
+    tokenType: typeof dataMap.token_type === 'string' ? dataMap.token_type : 'Bearer',
+    expiresIn,
+    mustChangePassword,
+    user,
+    message: typeof body.message === 'string' ? body.message : '',
+  };
 }
 
 function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
@@ -173,31 +254,36 @@ export const AuthRepository = {
       password: password.trim(),
     });
     const body = unwrapAuthResponse(res, 'Invalid email or password.');
-    const dataMap = asMap(body.data);
-    if (!dataMap) {
-      throw new AuthApiException('Unexpected login response from server.');
-    }
-    const accessToken = String(dataMap.access_token ?? '');
-    if (!accessToken) {
-      throw new AuthApiException('Authentication token missing from response.');
-    }
-    const userMap = asMap(dataMap.user) ?? {};
-    const user = parseAuthUserSummary(userMap);
-    const rawExpires = dataMap.expires_in;
-    const expiresIn =
-      typeof rawExpires === 'number'
-        ? rawExpires
-        : parseInt(String(rawExpires ?? '300'), 10) || 300;
+    return parseTokenEnvelope(body, 'Unexpected login response from server.');
+  },
 
+  async me(): Promise<AuthMeResult> {
+    const res = await apiClient.get(Env.authMePath);
+    const body = unwrapAuthResponse(res, 'Unable to verify current session.');
+    const dataMap = asMap(body.data) ?? body;
+    const userMap = asMap(dataMap.user) ?? dataMap;
+    const mustChangePassword = extractMustChangePassword(body);
+    const parsedUser = parseAuthUserSummary(userMap);
     return {
-      accessToken,
-      refreshToken:
-        typeof dataMap.refresh_token === 'string' ? dataMap.refresh_token : undefined,
-      tokenType: typeof dataMap.token_type === 'string' ? dataMap.token_type : 'Bearer',
-      expiresIn,
-      user,
-      message: typeof body.message === 'string' ? body.message : '',
+      mustChangePassword,
+      user: {
+        ...parsedUser,
+        mustChangePassword: parsedUser.mustChangePassword || mustChangePassword,
+      },
     };
+  },
+
+  async setNewPassword(payload: SetNewPasswordPayload): Promise<AuthTokenResult> {
+    const res = await apiClient.post(Env.setNewPasswordPath, {
+      current_password: payload.current_password,
+      new_password: payload.new_password,
+      confirm_password: payload.confirm_password,
+    });
+    const body = unwrapAuthResponse(
+      res,
+      'Could not update password. Please verify your temporary password and try again.',
+    );
+    return parseTokenEnvelope(body, 'Unexpected password update response from server.');
   },
 };
 

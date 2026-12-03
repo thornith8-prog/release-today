@@ -60,6 +60,8 @@ export function AuthDialog() {
     authDialogOpen,
     authDialogMode,
     closeAuthDialog,
+    sessionExpiredNotice,
+    clearSessionExpiredNotice,
     loginWithEmail,
     registerWithEmail,
     verifyEmailOtp,
@@ -94,7 +96,7 @@ export function AuthDialog() {
     if (authDialogOpen) {
       setMode(authDialogMode);
       setErrorMessage(null);
-      setInfoMessage(null);
+      setInfoMessage(authDialogMode === 'signIn' ? sessionExpiredNotice : null);
       setFieldErrors({});
       setEmail('');
       setPassword('');
@@ -108,7 +110,7 @@ export function AuthDialog() {
         timerRef.current = null;
       }
     };
-  }, [authDialogOpen, authDialogMode]);
+  }, [authDialogOpen, authDialogMode, sessionExpiredNotice]);
 
   if (!authDialogOpen) return null;
 
@@ -193,6 +195,11 @@ export function AuthDialog() {
     }
   };
 
+  const handleClose = () => {
+    clearSessionExpiredNotice();
+    closeAuthDialog();
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateCredentials(false)) return;
@@ -200,9 +207,14 @@ export function AuthDialog() {
     setErrorMessage(null);
     setInfoMessage(null);
     try {
-      await loginWithEmail(email.trim(), password);
+      const result = await loginWithEmail(email.trim(), password);
+      clearSessionExpiredNotice();
       closeAuthDialog();
-      showToast(t('signed_in_successfully'));
+      showToast(
+        result.mustChangePassword
+          ? t('temp_password_change_required_toast')
+          : t('signed_in_successfully'),
+      );
     } catch (err) {
       if (err instanceof AuthApiException) {
         setErrorMessage(err.message);
@@ -339,7 +351,7 @@ export function AuthDialog() {
               <button
                 type="button"
                 title={t('close')}
-                onClick={closeAuthDialog}
+                onClick={handleClose}
                 className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-field)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
@@ -436,7 +448,7 @@ export function AuthDialog() {
               <button
                 type="button"
                 title={t('close')}
-                onClick={closeAuthDialog}
+                onClick={handleClose}
                 className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-field)] cursor-pointer"
               >
                 <X className="h-5 w-5" />

@@ -1,5 +1,9 @@
 import { Env } from '../core/env';
 import { AuthStorage } from '../core/storage';
+import {
+  extractMustChangePassword,
+  isPasswordChangeRequiredResponse,
+} from '../utils/authFlowUtils';
 
 export interface ApiResponse<T = unknown> {
   status: number | null;
@@ -10,13 +14,19 @@ export interface ApiResponse<T = unknown> {
 
 class ApiClient {
   private authToken: string | null = AuthStorage.accessToken;
+  private mustChangePassword: boolean = Boolean(AuthStorage.user?.mustChangePassword);
   private refreshPromise: Promise<boolean> | null = null;
   private currentUserIdGetter: (() => string | undefined) | null = null;
   private sessionExpiredHandler: (() => void) | null = null;
+  private passwordChangeRequiredHandler: (() => void) | null = null;
   private networkStatusHandler: ((online: boolean) => void) | null = null;
 
   setAuthToken(token: string | null): void {
     this.authToken = token && token.length > 0 ? token : null;
+  }
+
+  setMustChangePassword(required: boolean): void {
+    this.mustChangePassword = required;
   }
 
   setUserIdGetter(getter: () => string | undefined): void {
@@ -25,6 +35,10 @@ class ApiClient {
 
   setSessionExpiredHandler(handler: (() => void) | null): void {
     this.sessionExpiredHandler = handler;
+  }
+
+  setPasswordChangeRequiredHandler(handler: (() => void) | null): void {
+    this.passwordChangeRequiredHandler = handler;
   }
 
   setNetworkStatusHandler(handler: ((online: boolean) => void) | null): void {
@@ -45,6 +59,17 @@ class ApiClient {
       path.endsWith(Env.registerPath) ||
       path.endsWith(Env.verifyEmailPath) ||
       path.endsWith(Env.resendOtpPath)
+    );
+  }
+
+  private isStrictAuthEndpoint(path: string): boolean {
+    return (
+      path === Env.authMePath ||
+      path === Env.setNewPasswordPath ||
+      path === Env.profilePath ||
+      path.startsWith(`${Env.profilePath}/`) ||
+      path.startsWith(Env.topicsPath) ||
+      path.startsWith('/admin')
     );
   }
 
@@ -71,6 +96,7 @@ class ApiClient {
   }
 
   private async refreshAccessToken(): Promise<boolean> {
+    if (this.mustChangePassword) return false;
     const refreshToken = AuthStorage.refreshToken;
     if (!refreshToken) return false;
 
@@ -84,6 +110,11 @@ class ApiClient {
           body: { refresh_token: refreshToken },
           skipAuthHeaders: true,
         });
+        if (isPasswordChangeRequiredResponse(res.status, res.body)) {
+          this.mustChangePassword = true;
+          this.passwordChangeRequiredHandler?.();
+          return false;
+        }
         if (!res.ok || !res.body || typeof res.body !== 'object') {
           return false;
         }
@@ -96,7 +127,8 @@ class ApiClient {
 
         const newAccessToken = String(dataMap.access_token ?? json.access_token ?? '');
         const newRefreshToken = String(dataMap.refresh_token ?? refreshToken);
-        const rawExpires = dataMap.expiresIn ?? dataMap.expires_in ?? json.expiresIn ?? json.expires_in;
+        const rawExpires =
+          dataMap.expiresIn ?? dataMap.expires_in ?? json.expiresIn ?? json.expires_in;
         const expiresIn =
           typeof rawExpires === 'number'
             ? rawExpires
@@ -105,6 +137,10 @@ class ApiClient {
         if (!newAccessToken) return false;
 
         this.authToken = newAccessToken;
+        if (extractMustChangePassword(json)) {
+          this.mustChangePassword = true;
+          this.passwordChangeRequiredHandler?.();
+        }
         AuthStorage.saveToken({
           accessToken: newAccessToken,
           refreshToken: newRefreshToken || undefined,
@@ -124,6 +160,7 @@ class ApiClient {
   private clearExpiredToken(): void {
     const hadSession = Boolean(this.authToken || AuthStorage.accessToken || AuthStorage.user);
     this.authToken = null;
+    this.mustChangePassword = false;
     AuthStorage.clearTokens();
     if (hadSession) {
       this.sessionExpiredHandler?.();
@@ -131,10 +168,10 @@ class ApiClient {
   }
 
   private async ensureFreshTokenIfNeeded(path: string): Promise<void> {
-    if (this.isPublicAuthEndpoint(path)) return;
+    if (this.isPublicAuthEndpoint(path) || this.mustChangePassword) return;
     if (this.authToken && AuthStorage.expiresAt && AuthStorage.isAccessTokenExpired) {
       const refreshed = await this.refreshAccessToken();
-      if (!refreshed) {
+      if (!refreshed && !this.mustChangePassword) {
         this.clearExpiredToken();
       }
     }
@@ -253,13 +290,36 @@ class ApiClient {
 
     const res = await this.rawFetch<T>(method, path, options);
 
+    if (isPasswordChangeRequiredResponse(res.status, res.body)) {
+      this.mustChangePassword = true;
+      this.passwordChangeRequiredHandler?.();
+      return res;
+    }
+
     if (res.status === 401 && !this.isPublicAuthEndpoint(path)) {
-      const refreshed = await this.refreshAccessToken();
-      if (refreshed) {
-        return this.rawFetch<T>(method, path, options);
+      const canAttemptRefresh =
+        !this.mustChangePassword && path !== Env.setNewPasswordPath;
+      if (canAttemptRefresh) {
+        const refreshed = await this.refreshAccessToken();
+        if (refreshed) {
+          const retried = await this.rawFetch<T>(method, path, options);
+          if (isPasswordChangeRequiredResponse(retried.status, retried.body)) {
+            this.mustChangePassword = true;
+            this.passwordChangeRequiredHandler?.();
+          }
+          return retried;
+        }
+        // If refresh revealed PASSWORD_CHANGE_REQUIRED, keep the gated token and let UI handle it
+        if (this.mustChangePassword) {
+          return res;
+        }
       }
+
       if (hadToken) {
         this.clearExpiredToken();
+        if (this.isStrictAuthEndpoint(path)) {
+          return res;
+        }
         return this.rawFetch<T>(method, path, options);
       }
     }

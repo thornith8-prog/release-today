@@ -62,6 +62,11 @@ export const Env = {
   resendOtpPath: cleanEnv(import.meta.env.VITE_NEWS_API_RESEND_OTP_PATH, '/auth/resend-otp'),
   loginPath: cleanEnv(import.meta.env.VITE_NEWS_API_LOGIN_PATH, '/auth/login'),
   refreshPath: cleanEnv(import.meta.env.VITE_NEWS_API_REFRESH_PATH, '/auth/refresh'),
+  authMePath: cleanEnv(import.meta.env.VITE_NEWS_API_AUTH_ME_PATH, '/auth/me'),
+  setNewPasswordPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_SET_NEW_PASSWORD_PATH,
+    '/auth/set-new-password',
+  ),
   topicsPath: cleanEnv(import.meta.env.VITE_NEWS_API_TOPICS_PATH, '/search-topic/topics'),
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),

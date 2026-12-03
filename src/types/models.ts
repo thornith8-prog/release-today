@@ -117,6 +117,7 @@ export interface AuthUserSummary {
   role: string;
   isActive: boolean;
   isVerified: boolean;
+  mustChangePassword?: boolean;
   firstName?: string;
   lastName?: string;
   avatarUrl?: string;
@@ -128,6 +129,7 @@ export interface AppUser {
   userId?: string;
   email?: string;
   isVerified: boolean;
+  mustChangePassword?: boolean;
   avatarUrl?: string;
 }
 
@@ -166,8 +168,20 @@ export interface AuthTokenResult {
   refreshToken?: string;
   tokenType: string;
   expiresIn: number;
+  mustChangePassword: boolean;
   user: AuthUserSummary;
   message: string;
+}
+
+export interface AuthMeResult {
+  mustChangePassword: boolean;
+  user: AuthUserSummary;
+}
+
+export interface SetNewPasswordPayload {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
 }
 
 export interface AuthActionResult {
@@ -431,6 +445,7 @@ export function toSafeHttpUrl(raw?: string | null): string | null {
 export function parseAuthUserSummary(raw: unknown): AuthUserSummary {
   const json = asRecord(raw) ?? {};
   const rawAvatar = toStr(json.avatar_url ?? json.avatarUrl);
+  const mustChangeRaw = json.must_change_password ?? json.mustChangePassword;
   return {
     userId: toStr(json.user_id ?? json.userId) ?? '',
     username: toStr(json.username) ?? '',
@@ -438,6 +453,7 @@ export function parseAuthUserSummary(raw: unknown): AuthUserSummary {
     role: toStr(json.role) ?? 'USER_ROLE',
     isActive: typeof json.is_active === 'boolean' ? json.is_active : true,
     isVerified: typeof json.is_verified === 'boolean' ? json.is_verified : false,
+    mustChangePassword: typeof mustChangeRaw === 'boolean' ? mustChangeRaw : false,
     firstName: toStr(json.first_name ?? json.firstName),
     lastName: toStr(json.last_name ?? json.lastName),
     avatarUrl: toSafeHttpUrl(rawAvatar) ?? undefined,

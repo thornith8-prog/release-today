@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -19,6 +19,33 @@ import {
   WhatWeDoLayersIcon,
 } from './SidebarIcons';
 import { ThemeMenuTile } from './ThemeMenu';
+
+function spawnSidebarRipple(e: React.MouseEvent<HTMLElement>) {
+  if (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return;
+  }
+  const target = e.currentTarget;
+  const rect = target.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 2.1;
+  const isKeyboard = e.detail === 0;
+  const x = isKeyboard ? rect.width / 2 : e.clientX - rect.left;
+  const y = isKeyboard ? rect.height / 2 : e.clientY - rect.top;
+
+  const ripple = document.createElement('span');
+  ripple.className = 'sidebar-click-ripple';
+  ripple.style.width = `${size}px`;
+  ripple.style.height = `${size}px`;
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  target.appendChild(ripple);
+
+  const cleanup = () => ripple.remove();
+  ripple.addEventListener('animationend', cleanup, { once: true });
+  window.setTimeout(cleanup, 520);
+}
 
 export function AppSidebar({
   currentPath,
@@ -87,7 +114,7 @@ export function AppSidebar({
   };
 
   const tileBase =
-    'group relative mx-2 my-0.5 flex w-[calc(100%-16px)] items-center gap-3 rounded-xl px-3.5 text-left text-sm transition-colors duration-150 cursor-pointer';
+    'group relative mx-2 my-0.5 flex w-[calc(100%-16px)] items-center gap-3 overflow-hidden rounded-xl px-3.5 text-left text-sm transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] cursor-pointer';
 
   const navItemClass = (selected: boolean, dense = false) =>
     `${tileBase} ${dense ? 'py-2.5' : 'py-2.5'} ${
@@ -98,14 +125,14 @@ export function AppSidebar({
 
   const iconTone = (selected: boolean) =>
     selected
-      ? 'h-5 w-5 shrink-0 text-[var(--color-ink)] transition-transform duration-150 group-hover:scale-[1.06]'
+      ? 'sidebar-icon-active h-5 w-5 shrink-0 text-[var(--color-ink)] transition-transform duration-150 group-hover:scale-[1.06]'
       : 'h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:scale-[1.06] group-hover:text-[var(--color-ink)]';
 
   const activeIndicator = (selected: boolean) =>
     selected ? (
       <span
         aria-hidden="true"
-        className="absolute left-1 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-accent)]"
+        className="sidebar-active-indicator absolute left-1 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-accent)]"
       />
     ) : null;
 
@@ -128,10 +155,13 @@ export function AppSidebar({
         </div>
         <button
           type="button"
-          onClick={() => go('/')}
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/');
+          }}
           title={t('new_chat')}
           aria-label={t('new_chat')}
-          className="group flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--color-muted)] transition-colors hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] cursor-pointer"
+          className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[var(--color-muted)] transition-[transform,background-color,color] duration-150 hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] active:scale-[0.94] cursor-pointer"
         >
           <NewChatIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-[1.06]" />
         </button>
@@ -141,7 +171,10 @@ export function AppSidebar({
         {/* Primary navigation */}
         <button
           type="button"
-          onClick={() => go('/')}
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/');
+          }}
           className={navItemClass(isHome)}
         >
           {activeIndicator(isHome)}
@@ -151,7 +184,10 @@ export function AppSidebar({
 
         <button
           type="button"
-          onClick={() => go('/agent')}
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/agent');
+          }}
           className={navItemClass(isAgent, true)}
         >
           {activeIndicator(isAgent)}
@@ -189,7 +225,7 @@ export function AppSidebar({
               return (
                 <div
                   key={`${topic.id ?? label}-${idx}`}
-                  className={`group relative mx-2 my-0.5 flex items-center rounded-xl transition-colors duration-150 ${
+                  className={`group relative mx-2 my-0.5 flex items-center overflow-hidden rounded-xl transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] ${
                     isSelected
                       ? 'bg-[var(--color-ink)]/[0.08] font-semibold'
                       : 'hover:bg-[var(--color-ink)]/[0.05]'
@@ -198,7 +234,8 @@ export function AppSidebar({
                   {activeIndicator(isSelected)}
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      spawnSidebarRipple(e);
                       if (topic.id !== undefined) {
                         go(
                           `/topics/${topic.id}/entries?label=${encodeURIComponent(label)}`,
@@ -208,13 +245,13 @@ export function AppSidebar({
                         go(`/search?q=${encodeURIComponent(label)}`, false);
                       }
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2 text-left text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="relative flex min-w-0 flex-1 items-center gap-3 overflow-hidden px-3.5 py-2 text-left text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     <TopicThreadIcon
                       active={isSelected}
                       className={
                         isSelected
-                          ? 'h-[18px] w-[18px] shrink-0 text-[var(--color-ink)]'
+                          ? 'sidebar-icon-active h-[18px] w-[18px] shrink-0 text-[var(--color-ink)]'
                           : 'h-[18px] w-[18px] shrink-0 text-[var(--color-muted)] transition-colors group-hover:text-[var(--color-ink)]'
                       }
                     />
@@ -267,7 +304,10 @@ export function AppSidebar({
         <div className="mt-2 pt-2 border-t border-[var(--color-line)]/50">
           <button
             type="button"
-            onClick={() => go('/about')}
+            onClick={(e) => {
+              spawnSidebarRipple(e);
+              go('/about');
+            }}
             className={navItemClass(isAbout, true)}
           >
             {activeIndicator(isAbout)}
@@ -277,7 +317,10 @@ export function AppSidebar({
 
           <button
             type="button"
-            onClick={() => go('/what-we-do')}
+            onClick={(e) => {
+              spawnSidebarRipple(e);
+              go('/what-we-do');
+            }}
             className={navItemClass(isWhatWeDo, true)}
           >
             {activeIndicator(isWhatWeDo)}
@@ -287,7 +330,10 @@ export function AppSidebar({
 
           <button
             type="button"
-            onClick={() => go('/terms')}
+            onClick={(e) => {
+              spawnSidebarRipple(e);
+              go('/terms');
+            }}
             className={navItemClass(isTerms, true)}
           >
             {activeIndicator(isTerms)}
@@ -297,7 +343,10 @@ export function AppSidebar({
 
           <button
             type="button"
-            onClick={() => go('/privacy')}
+            onClick={(e) => {
+              spawnSidebarRipple(e);
+              go('/privacy');
+            }}
             className={navItemClass(isPrivacy, true)}
           >
             {activeIndicator(isPrivacy)}
@@ -307,7 +356,8 @@ export function AppSidebar({
 
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              spawnSidebarRipple(e);
               onNavigate?.();
               openContactDialog();
             }}
@@ -320,7 +370,10 @@ export function AppSidebar({
           {isInTelegram && (
             <button
               type="button"
-              onClick={() => go('/telegram-support')}
+              onClick={(e) => {
+                spawnSidebarRipple(e);
+                go('/telegram-support');
+              }}
               className={navItemClass(isTelegram, true)}
             >
               {activeIndicator(isTelegram)}
@@ -339,8 +392,11 @@ export function AppSidebar({
           {user === null ? (
             <button
               type="button"
-              onClick={() => openAuthDialog('signIn')}
-              className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
+              onClick={(e) => {
+                spawnSidebarRipple(e);
+                openAuthDialog('signIn');
+              }}
+              className="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-ink)]/[0.05] active:scale-[0.97] cursor-pointer"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar)] text-white">
                 <SignInIcon className="h-[18px] w-[18px] transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -352,13 +408,14 @@ export function AppSidebar({
           ) : (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                spawnSidebarRipple(e);
                 onNavigate?.();
                 openProfileDialog();
               }}
               title={t('profile_open')}
               aria-label={t('profile_open')}
-              className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
+              className="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-ink)]/[0.05] active:scale-[0.97] cursor-pointer"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-lg font-medium text-white">
                 {user.avatarUrl && !avatarFailed ? (

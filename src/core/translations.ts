@@ -219,6 +219,36 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'No internet connection. Data will automatically reload once reconnected.',
     reconnected_banner: 'Back online — restoring data…',
     check_connection: 'Retry',
+    session_expired_temp_hint:
+      'Your session expired. Sign in with your password or the temporary password sent to your email.',
+    temp_password_change_required_toast:
+      'Temporary password accepted. Please set a new password to continue.',
+    force_password_title: 'Set a new password',
+    force_password_desc:
+      'You signed in with a temporary password. For your security, account features stay locked until you choose a new personal password.',
+    temp_password_label: 'Temporary / current password',
+    temp_password_hint: 'Enter the temporary password from your email',
+    temp_password_prefilled_note:
+      'Pre-filled from your sign-in. Edit if needed.',
+    new_password_label: 'New password',
+    new_password_hint: 'At least 8 characters',
+    confirm_new_password_label: 'Confirm new password',
+    please_enter_temp_password: 'Please enter your temporary or current password',
+    please_enter_new_password: 'Please enter a new password',
+    new_password_must_differ:
+      'New password cannot be the same as your temporary password',
+    password_rule_min_length: 'At least 8 characters',
+    password_rule_different: 'Different from temporary password',
+    password_rule_mix: 'Uppercase, lowercase, and a number recommended',
+    password_strength_weak: 'Weak',
+    password_strength_fair: 'Fair',
+    password_strength_good: 'Good',
+    password_strength_strong: 'Strong',
+    force_password_submit: 'Update password & continue',
+    force_password_sign_out: 'Sign out and switch account',
+    force_password_update_failed:
+      'Unable to update your password. Please check your temporary password and try again.',
+    password_updated_unlocked: 'Password updated! Your account is now unlocked.',
   },
   km: {
     app_name: 'Release Today',
@@ -439,6 +469,37 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'គ្មានការតភ្ជាប់អ៊ីនធឺណិត។ ទិន្នន័យនឹងផ្ទុកឡើងវិញដោយស្វ័យប្រវត្តិនៅពេលភ្ជាប់ឡើងវិញ។',
     reconnected_banner: 'បានភ្ជាប់អ៊ីនធឺណិតឡើងវិញ — កំពុងផ្ទុកទិន្នន័យឡើងវិញ…',
     check_connection: 'ព្យាយាមម្ដងទៀត',
+    session_expired_temp_hint:
+      'សម័យចូលប្រើបានផុតកំណត់។ សូមចូលគណនីឡើងវិញដោយប្រើពាក្យសម្ងាត់ ឬពាក្យសម្ងាត់បណ្ដោះអាសន្នដែលបានផ្ញើទៅអ៊ីមែលរបស់អ្នក។',
+    temp_password_change_required_toast:
+      'បានចូលដោយពាក្យសម្ងាត់បណ្ដោះអាសន្ន។ សូមកំណត់ពាក្យសម្ងាត់ថ្មីដើម្បីបន្ត។',
+    force_password_title: 'កំណត់ពាក្យសម្ងាត់ថ្មី',
+    force_password_desc:
+      'អ្នកបានចូលដោយប្រើពាក្យសម្ងាត់បណ្ដោះអាសន្ន។ ដើម្បីសុវត្ថិភាព មុខងារគណនីត្រូវបានចាក់សោរហូតដល់អ្នកបង្កើតពាក្យសម្ងាត់ផ្ទាល់ខ្លួនថ្មី។',
+    temp_password_label: 'ពាក្យសម្ងាត់បណ្ដោះអាសន្ន / បច្ចុប្បន្ន',
+    temp_password_hint: 'បញ្ចូលពាក្យសម្ងាត់បណ្ដោះអាសន្នពីអ៊ីមែលរបស់អ្នក',
+    temp_password_prefilled_note:
+      'បានបំពេញដោយស្វ័យប្រវត្តិពីការចូលគណនី។ អាចកែសម្រួលបានប្រសិនបើចាំបាច់។',
+    new_password_label: 'ពាក្យសម្ងាត់ថ្មី',
+    new_password_hint: 'យ៉ាងតិច ៨ តួអក្សរ',
+    confirm_new_password_label: 'បញ្ជាក់ពាក្យសម្ងាត់ថ្មី',
+    please_enter_temp_password: 'សូមបញ្ចូលពាក្យសម្ងាត់បណ្ដោះអាសន្ន ឬបច្ចុប្បន្ន',
+    please_enter_new_password: 'សូមបញ្ចូលពាក្យសម្ងាត់ថ្មី',
+    new_password_must_differ:
+      'ពាក្យសម្ងាត់ថ្មីមិនអាចដូចគ្នានឹងពាក្យសម្ងាត់បណ្ដោះអាសន្នឡើយ',
+    password_rule_min_length: 'យ៉ាងតិច ៨ តួអក្សរ',
+    password_rule_different: 'ខុសពីពាក្យសម្ងាត់បណ្ដោះអាសន្ន',
+    password_rule_mix: 'ណែនាំឱ្យមានអក្សរធំ អក្សរតូច និងលេខ',
+    password_strength_weak: 'ខ្សោយ',
+    password_strength_fair: 'មធ្យម',
+    password_strength_good: 'ល្អ',
+    password_strength_strong: 'រឹងមាំ',
+    force_password_submit: 'កែប្រែពាក្យសម្ងាត់ និងបន្ត',
+    force_password_sign_out: 'ចាកចេញ និងប្ដូរគណនី',
+    force_password_update_failed:
+      'មិនអាចកែប្រែពាក្យសម្ងាត់បានទេ។ សូមពិនិត្យពាក្យសម្ងាត់បណ្ដោះអាសន្ន ហើយព្យាយាមម្ដងទៀត។',
+    password_updated_unlocked:
+      'បានកែប្រែពាក្យសម្ងាត់ដោយជោគជ័យ! គណនីរបស់អ្នកត្រូវបានដោះសោហើយ។',
   },
 };
 
