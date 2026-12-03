@@ -1,0 +1,320 @@
+import 'package:flutter/material.dart';
+
+import '../core/app_theme.dart';
+import '../dialogs/auth_dialog.dart';
+import '../dialogs/contact_us_dialog.dart';
+import '../dialogs/force_password_change_dialog.dart';
+import '../dialogs/profile_dialog.dart';
+import '../state/app_state.dart';
+import 'animations.dart';
+import 'prompt_search_bar.dart';
+import 'sidebar.dart';
+import 'top_bar.dart';
+
+class AppShell extends StatelessWidget {
+  const AppShell({
+    super.key,
+    required this.child,
+    this.showBottomSearch = false,
+  });
+
+  final Widget child;
+  final bool showBottomSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final state = context.appState;
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= 900;
+
+    return PopScope(
+      canPop: !state.canGoBack && !state.forcePasswordDialogOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (state.forcePasswordDialogOpen) return;
+        if (state.mobileDrawerOpen) {
+          state.setMobileDrawerOpen(false);
+          return;
+        }
+        if (state.contactDialogOpen) {
+          state.closeContactDialog();
+          return;
+        }
+        if (state.profileDialogOpen) {
+          state.closeProfileDialog();
+          return;
+        }
+        if (state.authDialogOpen) {
+          state.closeAuthDialog();
+          return;
+        }
+        state.goBack();
+      },
+      child: Scaffold(
+        backgroundColor: c.surface,
+        body: Stack(
+          children: [
+            Row(
+              children: [
+                // Collapsible desktop sidebar matching React AnimatedContainer 280 <-> 0 (300ms Cubic(0.2, 0, 0, 1))
+                if (isWide)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: const Cubic(0.2, 0, 0, 1),
+                    width: state.sidebarOpen ? 280 : 0,
+                    child: ClipRect(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 220),
+                        opacity: state.sidebarOpen ? 1.0 : 0.0,
+                        child: const OverflowBox(
+                          alignment: Alignment.topLeft,
+                          minWidth: 280,
+                          maxWidth: 280,
+                          child: AppSidebar(),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Main content column
+                Expanded(
+                  child: Column(
+                    children: [
+                      SafeArea(
+                        bottom: false,
+                        child: TopBar(isWide: isWide),
+                      ),
+                      const _ConnectionStatusBanner(),
+                      Expanded(
+                        child: PageEnterTransition(
+                          routeKey: state.currentRoute.routeId,
+                          child: child,
+                        ),
+                      ),
+                      if (showBottomSearch)
+                        SafeArea(
+                          top: false,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              border: Border(top: BorderSide(color: c.line)),
+                            ),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 780),
+                                child: PromptSearchBar(
+                                  onSubmit: (query) =>
+                                      state.openResults(query: query),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            // Mobile animated drawer
+            if (!isWide)
+              AnimatedDrawerOverlay(
+                isOpen: state.mobileDrawerOpen,
+                onDismiss: () => state.setMobileDrawerOpen(false),
+                child: const AppSidebar(isDrawer: true),
+              ),
+
+            // Modal overlays
+            if (state.authDialogOpen && !state.forcePasswordDialogOpen)
+              const AuthDialogOverlay(),
+            if (state.profileDialogOpen && !state.forcePasswordDialogOpen)
+              const ProfileDialogOverlay(),
+            if (state.contactDialogOpen && !state.forcePasswordDialogOpen)
+              const ContactUsDialogOverlay(),
+
+            // Non-dismissible forced password change gate takes highest priority
+            if (state.forcePasswordDialogOpen)
+              const ForcePasswordChangeOverlay(),
+
+            // Floating toast overlay
+            const _ToastStackOverlay(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConnectionStatusBanner extends StatelessWidget {
+  const _ConnectionStatusBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.appState;
+    final showOffline = !state.isOnline;
+    final showReconnected = state.isOnline && state.justReconnected;
+    final visible = showOffline || showReconnected;
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      child: !visible
+          ? const SizedBox.shrink()
+          : Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              color: showOffline
+                  ? Colors.amber.shade800
+                  : Colors.green.shade700,
+              child: Row(
+                children: [
+                  Icon(
+                    showOffline
+                        ? Icons.wifi_off_rounded
+                        : Icons.wifi_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      showOffline
+                          ? state.t('offline_banner')
+                          : state.t('reconnected_banner'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  if (showOffline)
+                    TextButton(
+                      onPressed: state.isCheckingConnection
+                          ? null
+                          : state.checkConnectionNow,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 28),
+                      ),
+                      child: state.isCheckingConnection
+                          ? const SizedBox(
+                              width: 13,
+                              height: 13,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              state.t('check_connection'),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _ToastStackOverlay extends StatelessWidget {
+  const _ToastStackOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.appState;
+    final c = context.colors;
+    if (state.toasts.isEmpty) return const SizedBox.shrink();
+
+    return Positioned(
+      right: 16,
+      bottom: 20,
+      left: 16,
+      child: SafeArea(
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: state.toasts.map((toast) {
+                Color accent;
+                IconData icon;
+                switch (toast.type) {
+                  case ToastType.success:
+                    accent = Colors.green.shade600;
+                    icon = Icons.check_circle_outline_rounded;
+                    break;
+                  case ToastType.error:
+                    accent = c.danger;
+                    icon = Icons.error_outline_rounded;
+                    break;
+                  case ToastType.info:
+                    accent = c.accent;
+                    icon = Icons.info_outline_rounded;
+                    break;
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Material(
+                    color: c.surface,
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: c.line),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(icon, size: 18, color: accent),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              toast.message,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.ink,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => state.dismissToast(toast.id),
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: c.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

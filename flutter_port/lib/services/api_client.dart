@@ -1,0 +1,432 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../core/env.dart';
+import '../core/storage.dart';
+import '../models/models.dart';
+import '../utils/auth_flow_utils.dart';
+import '../utils/network_utils.dart';
+
+class ApiException implements Exception {
+  const ApiException({
+    required this.message,
+    this.statusCode,
+    this.body,
+    this.code,
+    this.isNetworkError = false,
+    this.isPasswordChangeRequired = false,
+    this.isTokenExpired = false,
+  });
+
+  final String message;
+  final int? statusCode;
+  final Object? body;
+  final String? code;
+  final bool isNetworkError;
+  final bool isPasswordChangeRequired;
+  final bool isTokenExpired;
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  ApiClient._();
+
+  static final http.Client _http = http.Client();
+  static final Map<String, Future<Object?>> _inFlightGets = {};
+  static Future<bool>? _refreshFuture;
+
+  static void Function({bool tokenExpiredHint})? onSessionExpired;
+  static void Function()? onPasswordChangeRequired;
+  static void Function(bool online)? onNetworkStatus;
+
+  static Uri buildUri(String path, [Map<String, Object?>? query]) {
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
+    final base = Uri.parse('${Env.apiUrl}$normalizedPath');
+    if (query == null || query.isEmpty) return base;
+    final params = <String, String>{};
+    query.forEach((key, value) {
+      if (value != null && value.toString().isNotEmpty) {
+        params[key] = value.toString();
+      }
+    });
+    return base.replace(
+      queryParameters: {
+        ...base.queryParameters,
+        ...params,
+      },
+    );
+  }
+
+  static Map<String, String> _buildHeaders({
+    bool includeAuth = true,
+    bool jsonBody = false,
+    Map<String, String>? extra,
+  }) {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (jsonBody) 'Content-Type': 'application/json',
+    };
+    if (includeAuth) {
+      final token = AuthStorage.accessToken;
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+      final uid = AuthStorage.userId;
+      if (uid != null && uid.isNotEmpty) {
+        headers['X-User-Id'] = uid;
+      }
+    }
+    if (extra != null) {
+      headers.addAll(extra);
+    }
+    return headers;
+  }
+
+  static Object? _decodeBody(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      return jsonDecode(trimmed);
+    } catch (_) {
+      return trimmed;
+    }
+  }
+
+  static String extractErrorMessage(
+    Object? body, {
+    int? statusCode,
+    String fallback = 'Request failed. Please try again.',
+  }) {
+    if (body is String && body.trim().isNotEmpty) {
+      return body.trim();
+    }
+    final map = asMap(body);
+    if (map != null) {
+      final detail = map['detail'];
+      if (detail is String && detail.trim().isNotEmpty) {
+        return detail.trim();
+      }
+      if (detail is List && detail.isNotEmpty) {
+        final first = asMap(detail.first);
+        final msg = toStr(first?['msg'] ?? first?['message']);
+        if (msg != null && msg.trim().isNotEmpty) return msg.trim();
+      }
+      if (detail is Map) {
+        final dMap = asMap(detail);
+        final msg = toStr(dMap?['message'] ?? dMap?['detail'] ?? dMap?['error']);
+        if (msg != null && msg.trim().isNotEmpty) return msg.trim();
+      }
+      final direct = toStr(map['message'] ?? map['error']);
+      if (direct != null && direct.trim().isNotEmpty) return direct.trim();
+      final data = asMap(map['data']);
+      final nested = toStr(data?['message'] ?? data?['detail']);
+      if (nested != null && nested.trim().isNotEmpty) return nested.trim();
+    }
+    if (statusCode != null) {
+      return '$fallback ($statusCode)';
+    }
+    return fallback;
+  }
+
+  static bool _isAuthNoRetryPath(String path) {
+    final clean = path.split('?').first.toLowerCase();
+    return clean == Env.loginPath.toLowerCase() ||
+        clean == Env.registerPath.toLowerCase() ||
+        clean == Env.verifyEmailPath.toLowerCase() ||
+        clean == Env.resendOtpPath.toLowerCase() ||
+        clean == Env.refreshPath.toLowerCase();
+  }
+
+  static Future<bool> refreshAccessToken() {
+    if (_refreshFuture != null) return _refreshFuture!;
+    final future = _performRefresh();
+    _refreshFuture = future;
+    future.whenComplete(() {
+      if (identical(_refreshFuture, future)) {
+        _refreshFuture = null;
+      }
+    });
+    return future;
+  }
+
+  static Future<bool> _performRefresh() async {
+    final refreshToken = AuthStorage.refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return false;
+    }
+    if (AuthStorage.mustChangePassword) {
+      return false;
+    }
+
+    try {
+      final uri = buildUri(Env.refreshPath);
+      final response = await _http
+          .post(
+            uri,
+            headers: _buildHeaders(includeAuth: false, jsonBody: true),
+            body: jsonEncode({'refresh_token': refreshToken}),
+          )
+          .timeout(Env.timeout);
+
+      onNetworkStatus?.call(true);
+      final decoded = _decodeBody(response.body);
+
+      if (response.statusCode == 403 &&
+          isPasswordChangeRequiredResponse(response.statusCode, decoded)) {
+        await AuthStorage.setMustChangePassword(true);
+        onPasswordChangeRequired?.call();
+        return false;
+      }
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final root = asMap(decoded);
+        final data = asMap(root?['data']) ?? root;
+        final nextAccess =
+            toStr(data?['access_token'] ?? data?['accessToken'])?.trim();
+        final nextRefresh =
+            toStr(data?['refresh_token'] ?? data?['refreshToken'])?.trim();
+        if (nextAccess != null && nextAccess.isNotEmpty) {
+          await AuthStorage.updateTokens(
+            accessToken: nextAccess,
+            refreshToken: nextRefresh,
+          );
+          if (extractMustChangePassword(decoded)) {
+            await AuthStorage.setMustChangePassword(true);
+            onPasswordChangeRequired?.call();
+          }
+          return true;
+        }
+      }
+      return false;
+    } catch (err) {
+      if (isLikelyNetworkError(err)) {
+        onNetworkStatus?.call(false);
+      }
+      return false;
+    }
+  }
+
+  static Future<Object?> get(
+    String path, {
+    Map<String, Object?>? query,
+    bool includeAuth = true,
+    bool deduplicate = true,
+    Map<String, String>? headers,
+  }) {
+    final uri = buildUri(path, query);
+    final dedupKey =
+        '${uri.toString()}|auth:${includeAuth ? (AuthStorage.userId ?? 'anon') : 'none'}';
+
+    if (deduplicate && _inFlightGets.containsKey(dedupKey)) {
+      return _inFlightGets[dedupKey]!;
+    }
+
+    final future = _send(
+      method: 'GET',
+      path: path,
+      uri: uri,
+      includeAuth: includeAuth,
+      headers: headers,
+    );
+
+    if (deduplicate) {
+      _inFlightGets[dedupKey] = future;
+      future.whenComplete(() => _inFlightGets.remove(dedupKey));
+    }
+    return future;
+  }
+
+  static Future<Object?> post(
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+    bool includeAuth = true,
+    Map<String, String>? headers,
+  }) {
+    return _send(
+      method: 'POST',
+      path: path,
+      uri: buildUri(path, query),
+      body: body,
+      includeAuth: includeAuth,
+      headers: headers,
+    );
+  }
+
+  static Future<Object?> put(
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+    bool includeAuth = true,
+    Map<String, String>? headers,
+  }) {
+    return _send(
+      method: 'PUT',
+      path: path,
+      uri: buildUri(path, query),
+      body: body,
+      includeAuth: includeAuth,
+      headers: headers,
+    );
+  }
+
+  static Future<Object?> delete(
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+    bool includeAuth = true,
+    Map<String, String>? headers,
+  }) {
+    return _send(
+      method: 'DELETE',
+      path: path,
+      uri: buildUri(path, query),
+      body: body,
+      includeAuth: includeAuth,
+      headers: headers,
+    );
+  }
+
+  static Future<Object?> _send({
+    required String method,
+    required String path,
+    required Uri uri,
+    Object? body,
+    required bool includeAuth,
+    Map<String, String>? headers,
+    bool isRetry = false,
+  }) async {
+    final reqHeaders = _buildHeaders(
+      includeAuth: includeAuth,
+      jsonBody: body != null,
+      extra: headers,
+    );
+    final encodedBody = body != null ? jsonEncode(body) : null;
+
+    http.Response response;
+    try {
+      switch (method) {
+        case 'GET':
+          response = await _http
+              .get(uri, headers: reqHeaders)
+              .timeout(Env.timeout);
+          break;
+        case 'POST':
+          response = await _http
+              .post(uri, headers: reqHeaders, body: encodedBody)
+              .timeout(Env.timeout);
+          break;
+        case 'PUT':
+          response = await _http
+              .put(uri, headers: reqHeaders, body: encodedBody)
+              .timeout(Env.timeout);
+          break;
+        case 'DELETE':
+          response = await _http
+              .delete(uri, headers: reqHeaders, body: encodedBody)
+              .timeout(Env.timeout);
+          break;
+        default:
+          throw UnsupportedError('Unsupported HTTP method: $method');
+      }
+    } catch (err) {
+      final networkErr = isLikelyNetworkError(err);
+      if (networkErr) {
+        onNetworkStatus?.call(false);
+      }
+      throw ApiException(
+        message: networkErr
+            ? 'Network error. Please check your internet connection.'
+            : err.toString(),
+        isNetworkError: networkErr,
+      );
+    }
+
+    onNetworkStatus?.call(true);
+    final decoded = _decodeBody(response.body);
+    final status = response.statusCode;
+
+    if (status >= 200 && status < 300) {
+      return decoded;
+    }
+
+    // 403 PASSWORD_CHANGE_REQUIRED gate
+    if (status == 403 && isPasswordChangeRequiredResponse(status, decoded)) {
+      await AuthStorage.setMustChangePassword(true);
+      onPasswordChangeRequired?.call();
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'PASSWORD_CHANGE_REQUIRED',
+        isPasswordChangeRequired: true,
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Password change required before continuing.',
+        ),
+      );
+    }
+
+    // 401 unauthorized / expired token flow
+    if (status == 401 && includeAuth && !_isAuthNoRetryPath(path)) {
+      final hadToken = AuthStorage.accessToken != null;
+      if (!isRetry && hadToken && !AuthStorage.mustChangePassword) {
+        final refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return _send(
+            method: method,
+            path: path,
+            uri: uri,
+            body: body,
+            includeAuth: includeAuth,
+            headers: headers,
+            isRetry: true,
+          );
+        }
+      }
+
+      if (hadToken) {
+        final tokenExpired = isTokenExpiredResponse(status, decoded);
+        await AuthStorage.clear();
+        onSessionExpired?.call(tokenExpiredHint: tokenExpired);
+      }
+
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'TOKEN_EXPIRED',
+        isTokenExpired: true,
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Your session expired. Please sign in again.',
+        ),
+      );
+    }
+
+    throw ApiException(
+      statusCode: status,
+      body: decoded,
+      message: extractErrorMessage(decoded, statusCode: status),
+    );
+  }
+
+  static Future<bool> probeConnection() async {
+    try {
+      final uri = buildUri(Env.adsPath);
+      final response = await _http
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 6));
+      final ok = response.statusCode > 0;
+      onNetworkStatus?.call(ok);
+      return ok;
+    } catch (_) {
+      onNetworkStatus?.call(false);
+      return false;
+    }
+  }
+}

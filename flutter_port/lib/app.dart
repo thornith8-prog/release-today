@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+
+import 'core/app_theme.dart';
+import 'models/models.dart';
+import 'screens/agent_screen.dart';
+import 'screens/article_detail_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/more_screen.dart';
+import 'screens/not_found_screen.dart';
+import 'screens/results_screen.dart';
+import 'screens/settings_screens.dart';
+import 'screens/telegram_support_screen.dart';
+import 'state/app_state.dart';
+import 'widgets/app_shell.dart';
+
+class ReleaseTodayApp extends StatefulWidget {
+  const ReleaseTodayApp({super.key});
+
+  @override
+  State<ReleaseTodayApp> createState() => _ReleaseTodayAppState();
+}
+
+class _ReleaseTodayAppState extends State<ReleaseTodayApp> {
+  late final AppState _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = AppState()..init();
+  }
+
+  @override
+  void dispose() {
+    _state.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScope(
+      state: _state,
+      child: AnimatedBuilder(
+        animation: _state,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'Release Today',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: _state.themeMode,
+            home: const _RootRouter(),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RootRouter extends StatelessWidget {
+  const _RootRouter();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.appState;
+    final route = state.currentRoute;
+
+    Widget page;
+    var showBottomSearch = false;
+
+    switch (route.type) {
+      case AppRouteType.home:
+        page = const HomeScreen();
+        break;
+      case AppRouteType.more:
+        page = const MoreScreen();
+        showBottomSearch = true;
+        break;
+      case AppRouteType.results:
+        page = ResultsScreen(
+          key: ValueKey(route.routeId),
+          initialQuery: route.query,
+          topicId: route.topicId,
+          topicName: route.topicName,
+        );
+        break;
+      case AppRouteType.articleDetail:
+        page = ArticleDetailScreen(
+          article: route.article ??
+              ArticleData(
+                id: route.articleId,
+                title: route.articleId != null
+                    ? state.t('article_number', {'id': route.articleId!})
+                    : state.t('article'),
+              ),
+        );
+        showBottomSearch = true;
+        break;
+      case AppRouteType.agent:
+        page = const AgentScreen();
+        break;
+      case AppRouteType.about:
+        page = const AboutScreen();
+        showBottomSearch = true;
+        break;
+      case AppRouteType.whatWeDo:
+        page = const WhatWeDoScreen();
+        showBottomSearch = true;
+        break;
+      case AppRouteType.terms:
+        page = const TermsScreen();
+        showBottomSearch = true;
+        break;
+      case AppRouteType.privacy:
+        page = const PrivacyScreen();
+        showBottomSearch = true;
+        break;
+      case AppRouteType.telegram:
+        page = const TelegramSupportScreen();
+        break;
+      case AppRouteType.notFound:
+        page = const NotFoundScreen();
+        break;
+    }
+
+    return AppShell(
+      showBottomSearch: showBottomSearch,
+      child: page,
+    );
+  }
+}

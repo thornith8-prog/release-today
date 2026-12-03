@@ -1,0 +1,802 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/material.dart';
+
+import '../core/storage.dart';
+import '../core/translations.dart';
+import '../models/models.dart';
+import '../services/api_client.dart';
+import '../services/repositories.dart';
+import '../utils/image_utils.dart';
+
+enum AppRouteType {
+  home,
+  more,
+  results,
+  articleDetail,
+  agent,
+  about,
+  whatWeDo,
+  terms,
+  privacy,
+  telegram,
+  notFound,
+}
+
+class AppRoute {
+  const AppRoute({
+    required this.type,
+    required this.navKey,
+    this.query,
+    this.topicId,
+    this.topicName,
+    this.article,
+    this.articleId,
+  });
+
+  final AppRouteType type;
+  final int navKey;
+  final String? query;
+  final int? topicId;
+  final String? topicName;
+  final ArticleData? article;
+  final int? articleId;
+
+  String get routeId {
+    switch (type) {
+      case AppRouteType.results:
+        return 'results:${topicId ?? ''}:${query ?? ''}:$navKey';
+      case AppRouteType.articleDetail:
+        return 'article:${article?.id ?? articleId ?? article?.title ?? ''}:$navKey';
+      default:
+        return '${type.name}:$navKey';
+    }
+  }
+}
+
+enum AuthDialogMode { signIn, signUp, verifyEmail }
+
+enum ToastType { info, success, error }
+
+class ToastItem {
+  const ToastItem({
+    required this.id,
+    required this.message,
+    required this.type,
+  });
+
+  final int id;
+  final String message;
+  final ToastType type;
+}
+
+class AppState extends ChangeNotifier {
+  AppState();
+
+  static const int _topicsPageSize = 15;
+
+  int _navCounter = 1;
+  int _toastCounter = 1;
+  bool _initialized = false;
+  bool _disposed = false;
+
+  // Navigation stack
+  late final List<AppRoute> _routeStack = [
+    AppRoute(type: AppRouteType.home, navKey: _navCounter),
+  ];
+
+  // User & Auth
+  AppUser? _user;
+  bool _authDialogOpen = false;
+  AuthDialogMode _authDialogMode = AuthDialogMode.signIn;
+  bool _authSessionExpiredHint = false;
+  String? _authPrefillEmail;
+
+  // Forced password change gate
+  bool _forcePasswordDialogOpen = false;
+  String _pendingTempPassword = '';
+
+  // Other modals
+  bool _profileDialogOpen = false;
+  bool _contactDialogOpen = false;
+
+  // Preferences & layout
+  LanguageCode _language = LanguageCode.km;
+  ThemePreference _themePreference = ThemePreference.system;
+  bool _sidebarOpen = true;
+  bool _mobileDrawerOpen = false;
+
+  // Home feeds
+  List<ArticleData> _homeArticles = const [];
+  bool _homeLoading = false;
+  String? _homeError;
+  List<PartnerItem> _partners = const [];
+  bool _partnersLoading = false;
+  String? _partnersError;
+
+  // Recent Topics
+  List<TopicItem> _topics = const [];
+  int _topicsTotal = 0;
+  bool _topicsLoading = false;
+  bool _topicsLoadingMore = false;
+
+  // Ads
+  PublicAdsConfig? _adsConfig;
+  bool _adsLoading = false;
+
+  // Connectivity & Auto-recovery
+  bool _isOnline = true;
+  bool _justReconnected = false;
+  bool _isCheckingConnection = false;
+  int _onlineRecoveryCount = 0;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  Timer? _offlineProbeTimer;
+  Timer? _reconnectedBannerTimer;
+
+  // Toasts
+  final List<ToastItem> _toasts = [];
+
+  // Getters
+  AppRoute get currentRoute => _routeStack.last;
+  bool get canGoBack => _routeStack.length > 1;
+  AppUser? get user => _user;
+  bool get isAuthenticated => _user != null && AuthStorage.isAuthenticated;
+  bool get mustChangePassword =>
+      isAuthenticated &&
+      (_user?.mustChangePassword == true || AuthStorage.mustChangePassword);
+
+  bool get authDialogOpen => _authDialogOpen;
+  AuthDialogMode get authDialogMode => _authDialogMode;
+  bool get authSessionExpiredHint => _authSessionExpiredHint;
+  String? get authPrefillEmail => _authPrefillEmail;
+
+  bool get forcePasswordDialogOpen =>
+      _forcePasswordDialogOpen || mustChangePassword;
+  String get pendingTempPassword => _pendingTempPassword;
+
+  bool get profileDialogOpen => _profileDialogOpen;
+  bool get contactDialogOpen => _contactDialogOpen;
+
+  LanguageCode get language => _language;
+  ThemePreference get themePreference => _themePreference;
+  ThemeMode get themeMode {
+    switch (_themePreference) {
+      case ThemePreference.light:
+        return ThemeMode.light;
+      case ThemePreference.dark:
+        return ThemeMode.dark;
+      case ThemePreference.system:
+        return ThemeMode.system;
+    }
+  }
+
+  bool get sidebarOpen => _sidebarOpen;
+  bool get mobileDrawerOpen => _mobileDrawerOpen;
+
+  List<ArticleData> get homeArticles => _homeArticles;
+  bool get homeLoading => _homeLoading;
+  String? get homeError => _homeError;
+
+  List<PartnerItem> get partners => _partners;
+  bool get partnersLoading => _partnersLoading;
+  String? get partnersError => _partnersError;
+
+  List<TopicItem> get topics => _topics;
+  int get topicsTotal => _topicsTotal;
+  bool get topicsLoading => _topicsLoading;
+  bool get topicsLoadingMore => _topicsLoadingMore;
+  bool get hasMoreTopics => _topics.length < _topicsTotal;
+
+  PublicAdsConfig? get adsConfig => _adsConfig;
+  bool get adsLoading => _adsLoading;
+
+  bool get isOnline => _isOnline;
+  bool get justReconnected => _justReconnected;
+  bool get isCheckingConnection => _isCheckingConnection;
+  int get onlineRecoveryCount => _onlineRecoveryCount;
+
+  List<ToastItem> get toasts => List.unmodifiable(_toasts);
+
+  String t(String key, [Map<String, Object>? params]) {
+    return translateText(_language, key, params);
+  }
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> init() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    // Wire ApiClient global callbacks
+    ApiClient.onSessionExpired = _handleSessionExpired;
+    ApiClient.onPasswordChangeRequired = _handlePasswordChangeRequired;
+    ApiClient.onNetworkStatus = _handleNetworkStatusSignal;
+
+    // Hydrate preferences & stored auth session
+    _language = AppPrefsStorage.language;
+    _themePreference = AppPrefsStorage.theme;
+    _sidebarOpen = AppPrefsStorage.sidebarOpen;
+    _user = AuthStorage.currentAppUser;
+    if (_user?.mustChangePassword == true) {
+      _forcePasswordDialogOpen = true;
+    }
+
+    // SWR instant hydration from local cache
+    final cachedArticles = FeedCacheStorage.readHomeArticles();
+    if (cachedArticles != null && cachedArticles.data.isNotEmpty) {
+      _homeArticles = cachedArticles.data;
+    }
+    final cachedPartners = FeedCacheStorage.readPartners();
+    if (cachedPartners != null && cachedPartners.data.isNotEmpty) {
+      _partners = cachedPartners.data;
+    }
+    if (!isAuthenticated) {
+      final cachedAds = FeedCacheStorage.readAnonAdsConfig();
+      if (cachedAds != null) {
+        _adsConfig = cachedAds.data;
+      }
+    }
+    _safeNotify();
+
+    // Start connectivity monitoring (connectivity_plus v6 List<ConnectivityResult>)
+    _startConnectivityMonitoring();
+
+    // Parallel startup tasks
+    unawaited(refreshHomeData(silent: _homeArticles.isNotEmpty));
+    unawaited(refreshPartners(silent: _partners.isNotEmpty));
+    unawaited(refreshAds(silent: _adsConfig != null));
+    unawaited(NewsRepository.syncAllSettings());
+
+    if (isAuthenticated) {
+      unawaited(_verifySessionOnStartup());
+    }
+  }
+
+  void _startConnectivityMonitoring() {
+    final connectivity = Connectivity();
+    connectivity.checkConnectivity().then((results) {
+      final hasConn = results.any((r) => r != ConnectivityResult.none);
+      if (!hasConn) {
+        _handleNetworkStatusSignal(false);
+      }
+    }).catchError((_) {});
+
+    _connectivitySub = connectivity.onConnectivityChanged.listen((results) {
+      final hasConn = results.any((r) => r != ConnectivityResult.none);
+      if (!hasConn) {
+        _handleNetworkStatusSignal(false);
+      } else if (!_isOnline) {
+        unawaited(checkConnectionNow());
+      }
+    });
+  }
+
+  void _handleNetworkStatusSignal(bool online) {
+    if (_disposed) return;
+    if (!online) {
+      if (_isOnline) {
+        _isOnline = false;
+        _justReconnected = false;
+        _reconnectedBannerTimer?.cancel();
+        _startOfflineProbe();
+        _safeNotify();
+      }
+      return;
+    }
+
+    if (!_isOnline) {
+      _isOnline = true;
+      _offlineProbeTimer?.cancel();
+      _offlineProbeTimer = null;
+      _justReconnected = true;
+      _onlineRecoveryCount += 1;
+      clearFailedImages();
+      _safeNotify();
+
+      _reconnectedBannerTimer?.cancel();
+      _reconnectedBannerTimer = Timer(const Duration(seconds: 3), () {
+        _justReconnected = false;
+        _safeNotify();
+      });
+
+      // Automatically restore failed/empty datasets
+      if (_homeError != null || _homeArticles.isEmpty) {
+        unawaited(refreshHomeData(silent: _homeArticles.isNotEmpty));
+      }
+      if (_partnersError != null || _partners.isEmpty) {
+        unawaited(refreshPartners(silent: _partners.isNotEmpty));
+      }
+      if (_adsConfig == null) {
+        unawaited(refreshAds(silent: true));
+      }
+      if (isAuthenticated && !mustChangePassword && _topics.isEmpty) {
+        unawaited(loadTopics(reset: true));
+      }
+    }
+  }
+
+  void _startOfflineProbe() {
+    _offlineProbeTimer?.cancel();
+    _offlineProbeTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (_isOnline || _disposed) {
+        _offlineProbeTimer?.cancel();
+        _offlineProbeTimer = null;
+        return;
+      }
+      unawaited(ApiClient.probeConnection());
+    });
+  }
+
+  Future<void> checkConnectionNow() async {
+    if (_isCheckingConnection) return;
+    _isCheckingConnection = true;
+    _safeNotify();
+    try {
+      await ApiClient.probeConnection();
+    } finally {
+      _isCheckingConnection = false;
+      _safeNotify();
+    }
+  }
+
+  Future<void> _verifySessionOnStartup() async {
+    try {
+      final me = await AuthRepository.me();
+      _user = AuthStorage.currentAppUser;
+      if (me.mustChangePassword) {
+        _forcePasswordDialogOpen = true;
+        _profileDialogOpen = false;
+      } else {
+        _forcePasswordDialogOpen = false;
+        unawaited(loadTopics(reset: true));
+      }
+      _safeNotify();
+    } on ApiException catch (e) {
+      if (e.isPasswordChangeRequired) {
+        _handlePasswordChangeRequired();
+      }
+    } catch (_) {
+      // Keep cached user while offline
+    }
+  }
+
+  void _handleSessionExpired({bool tokenExpiredHint = true}) {
+    _user = null;
+    _topics = const [];
+    _topicsTotal = 0;
+    _forcePasswordDialogOpen = false;
+    _pendingTempPassword = '';
+    _profileDialogOpen = false;
+    _authSessionExpiredHint = tokenExpiredHint;
+    _authDialogMode = AuthDialogMode.signIn;
+    _authDialogOpen = true;
+    showToast(
+      t(tokenExpiredHint ? 'session_expired_temp_hint' : 'session_expired'),
+      type: ToastType.error,
+    );
+    unawaited(refreshAds(silent: true));
+    _safeNotify();
+  }
+
+  void _handlePasswordChangeRequired() {
+    if (_user != null) {
+      _user = _user!.copyWith(mustChangePassword: true);
+    }
+    _profileDialogOpen = false;
+    _authDialogOpen = false;
+    _forcePasswordDialogOpen = true;
+    _safeNotify();
+  }
+
+  // Preferences
+  Future<void> setLanguage(LanguageCode lang) async {
+    if (_language == lang) return;
+    _language = lang;
+    await AppPrefsStorage.setLanguage(lang);
+    _safeNotify();
+  }
+
+  Future<void> setThemePreference(ThemePreference pref) async {
+    if (_themePreference == pref) return;
+    _themePreference = pref;
+    await AppPrefsStorage.setTheme(pref);
+    _safeNotify();
+  }
+
+  Future<void> toggleSidebar() async {
+    _sidebarOpen = !_sidebarOpen;
+    await AppPrefsStorage.setSidebarOpen(_sidebarOpen);
+    _safeNotify();
+  }
+
+  void setMobileDrawerOpen(bool open) {
+    if (_mobileDrawerOpen == open) return;
+    _mobileDrawerOpen = open;
+    _safeNotify();
+  }
+
+  // Navigation
+  void navigate(AppRoute route, {bool replace = false}) {
+    _mobileDrawerOpen = false;
+    if (replace && _routeStack.isNotEmpty) {
+      _routeStack[_routeStack.length - 1] = route;
+    } else {
+      _routeStack.add(route);
+      if (_routeStack.length > 30) {
+        _routeStack.removeAt(1);
+      }
+    }
+    _safeNotify();
+  }
+
+  void goHome() {
+    _mobileDrawerOpen = false;
+    _navCounter += 1;
+    _routeStack
+      ..clear()
+      ..add(AppRoute(type: AppRouteType.home, navKey: _navCounter));
+    _safeNotify();
+  }
+
+  void openPage(AppRouteType type) {
+    _navCounter += 1;
+    navigate(AppRoute(type: type, navKey: _navCounter));
+  }
+
+  void openResults({String? query, int? topicId, String? topicName}) {
+    _navCounter += 1;
+    navigate(
+      AppRoute(
+        type: AppRouteType.results,
+        navKey: _navCounter,
+        query: query,
+        topicId: topicId,
+        topicName: topicName,
+      ),
+    );
+  }
+
+  void openArticle(ArticleData article) {
+    _navCounter += 1;
+    navigate(
+      AppRoute(
+        type: AppRouteType.articleDetail,
+        navKey: _navCounter,
+        article: article,
+        articleId: article.id,
+      ),
+    );
+  }
+
+  bool goBack() {
+    if (_routeStack.length <= 1) return false;
+    _routeStack.removeLast();
+    _safeNotify();
+    return true;
+  }
+
+  // Modals
+  void openAuthDialog({
+    AuthDialogMode mode = AuthDialogMode.signIn,
+    bool sessionExpiredHint = false,
+    String? prefillEmail,
+  }) {
+    _mobileDrawerOpen = false;
+    _authDialogMode = mode;
+    _authSessionExpiredHint = sessionExpiredHint;
+    _authPrefillEmail = prefillEmail;
+    _authDialogOpen = true;
+    _safeNotify();
+  }
+
+  void closeAuthDialog() {
+    if (!_authDialogOpen) return;
+    _authDialogOpen = false;
+    _authSessionExpiredHint = false;
+    _safeNotify();
+  }
+
+  void openProfileDialog() {
+    if (mustChangePassword) {
+      _forcePasswordDialogOpen = true;
+      _safeNotify();
+      return;
+    }
+    _mobileDrawerOpen = false;
+    _profileDialogOpen = true;
+    _safeNotify();
+  }
+
+  void closeProfileDialog() {
+    if (!_profileDialogOpen) return;
+    _profileDialogOpen = false;
+    _safeNotify();
+  }
+
+  void openContactDialog() {
+    _mobileDrawerOpen = false;
+    _contactDialogOpen = true;
+    _safeNotify();
+  }
+
+  void closeContactDialog() {
+    if (!_contactDialogOpen) return;
+    _contactDialogOpen = false;
+    _safeNotify();
+  }
+
+  // Auth transitions
+  void handleAuthSuccess(
+    AuthTokenResult result, {
+    String? usedPassword,
+    String? toastMessage,
+  }) {
+    _user = AuthStorage.currentAppUser;
+    _authDialogOpen = false;
+    _authSessionExpiredHint = false;
+
+    if (result.mustChangePassword) {
+      _pendingTempPassword = usedPassword ?? '';
+      _forcePasswordDialogOpen = true;
+      showToast(t('temp_password_change_required_toast'), type: ToastType.info);
+    } else {
+      _pendingTempPassword = '';
+      _forcePasswordDialogOpen = false;
+      showToast(
+        toastMessage ?? t('signed_in_successfully'),
+        type: ToastType.success,
+      );
+      unawaited(loadTopics(reset: true));
+      unawaited(refreshAds(silent: true));
+    }
+    _safeNotify();
+  }
+
+  void handlePasswordChanged(AuthTokenResult result) {
+    _user = AuthStorage.currentAppUser;
+    _pendingTempPassword = '';
+    _forcePasswordDialogOpen = false;
+    showToast(t('password_updated_unlocked'), type: ToastType.success);
+    unawaited(loadTopics(reset: true));
+    unawaited(refreshAds(silent: true));
+    _safeNotify();
+  }
+
+  Future<void> syncUserFromProfile(UserProfile profile) async {
+    final existing = AuthStorage.userSummary;
+    final updated = AuthUserSummary(
+      userId: profile.userId.isNotEmpty
+          ? profile.userId
+          : (existing?.userId ?? ''),
+      username: profile.username.isNotEmpty
+          ? profile.username
+          : (existing?.username ?? ''),
+      email: profile.email.isNotEmpty ? profile.email : existing?.email,
+      role: profile.role,
+      isActive: profile.isActive,
+      isVerified: profile.isVerified,
+      mustChangePassword: AuthStorage.mustChangePassword,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      avatarUrl: profile.avatarUrl,
+    );
+    await AuthStorage.updateUser(updated);
+    _user = AuthStorage.currentAppUser;
+    _safeNotify();
+  }
+
+  Future<void> signOut() async {
+    await AuthStorage.clear();
+    _user = null;
+    _topics = const [];
+    _topicsTotal = 0;
+    _forcePasswordDialogOpen = false;
+    _pendingTempPassword = '';
+    _profileDialogOpen = false;
+    _mobileDrawerOpen = false;
+    unawaited(refreshAds(silent: true));
+    _safeNotify();
+  }
+
+  // Feeds
+  Future<void> refreshHomeData({bool silent = false}) async {
+    if (!silent) {
+      _homeLoading = true;
+      _homeError = null;
+      _safeNotify();
+    }
+    try {
+      final res = await NewsRepository.latest(limit: 20);
+      _homeArticles = res.data;
+      _homeError = null;
+      unawaited(FeedCacheStorage.writeHomeArticles(res.data));
+    } catch (e) {
+      if (_homeArticles.isEmpty) {
+        _homeError = e.toString();
+      }
+    } finally {
+      _homeLoading = false;
+      _safeNotify();
+    }
+  }
+
+  Future<void> refreshPartners({bool silent = false}) async {
+    if (!silent) {
+      _partnersLoading = true;
+      _partnersError = null;
+      _safeNotify();
+    }
+    try {
+      final res = await NewsRepository.partners(page: 1, limit: 20);
+      final items = res.data?.items ?? const <PartnerItem>[];
+      _partners = items;
+      _partnersError = null;
+      unawaited(FeedCacheStorage.writePartners(items));
+    } catch (e) {
+      if (_partners.isEmpty) {
+        _partnersError = e.toString();
+      }
+    } finally {
+      _partnersLoading = false;
+      _safeNotify();
+    }
+  }
+
+  // Topics
+  Future<void> loadTopics({bool reset = true}) async {
+    if (!isAuthenticated || mustChangePassword) return;
+    if (reset) {
+      _topicsLoading = true;
+      _safeNotify();
+    } else {
+      if (_topicsLoadingMore || !hasMoreTopics) return;
+      _topicsLoadingMore = true;
+      _safeNotify();
+    }
+
+    try {
+      final offset = reset ? 0 : _topics.length;
+      final res = await TopicRepository.topics(
+        limit: _topicsPageSize,
+        offset: offset,
+      );
+      final pageItems = res.data?.items ?? const <TopicItem>[];
+      _topicsTotal = res.data?.total ?? (offset + pageItems.length);
+      if (reset) {
+        _topics = pageItems;
+      } else {
+        final existingIds = _topics.map((e) => e.id).toSet();
+        _topics = [
+          ..._topics,
+          ...pageItems.where((item) => !existingIds.contains(item.id)),
+        ];
+      }
+    } catch (_) {
+      // Silently ignore; topics retry on recovery or next open
+    } finally {
+      _topicsLoading = false;
+      _topicsLoadingMore = false;
+      _safeNotify();
+    }
+  }
+
+  Future<bool> deleteTopic(TopicItem topic) async {
+    final id = topic.id;
+    if (id == null) return false;
+    try {
+      await TopicRepository.deleteTopic(id);
+      _topics = _topics.where((item) => item.id != id).toList();
+      if (_topicsTotal > 0) _topicsTotal -= 1;
+      showToast(
+        t('topic_deleted', {'topic': topic.displayLabel}),
+        type: ToastType.success,
+      );
+      if (currentRoute.type == AppRouteType.results &&
+          currentRoute.topicId == id) {
+        goHome();
+      } else {
+        _safeNotify();
+      }
+      return true;
+    } catch (_) {
+      showToast(t('topic_delete_failed'), type: ToastType.error);
+      return false;
+    }
+  }
+
+  // Ads
+  Future<void> refreshAds({bool silent = false}) async {
+    if (!silent) {
+      _adsLoading = true;
+      _safeNotify();
+    }
+    try {
+      final config = await AdsRepository.getConfig();
+      _adsConfig = config;
+      if (!isAuthenticated) {
+        unawaited(FeedCacheStorage.writeAnonAdsConfig(config));
+      }
+    } catch (_) {
+      // Keep existing or null ads config
+    } finally {
+      _adsLoading = false;
+      _safeNotify();
+    }
+  }
+
+  Future<UserAdPreference?> updateAdPreference(bool userAdsEnabled) async {
+    try {
+      final pref = await AdsRepository.updatePreference(
+        userAdsEnabled: userAdsEnabled,
+      );
+      if (_adsConfig != null) {
+        _adsConfig = _adsConfig!.copyWith(
+          adsEnabled: pref.effectiveAdsEnabled,
+          globalAdsEnabled: pref.globalAdsEnabled,
+          userAdsEnabled: pref.userAdsEnabled,
+          adminAdsDisabled: pref.adminAdsDisabled,
+        );
+      }
+      showToast(t('ads_preference_updated'), type: ToastType.success);
+      _safeNotify();
+      unawaited(refreshAds(silent: true));
+      return pref;
+    } catch (_) {
+      showToast(t('ads_preference_update_failed'), type: ToastType.error);
+      return null;
+    }
+  }
+
+  // Toasts
+  void showToast(String message, {ToastType type = ToastType.info}) {
+    final id = _toastCounter++;
+    _toasts.add(ToastItem(id: id, message: message, type: type));
+    if (_toasts.length > 3) {
+      _toasts.removeAt(0);
+    }
+    _safeNotify();
+    Timer(const Duration(seconds: 4), () => dismissToast(id));
+  }
+
+  void dismissToast(int id) {
+    final before = _toasts.length;
+    _toasts.removeWhere((item) => item.id == id);
+    if (_toasts.length != before) {
+      _safeNotify();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _connectivitySub?.cancel();
+    _offlineProbeTimer?.cancel();
+    _reconnectedBannerTimer?.cancel();
+    super.dispose();
+  }
+}
+
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({
+    super.key,
+    required AppState state,
+    required super.child,
+  }) : super(notifier: state);
+
+  static AppState of(BuildContext context, {bool listen = true}) {
+    final scope = listen
+        ? context.dependOnInheritedWidgetOfExactType<AppScope>()
+        : context.getElementForInheritedWidgetOfExactType<AppScope>()?.widget
+            as AppScope?;
+    assert(scope != null, 'AppScope not found in widget tree.');
+    return scope!.notifier!;
+  }
+}
+
+extension AppStateBuildContext on BuildContext {
+  AppState get appState => AppScope.of(this, listen: true);
+  AppState get appStateRead => AppScope.of(this, listen: false);
+}

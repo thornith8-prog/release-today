@@ -1,0 +1,510 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../utils/ads_utils.dart';
+import 'animations.dart';
+import 'brand_logo.dart';
+import 'display_ad_slot.dart';
+import 'theme_menu.dart';
+
+class AppSidebar extends StatelessWidget {
+  const AppSidebar({
+    super.key,
+    this.isDrawer = false,
+  });
+
+  final bool isDrawer;
+
+  Future<void> _confirmDeleteTopic(
+    BuildContext context,
+    AppState state,
+    TopicItem topic,
+  ) async {
+    final c = context.colors;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: c.line),
+          ),
+          title: Text(
+            state.t('confirm_delete_topic'),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: c.ink,
+            ),
+          ),
+          content: Text(
+            state.t('are_you_sure_topic', {'topic': topic.displayLabel}),
+            style: TextStyle(fontSize: 13.5, color: c.muted, height: 1.45),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(state.t('cancel'), style: TextStyle(color: c.muted)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.danger,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(state.t('delete')),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      await state.deleteTopic(topic);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final state = context.appState;
+    final route = state.currentRoute;
+    final user = state.user;
+
+    return Container(
+      width: 280,
+      decoration: BoxDecoration(
+        color: c.sidebar,
+        border: Border(right: BorderSide(color: c.line)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: Column(
+          children: [
+            // Sidebar header
+            Container(
+              height: 58,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: c.line)),
+              ),
+              child: Row(
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: state.goHome,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          const BrandLogo(size: 28),
+                          const SizedBox(width: 8),
+                          Text(
+                            state.t('app_name'),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: c.ink,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Tooltip(
+                    message: state.t('new_chat'),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: state.goHome,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: c.field,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: c.line),
+                        ),
+                        child: Icon(
+                          Icons.edit_square,
+                          size: 16,
+                          color: c.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (isDrawer) ...[
+                    const SizedBox(width: 6),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => state.setMobileDrawerOpen(false),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        child: Icon(Icons.close_rounded, size: 19, color: c.muted),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            // Scrollable navigation body
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+                children: [
+                  AnimatedSidebarTile(
+                    label: state.t('home'),
+                    icon: Icons.home_outlined,
+                    isActive: route.type == AppRouteType.home,
+                    onTap: state.goHome,
+                  ),
+                  const SizedBox(height: 2),
+                  AnimatedSidebarTile(
+                    label: state.t('agent'),
+                    icon: Icons.auto_awesome_outlined,
+                    isActive: route.type == AppRouteType.agent,
+                    onTap: () => state.openPage(AppRouteType.agent),
+                  ),
+
+                  // Recent topics (authenticated users)
+                  if (state.isAuthenticated && !state.mustChangePassword) ...[
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        children: [
+                          Text(
+                            state.t('recent').toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.7,
+                              color: c.muted,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (state.topicsLoading)
+                            SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.6,
+                                color: c.muted,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (state.topics.isNotEmpty) ...[
+                      ...state.topics.map((topic) {
+                        final active = route.type == AppRouteType.results &&
+                            route.topicId != null &&
+                            route.topicId == topic.id;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: AnimatedSidebarTile(
+                            label: topic.displayLabel,
+                            icon: Icons.chat_bubble_outline_rounded,
+                            isActive: active,
+                            dense: true,
+                            onTap: () {
+                              if (topic.id != null) {
+                                state.openResults(
+                                  topicId: topic.id,
+                                  topicName: topic.displayLabel,
+                                );
+                              }
+                            },
+                            trailing: Tooltip(
+                              message: state.t('delete_topic'),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () =>
+                                    _confirmDeleteTopic(context, state, topic),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 15,
+                                    color: c.muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                      if (state.hasMoreTopics)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: TextButton(
+                            onPressed: state.topicsLoadingMore
+                                ? null
+                                : () => state.loadTopics(reset: false),
+                            style: TextButton.styleFrom(
+                              foregroundColor: c.muted,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              alignment: Alignment.centerLeft,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (state.topicsLoadingMore) ...[
+                                  SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 1.6,
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Text(
+                                  state.t('load_more_topics'),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ],
+
+                  const SizedBox(height: 16),
+                  Divider(color: c.line, height: 1),
+                  const SizedBox(height: 12),
+
+                  AnimatedSidebarTile(
+                    label: state.t('about_us'),
+                    icon: Icons.info_outline_rounded,
+                    isActive: route.type == AppRouteType.about,
+                    dense: true,
+                    onTap: () => state.openPage(AppRouteType.about),
+                  ),
+                  AnimatedSidebarTile(
+                    label: state.t('what_we_do'),
+                    icon: Icons.layers_outlined,
+                    isActive: route.type == AppRouteType.whatWeDo,
+                    dense: true,
+                    onTap: () => state.openPage(AppRouteType.whatWeDo),
+                  ),
+                  AnimatedSidebarTile(
+                    label: state.t('terms_conditions'),
+                    icon: Icons.description_outlined,
+                    isActive: route.type == AppRouteType.terms,
+                    dense: true,
+                    onTap: () => state.openPage(AppRouteType.terms),
+                  ),
+                  AnimatedSidebarTile(
+                    label: state.t('privacy_policy'),
+                    icon: Icons.shield_outlined,
+                    isActive: route.type == AppRouteType.privacy,
+                    dense: true,
+                    onTap: () => state.openPage(AppRouteType.privacy),
+                  ),
+                  AnimatedSidebarTile(
+                    label: state.t('contact_us'),
+                    icon: Icons.mail_outline_rounded,
+                    dense: true,
+                    onTap: state.openContactDialog,
+                  ),
+                  AnimatedSidebarTile(
+                    label: state.t('telegram_mini_app'),
+                    icon: Icons.send_outlined,
+                    isActive: route.type == AppRouteType.telegram,
+                    dense: true,
+                    onTap: () => state.openPage(AppRouteType.telegram),
+                  ),
+
+                  const SizedBox(height: 12),
+                  const DisplayAdSlot(
+                    placement: AdPlacementArea.sidebar,
+                    compact: true,
+                  ),
+                ],
+              ),
+            ),
+
+            // Footer: theme selector + user / sign-in + version
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.line)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const ThemeMenuTile(),
+                  const SizedBox(height: 10),
+                  if (user == null)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () =>
+                          state.openAuthDialog(mode: AuthDialogMode.signIn),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.login_rounded,
+                              size: 17,
+                              color: c.onAccent,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              state.t('sign_in'),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: c.onAccent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: state.openProfileDialog,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.field,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: c.line),
+                        ),
+                        child: Row(
+                          children: [
+                            _SidebarAvatar(
+                              name: user.name,
+                              avatarUrl: user.avatarUrl,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: c.ink,
+                                    ),
+                                  ),
+                                  if (user.email != null &&
+                                      user.email!.isNotEmpty)
+                                    Text(
+                                      user.email!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: c.muted,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: c.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text(
+                      state.t('version'),
+                      style: TextStyle(fontSize: 11, color: c.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarAvatar extends StatelessWidget {
+  const _SidebarAvatar({required this.name, required this.avatarUrl});
+
+  final String name;
+  final String? avatarUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'U';
+    if (avatarUrl != null && avatarUrl!.isNotEmpty) {
+      return ClipOval(
+        child: CachedNetworkImage(
+          imageUrl: avatarUrl!,
+          width: 32,
+          height: 32,
+          fit: BoxFit.cover,
+          memCacheWidth: 64,
+          memCacheHeight: 64,
+          errorWidget: (_, __, ___) => _initialCircle(initial, c.avatar),
+        ),
+      );
+    }
+    return _initialCircle(initial, c.avatar);
+  }
+
+  Widget _initialCircle(String initial, Color bg) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
