@@ -64,12 +64,13 @@ export const Env = {
   refreshPath: cleanEnv(import.meta.env.VITE_NEWS_API_REFRESH_PATH, '/auth/refresh'),
   topicsPath: cleanEnv(import.meta.env.VITE_NEWS_API_TOPICS_PATH, '/search-topic/topics'),
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
+  profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),
 
   contactEmail: cleanEnv(import.meta.env.VITE_CONTACT_EMAIL, 'support@newsai.app'),
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
   facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://t.me/releasetodays'),
   linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://t.me/releasetodays'),
-  gaMeasurementId: cleanEnv(import.meta.env.VITE_GA_MEASUREMENT_ID, ''),
+  gaMeasurementId: cleanEnv(import.meta.env.VITE_GA_MEASUREMENT_ID, 'G-TR6NPLTXQV'),
 
   timeoutMs: safeTimeoutSec * 1000,
 };

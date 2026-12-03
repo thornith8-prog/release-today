@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Lock, Trash2 } from 'lucide-react';
+import { ChevronRight, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
@@ -13,7 +13,6 @@ import {
   PrivacyShieldIcon,
   RecentClockIcon,
   SignInIcon,
-  SignOutIcon,
   TelegramMiniAppIcon,
   TermsDocumentIcon,
   TopicThreadIcon,
@@ -31,9 +30,9 @@ export function AppSidebar({
   const navigate = useNavigate();
   const {
     user,
-    logout,
     openAuthDialog,
     openContactDialog,
+    openProfileDialog,
     topics,
     topicsLoadingMore,
     topicsError,
@@ -48,21 +47,13 @@ export function AppSidebar({
     t,
   } = useApp();
 
-  const [profileOpen, setProfileOpen] = useState(false);
   const [topicToDelete, setTopicToDelete] = useState<TopicItem | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const profileRef = useRef<HTMLDivElement>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
-    if (!profileOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-        setProfileOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [profileOpen]);
+    setAvatarFailed(false);
+  }, [user?.avatarUrl]);
 
   const go = (to: string, clearTopic = true) => {
     if (clearTopic) {
@@ -344,7 +335,7 @@ export function AppSidebar({
       <div className="border-t border-[var(--color-line)]">
         <ThemeMenuTile />
 
-        <div ref={profileRef} className="relative p-5">
+        <div className="relative p-5">
           {user === null ? (
             <button
               type="button"
@@ -359,70 +350,41 @@ export function AppSidebar({
               </span>
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setProfileOpen((v) => !v)}
-                className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
-              >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar)] text-xl font-medium text-white">
-                  {(user.name.trim()[0] ?? 'U').toUpperCase()}
-                </div>
-                <span className="truncate text-sm font-semibold text-[var(--color-ink)]">
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                openProfileDialog();
+              }}
+              title={t('profile_open')}
+              aria-label={t('profile_open')}
+              className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-lg font-medium text-white">
+                {user.avatarUrl && !avatarFailed ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{(user.name.trim()[0] ?? 'U').toUpperCase()}</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-[var(--color-ink)]">
                   {user.name}
-                </span>
-              </button>
-
-              {profileOpen && (
-                <div className="absolute bottom-full left-3 right-3 z-50 mb-1 overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl">
-                  <div className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar)] text-lg font-semibold text-white">
-                        {(user.name.trim()[0] ?? 'U').toUpperCase()}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-[var(--color-ink)]">
-                          {user.name}
-                        </div>
-                        {user.email && (
-                          <div className="truncate text-xs text-[var(--color-muted)]">
-                            {user.email}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
-                      <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                      <span className="truncate">
-                        {t('signed_in_via', { provider: user.provider })}
-                      </span>
-                    </div>
-
-                    {user.isVerified && (
-                      <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--color-badge)]">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                        <span>{t('verified_account')}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="border-t border-[var(--color-line)] py-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        logout();
-                      }}
-                      className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
-                    >
-                      <SignOutIcon className="h-5 w-5 text-[var(--color-danger)]" />
-                      <span>{t('sign_out')}</span>
-                    </button>
-                  </div>
                 </div>
-              )}
-            </>
+                {user.email && (
+                  <div className="truncate text-xs text-[var(--color-muted)]">
+                    {user.email}
+                  </div>
+                )}
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--color-ink)]" />
+            </button>
           )}
         </div>
 

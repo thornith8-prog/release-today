@@ -8,12 +8,15 @@ import {
   type SettingItem,
   type TopicEntriesResponse,
   type TopicsResponse,
+  type UserProfile,
+  type UserProfileUpdatePayload,
   parseArticlesResponse,
   parseAuthUserSummary,
   parsePartnerResponse,
   parseSetting,
   parseTopicEntriesResponse,
   parseTopicsResponse,
+  parseUserProfile,
 } from '../types/models';
 import { apiClient, type ApiResponse } from './apiClient';
 
@@ -27,9 +30,11 @@ export class AuthApiException extends Error {
 }
 
 export class ApiException extends Error {
-  constructor(message: string) {
+  statusCode: number | null;
+  constructor(message: string, statusCode: number | null = null) {
     super(message);
     this.name = 'ApiException';
+    this.statusCode = statusCode;
   }
 }
 
@@ -80,20 +85,30 @@ function unwrapAuthResponse(res: ApiResponse, fallbackError: string): Record<str
 function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
   if (!res.ok || res.body === null) {
     const bodyMap = asMap(res.body);
-    const bodyMsg =
+    let bodyMsg =
       (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
       (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
       '';
+    if (!bodyMsg && Array.isArray(bodyMap?.detail) && bodyMap.detail.length > 0) {
+      bodyMsg = bodyMap.detail
+        .map((item) => {
+          const r = asMap(item);
+          return r && typeof r.msg === 'string' ? r.msg.trim() : '';
+        })
+        .filter((s) => s.length > 0)
+        .join('. ');
+    }
     const detail = bodyMsg || res.statusText.trim();
     throw new ApiException(
       detail ? detail : `${fallbackPrefix} (${res.status ?? 'network error'})`,
+      res.status,
     );
   }
   if (typeof res.body === 'string') {
     try {
       return JSON.parse(res.body);
     } catch {
-      throw new ApiException(`Failed to parse response.`);
+      throw new ApiException('Failed to parse response.', res.status);
     }
   }
   return res.body;
@@ -284,5 +299,25 @@ export const TopicRepository = {
     });
     const json = ensureOkJson(res, 'Failed to load topic entries');
     return parseTopicEntriesResponse(json);
+  },
+};
+
+export const ProfileRepository = {
+  async get(): Promise<UserProfile> {
+    const res = await apiClient.get(Env.profilePath);
+    const json = ensureOkJson(res, 'Failed to load profile');
+    return parseUserProfile(json);
+  },
+
+  async update(payload: UserProfileUpdatePayload): Promise<UserProfile> {
+    const res = await apiClient.put(Env.profilePath, payload);
+    const json = ensureOkJson(res, 'Failed to update profile');
+    return parseUserProfile(json);
+  },
+
+  async create(payload: UserProfileUpdatePayload): Promise<UserProfile> {
+    const res = await apiClient.post(Env.profilePath, payload);
+    const json = ensureOkJson(res, 'Failed to create profile');
+    return parseUserProfile(json);
   },
 };

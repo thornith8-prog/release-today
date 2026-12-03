@@ -290,3 +290,9 @@ body,
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--color-ink) 32%, transparent);
 }
+
+/* Collapse Google AdSense slots cleanly when no ad is returned */
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
+}
+

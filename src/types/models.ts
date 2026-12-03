@@ -119,6 +119,7 @@ export interface AuthUserSummary {
   isVerified: boolean;
   firstName?: string;
   lastName?: string;
+  avatarUrl?: string;
 }
 
 export interface AppUser {
@@ -127,6 +128,37 @@ export interface AppUser {
   userId?: string;
   email?: string;
   isVerified: boolean;
+  avatarUrl?: string;
+}
+
+export interface UserProfile {
+  id?: number;
+  userId: string;
+  username: string;
+  email: string;
+  role: string;
+  roles: string[];
+  permissions: string[];
+  canAccessAdminPortal: boolean;
+  isActive: boolean;
+  isVerified: boolean;
+  firstName: string | null;
+  lastName: string | null;
+  phoneNumber: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  preferences: Record<string, unknown> | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserProfileUpdatePayload {
+  first_name?: string | null;
+  last_name?: string | null;
+  phone_number?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
+  preferences?: Record<string, unknown> | null;
 }
 
 export interface AuthTokenResult {
@@ -381,8 +413,24 @@ export function parseSetting(raw: unknown): SettingItem {
   };
 }
 
+export function toSafeHttpUrl(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function parseAuthUserSummary(raw: unknown): AuthUserSummary {
   const json = asRecord(raw) ?? {};
+  const rawAvatar = toStr(json.avatar_url ?? json.avatarUrl);
   return {
     userId: toStr(json.user_id ?? json.userId) ?? '',
     username: toStr(json.username) ?? '',
@@ -392,5 +440,43 @@ export function parseAuthUserSummary(raw: unknown): AuthUserSummary {
     isVerified: typeof json.is_verified === 'boolean' ? json.is_verified : false,
     firstName: toStr(json.first_name ?? json.firstName),
     lastName: toStr(json.last_name ?? json.lastName),
+    avatarUrl: toSafeHttpUrl(rawAvatar) ?? undefined,
+  };
+}
+
+export function parseUserProfile(raw: unknown): UserProfile {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+  const roles = Array.isArray(json.roles)
+    ? json.roles.filter((r): r is string => typeof r === 'string')
+    : [];
+  const permissions = Array.isArray(json.permissions)
+    ? json.permissions.filter((p): p is string => typeof p === 'string')
+    : [];
+  const rawAvatar = toStr(json.avatar_url ?? json.avatarUrl);
+  const preferences = asRecord(json.preferences);
+
+  return {
+    id: toInt(json.id),
+    userId: toStr(json.user_id ?? json.userId) ?? '',
+    username: toStr(json.username) ?? '',
+    email: toStr(json.email) ?? '',
+    role: toStr(json.role) ?? 'USER_ROLE',
+    roles,
+    permissions,
+    canAccessAdminPortal: Boolean(
+      json.can_access_admin_portal ?? json.canAccessAdminPortal ?? false,
+    ),
+    isActive: typeof json.is_active === 'boolean' ? json.is_active : true,
+    isVerified: typeof json.is_verified === 'boolean' ? json.is_verified : false,
+    firstName: toStr(json.first_name ?? json.firstName) ?? null,
+    lastName: toStr(json.last_name ?? json.lastName) ?? null,
+    phoneNumber: toStr(json.phone_number ?? json.phoneNumber) ?? null,
+    bio: toStr(json.bio) ?? null,
+    avatarUrl: toSafeHttpUrl(rawAvatar),
+    preferences,
+    createdAt: toStr(json.created_at ?? json.createdAt),
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
   };
 }

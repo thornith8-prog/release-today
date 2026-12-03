@@ -13,10 +13,11 @@ export function AnalyticsTracker() {
   useEffect(() => {
     const pagePath = `${location.pathname}${location.search}`;
     if (lastTrackedPathRef.current === pagePath) return;
-    lastTrackedPathRef.current = pagePath;
 
     // Defer one animation frame so SeoManager updates document.title first
     const rafId = window.requestAnimationFrame(() => {
+      if (lastTrackedPathRef.current === pagePath) return;
+      lastTrackedPathRef.current = pagePath;
       trackPageView(pagePath, document.title);
     });
 

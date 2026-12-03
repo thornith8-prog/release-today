@@ -13,7 +13,7 @@ import { trackSearch } from '../core/analytics';
 import { AppPrefsStorage, AuthStorage, SettingsStorage, type ThemePreference } from '../core/storage';
 import { type LanguageCode, translate } from '../core/translations';
 import { apiClient } from '../services/apiClient';
-import { AuthRepository, NewsRepository, TopicRepository } from '../services/repositories';
+import { AuthRepository, NewsRepository, ProfileRepository, TopicRepository } from '../services/repositories';
 import {
   type AppUser,
   type ArticleData,
@@ -22,6 +22,7 @@ import {
   type PartnerItem,
   type SettingItem,
   type TopicItem,
+  type UserProfile,
   getAuthDisplayName,
 } from '../types/models';
 
@@ -105,6 +106,7 @@ interface AppContextValue {
     password?: string,
   ) => Promise<AuthActionResult & { signedIn: boolean }>;
   resendVerificationOtp: (email: string) => Promise<string>;
+  syncUserProfile: (profile: UserProfile) => void;
   logout: () => void;
 
   // Topics
@@ -142,6 +144,9 @@ interface AppContextValue {
   contactDialogOpen: boolean;
   openContactDialog: () => void;
   closeContactDialog: () => void;
+  profileDialogOpen: boolean;
+  openProfileDialog: () => void;
+  closeProfileDialog: () => void;
   showToast: (message: string) => void;
   toasts: ToastItem[];
 }
@@ -222,6 +227,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId: stored.userId,
       email: stored.email,
       isVerified: stored.isVerified,
+      avatarUrl: stored.avatarUrl,
     };
   });
 
@@ -303,12 +309,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const syncUserProfile = useCallback((profile: UserProfile) => {
+    const existing = AuthStorage.user;
+    const summary = {
+      userId: profile.userId || existing?.userId || '',
+      username: profile.username || existing?.username || '',
+      email: profile.email || existing?.email,
+      role: profile.role || existing?.role || 'USER_ROLE',
+      isActive: profile.isActive,
+      isVerified: profile.isVerified,
+      firstName: profile.firstName ?? undefined,
+      lastName: profile.lastName ?? undefined,
+      avatarUrl: profile.avatarUrl ?? undefined,
+    };
+    AuthStorage.saveUser(summary);
+    setUser((prev) => {
+      const next = {
+        name: getAuthDisplayName(summary),
+        provider: prev?.provider ?? 'email',
+        userId: summary.userId || prev?.userId,
+        email: summary.email ?? prev?.email,
+        isVerified: summary.isVerified,
+        avatarUrl: summary.avatarUrl,
+      };
+      if (
+        prev &&
+        prev.name === next.name &&
+        prev.provider === next.provider &&
+        prev.userId === next.userId &&
+        prev.email === next.email &&
+        prev.isVerified === next.isVerified &&
+        prev.avatarUrl === next.avatarUrl
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
+  const hydratedProfileUserRef = useRef<string | null>(null);
+
   useEffect(() => {
     const hasSession = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken) && user !== null;
     if (hasSession) {
       loadTopics();
+      const uid = user?.userId || user?.email || 'signed-in';
+      if (hydratedProfileUserRef.current !== uid) {
+        hydratedProfileUserRef.current = uid;
+        ProfileRepository.get()
+          .then((profile) => {
+            syncUserProfile(profile);
+          })
+          .catch(() => {
+            // Silently ignore if profile record does not exist yet
+          });
+      }
+    } else {
+      hydratedProfileUserRef.current = null;
     }
-  }, [loadTopics, user]);
+  }, [loadTopics, syncUserProfile, user]);
 
   // Auth methods
   const loginWithEmail = useCallback(
@@ -328,6 +387,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userId: tokenResult.user.userId,
         email: tokenResult.user.email,
         isVerified: tokenResult.user.isVerified,
+        avatarUrl: tokenResult.user.avatarUrl,
       });
       return tokenResult;
     },
@@ -387,6 +447,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     topicsRequestIdRef.current += 1;
     apiClient.setAuthToken(null);
     setActiveTopicId(null);
+    setProfileDialogOpen(false);
     setTopics([]);
     setTopicsError(null);
     setTopicsHasMore(false);
@@ -504,6 +565,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const openContactDialog = useCallback(() => setContactDialogOpen(true), []);
   const closeContactDialog = useCallback(() => setContactDialogOpen(false), []);
 
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const openProfileDialog = useCallback(() => setProfileDialogOpen(true), []);
+  const closeProfileDialog = useCallback(() => setProfileDialogOpen(false), []);
+
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(0);
   const toastTimersRef = useRef<number[]>([]);
@@ -557,6 +622,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       registerWithEmail,
       verifyEmailOtp,
       resendVerificationOtp,
+      syncUserProfile,
       logout,
       topics,
       topicsLoadingMore,
@@ -584,6 +650,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       contactDialogOpen,
       openContactDialog,
       closeContactDialog,
+      profileDialogOpen,
+      openProfileDialog,
+      closeProfileDialog,
       showToast,
       toasts,
     }),
@@ -604,6 +673,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       registerWithEmail,
       verifyEmailOtp,
       resendVerificationOtp,
+      syncUserProfile,
       logout,
       topics,
       topicsLoadingMore,
@@ -631,6 +701,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       contactDialogOpen,
       openContactDialog,
       closeContactDialog,
+      profileDialogOpen,
+      openProfileDialog,
+      closeProfileDialog,
       showToast,
       toasts,
     ],

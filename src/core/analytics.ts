@@ -45,19 +45,29 @@ export function initAnalytics(): boolean {
     };
   }
 
-  if (!document.getElementById(GA_SCRIPT_ID)) {
+  const encodedId = encodeURIComponent(measurementId);
+  const existingScript =
+    document.getElementById(GA_SCRIPT_ID) ||
+    document.querySelector<HTMLScriptElement>(
+      `script[src*="googletagmanager.com/gtag/js?id=${encodedId}"]`,
+    );
+
+  if (!existingScript) {
     const script = document.createElement('script');
     script.id = GA_SCRIPT_ID;
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodedId}`;
     document.head.appendChild(script);
-  }
 
-  window.gtag('js', new Date());
-  window.gtag('config', measurementId, {
-    send_page_view: false,
-    cookie_flags: window.location.protocol === 'https:' ? 'SameSite=None;Secure' : 'SameSite=Lax',
-  });
+    window.gtag('js', new Date());
+    window.gtag('config', measurementId, {
+      send_page_view: false,
+      cookie_flags:
+        window.location.protocol === 'https:'
+          ? 'SameSite=None;Secure'
+          : 'SameSite=Lax',
+    });
+  }
 
   initializedId = measurementId;
   return true;

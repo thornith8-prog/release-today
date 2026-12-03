@@ -12,6 +12,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/settings',
   '/auth/',
   '/search-topic/',
+  '/profile',
 ];
 
 const PATH_ENV_KEYS = [
@@ -35,6 +36,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_TOPICS_PATH',
   'NEWS_API_SETTINGS_PATH',
   'VITE_NEWS_API_SETTINGS_PATH',
+  'NEWS_API_PROFILE_PATH',
+  'VITE_NEWS_API_PROFILE_PATH',
 ];
 
 type VercelRequest = IncomingMessage & {
@@ -207,7 +210,7 @@ function extractUpstreamPath(req: VercelRequest, parsedReqUrl: URL): string {
 
 export default async function handler(req: VercelRequest, res: ServerResponse): Promise<void> {
   const method = (req.method || 'GET').toUpperCase();
-  if (method !== 'GET' && method !== 'POST' && method !== 'DELETE') {
+  if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'DELETE') {
     sendJson(res, 405, { detail: 'Method not allowed.' });
     return;
   }
@@ -270,8 +273,9 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     headers['X-User-Id'] = userIdHeader;
   }
 
+  const hasBodyMethod = method === 'POST' || method === 'PUT';
   let bodyBuffer: Buffer | null = null;
-  if (method === 'POST') {
+  if (hasBodyMethod) {
     try {
       bodyBuffer = await readRequestBody(req);
     } catch (err) {
@@ -295,7 +299,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     const fetchInit: RequestInit = {
       method,
       headers,
-      body: method === 'POST' && bodyBuffer && bodyBuffer.length > 0 ? new Uint8Array(bodyBuffer) : undefined,
+      body: hasBodyMethod && bodyBuffer && bodyBuffer.length > 0 ? new Uint8Array(bodyBuffer) : undefined,
       signal: controller.signal,
       redirect: 'manual',
     };

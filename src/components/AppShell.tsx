@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AuthDialog } from './AuthDialog';
 import { ContactUsDialog } from './ContactUsDialog';
+import { ProfileDialog } from './ProfileDialog';
 import { PromptSearchBar } from './PromptSearchBar';
 import { AppSidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -81,6 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Global dialogs */}
       <AuthDialog />
       <ContactUsDialog />
+      <ProfileDialog />
 
       {/* Floating toast container */}
       {toasts.length > 0 && (

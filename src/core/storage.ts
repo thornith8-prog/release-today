@@ -99,6 +99,7 @@ export const AuthStorage = {
         is_verified: user.isVerified,
         first_name: user.firstName,
         last_name: user.lastName,
+        avatar_url: user.avatarUrl,
       }),
     );
   },

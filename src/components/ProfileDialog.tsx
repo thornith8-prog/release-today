@@ -1,0 +1,521 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Calendar,
+  CheckCircle2,
+  Image as ImageIcon,
+  Loader2,
+  Mail,
+  Phone,
+  RefreshCw,
+  Save,
+  Shield,
+  User,
+  X,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { ApiException, ProfileRepository } from '../services/repositories';
+import {
+  toSafeHttpUrl,
+  type UserProfile,
+} from '../types/models';
+import {
+  buildProfileUpdatePayload,
+  EMPTY_PROFILE_FORM,
+  formatMemberDate,
+  formatRoleLabel,
+  formFromProfile,
+  getDisplayUsername,
+  isProfileFormDirty,
+  type ProfileFormState,
+} from '../utils/profileUtils';
+import { SignOutIcon } from './SidebarIcons';
+
+export function ProfileDialog() {
+  const {
+    user,
+    language,
+    profileDialogOpen,
+    closeProfileDialog,
+    syncUserProfile,
+    logout,
+    showToast,
+    t,
+  } = useApp();
+
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileMissing, setProfileMissing] = useState(false);
+  const [form, setForm] = useState<ProfileFormState>(EMPTY_PROFILE_FORM);
+  const [initialForm, setInitialForm] = useState<ProfileFormState>(EMPTY_PROFILE_FORM);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ avatarUrl?: string }>({});
+
+  const requestIdRef = useRef(0);
+
+  const loadProfile = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
+    setLoading(true);
+    setLoadError(null);
+    setSubmitError(null);
+    setFieldErrors({});
+    setProfileMissing(false);
+
+    try {
+      const data = await ProfileRepository.get();
+      if (reqId !== requestIdRef.current) return;
+      setProfile(data);
+      const nextForm = formFromProfile(data);
+      setForm(nextForm);
+      setInitialForm(nextForm);
+      setAvatarError(false);
+      syncUserProfile(data);
+    } catch (err) {
+      if (reqId !== requestIdRef.current) return;
+      if (err instanceof ApiException && err.statusCode === 404) {
+        setProfile(null);
+        setProfileMissing(true);
+        setForm(EMPTY_PROFILE_FORM);
+        setInitialForm(EMPTY_PROFILE_FORM);
+        setLoadError(null);
+      } else {
+        const msg = err instanceof Error ? err.message.trim() : '';
+        setLoadError(msg || t('profile_load_failed'));
+      }
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [syncUserProfile, t]);
+
+  const hasUser = user !== null;
+
+  useEffect(() => {
+    if (profileDialogOpen && hasUser) {
+      void loadProfile();
+    }
+    if (!profileDialogOpen) {
+      requestIdRef.current += 1;
+      setSaving(false);
+      setSubmitError(null);
+      setFieldErrors({});
+    }
+  }, [profileDialogOpen, hasUser, loadProfile]);
+
+  useEffect(() => {
+    if (!profileDialogOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) {
+        closeProfileDialog();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [profileDialogOpen, saving, closeProfileDialog]);
+
+  if (!profileDialogOpen || !user) return null;
+
+  const isDirty = isProfileFormDirty(form, initialForm, profileMissing);
+
+  const previewAvatarUrl = toSafeHttpUrl(form.avatarUrl) ?? profile?.avatarUrl ?? user.avatarUrl ?? null;
+  const fullNamePreview = [form.firstName.trim(), form.lastName.trim()]
+    .filter(Boolean)
+    .join(' ');
+  const displayName = fullNamePreview || user.name;
+  const displayEmail = profile?.email || user.email || '';
+  const displayUsername = getDisplayUsername(profile?.username, displayEmail);
+  const displayRole = formatRoleLabel(profile?.role);
+  const memberSince = formatMemberDate(profile?.createdAt, language);
+  const avatarInitial = (displayName.trim()[0] ?? 'U').toUpperCase();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving || loading) return;
+
+    const trimmedAvatar = form.avatarUrl.trim();
+    if (trimmedAvatar.length > 0 && !toSafeHttpUrl(trimmedAvatar)) {
+      setFieldErrors({ avatarUrl: t('profile_invalid_avatar_url') });
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitError(null);
+    setSaving(true);
+
+    const payload = buildProfileUpdatePayload(form, profile?.preferences ?? null);
+
+    try {
+      let updated: UserProfile;
+      if (profileMissing) {
+        updated = await ProfileRepository.create(payload);
+      } else {
+        try {
+          updated = await ProfileRepository.update(payload);
+        } catch (err) {
+          if (err instanceof ApiException && err.statusCode === 404) {
+            updated = await ProfileRepository.create(payload);
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      setProfile(updated);
+      setProfileMissing(false);
+      const nextForm = formFromProfile(updated);
+      setForm(nextForm);
+      setInitialForm(nextForm);
+      setAvatarError(false);
+      syncUserProfile(updated);
+      showToast(t('profile_updated'));
+      closeProfileDialog();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      setSubmitError(msg || t('profile_update_failed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    closeProfileDialog();
+    logout();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !saving) {
+          closeProfileDialog();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-dialog-title"
+        className="w-full max-w-[520px] max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5 sm:p-7 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2
+              id="profile-dialog-title"
+              className="text-2xl font-bold tracking-tight text-[var(--color-ink)]"
+            >
+              {t('profile_title')}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--color-muted)]">
+              {t('profile_subtitle')}
+            </p>
+          </div>
+          <button
+            type="button"
+            title={t('close')}
+            aria-label={t('close')}
+            disabled={saving}
+            onClick={closeProfileDialog}
+            className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Account identity summary */}
+        <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-3.5">
+          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-xl font-semibold text-white">
+            {previewAvatarUrl && !avatarError ? (
+              <img
+                src={previewAvatarUrl}
+                alt={displayName}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarError(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{avatarInitial}</span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-base font-semibold text-[var(--color-ink)]">
+                {displayName}
+              </span>
+              {(profile?.isVerified ?? user.isVerified) && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-badge)]">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" />
+                  <span>{t('verified_account')}</span>
+                </span>
+              )}
+            </div>
+            {displayEmail && (
+              <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[var(--color-muted)]">
+                <Mail className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{displayEmail}</span>
+              </div>
+            )}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--color-muted)]">
+              {displayUsername && (
+                <span className="inline-flex items-center gap-1">
+                  <User className="h-3 w-3 shrink-0" />
+                  <span>@{displayUsername}</span>
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Shield className="h-3 w-3 shrink-0" />
+                <span>{displayRole}</span>
+              </span>
+              {memberSince && (
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3 w-3 shrink-0" />
+                  <span>
+                    {t('profile_member_since')}: {memberSince}
+                  </span>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 py-10 text-sm text-[var(--color-muted)]">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--color-ink)]" />
+            <span>{t('profile_loading')}</span>
+          </div>
+        ) : loadError ? (
+          <div className="mt-5 space-y-4">
+            <div
+              className="rounded-xl border p-3.5 text-sm"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--color-danger) 8%, transparent)',
+                borderColor: 'color-mix(in srgb, var(--color-danger) 35%, transparent)',
+                color: 'var(--color-danger)',
+              }}
+            >
+              {loadError}
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 cursor-pointer"
+              >
+                <SignOutIcon className="h-4 w-4" />
+                <span>{t('sign_out')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void loadProfile()}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-5 py-2.5 text-sm font-semibold text-[var(--color-surface)] hover:opacity-90 cursor-pointer"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span>{t('retry')}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-5 flex flex-col">
+            {submitError && (
+              <div
+                className="mb-4 rounded-lg border p-3 text-[13px]"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--color-danger) 8%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--color-danger) 35%, transparent)',
+                  color: 'var(--color-danger)',
+                }}
+              >
+                {submitError}
+              </div>
+            )}
+
+            <div className="space-y-3.5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="profile-first-name"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    {t('profile_first_name')}
+                  </label>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[var(--color-muted)]" />
+                    <input
+                      id="profile-first-name"
+                      type="text"
+                      maxLength={100}
+                      value={form.firstName}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, firstName: e.target.value }))
+                      }
+                      placeholder={t('profile_first_name_hint')}
+                      className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-last-name"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    {t('profile_last_name')}
+                  </label>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[var(--color-muted)]" />
+                    <input
+                      id="profile-last-name"
+                      type="text"
+                      maxLength={100}
+                      value={form.lastName}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, lastName: e.target.value }))
+                      }
+                      placeholder={t('profile_last_name_hint')}
+                      className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-phone"
+                  className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+                >
+                  {t('profile_phone')}
+                </label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[var(--color-muted)]" />
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    maxLength={50}
+                    value={form.phoneNumber}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, phoneNumber: e.target.value }))
+                    }
+                    placeholder={t('profile_phone_hint')}
+                    className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-avatar-url"
+                  className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
+                >
+                  {t('profile_avatar_url')}
+                </label>
+                <div className="relative">
+                  <ImageIcon className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[var(--color-muted)]" />
+                  <input
+                    id="profile-avatar-url"
+                    type="text"
+                    inputMode="url"
+                    maxLength={500}
+                    value={form.avatarUrl}
+                    onChange={(e) => {
+                      setAvatarError(false);
+                      setFieldErrors((prev) => ({ ...prev, avatarUrl: undefined }));
+                      setForm((prev) => ({ ...prev, avatarUrl: e.target.value }));
+                    }}
+                    placeholder={t('profile_avatar_hint')}
+                    className="w-full rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] py-2.5 pl-10 pr-9 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                  />
+                  {form.avatarUrl.length > 0 && (
+                    <button
+                      type="button"
+                      aria-label={t('close')}
+                      onClick={() => {
+                        setAvatarError(false);
+                        setFieldErrors((prev) => ({ ...prev, avatarUrl: undefined }));
+                        setForm((prev) => ({ ...prev, avatarUrl: '' }));
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--color-muted)] hover:bg-[var(--color-line)]/60 hover:text-[var(--color-ink)] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                {fieldErrors.avatarUrl && (
+                  <p className="mt-1 text-xs text-[var(--color-danger)]">
+                    {fieldErrors.avatarUrl}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label
+                    htmlFor="profile-bio"
+                    className="block text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    {t('profile_bio')}
+                  </label>
+                  <span className="text-[11px] tabular-nums text-[var(--color-muted)]">
+                    {form.bio.length}/1000
+                  </span>
+                </div>
+                <textarea
+                  id="profile-bio"
+                  rows={3}
+                  maxLength={1000}
+                  value={form.bio}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, bio: e.target.value }))
+                  }
+                  placeholder={t('profile_bio_hint')}
+                  className="w-full resize-none rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] p-3 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSignOut}
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 cursor-pointer disabled:opacity-50"
+              >
+                <SignOutIcon className="h-[18px] w-[18px]" />
+                <span>{t('sign_out')}</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={closeProfileDialog}
+                  className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || !isDirty}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t('profile_saving')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      <span>{t('profile_save')}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

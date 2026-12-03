@@ -54,6 +54,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/settings',
   '/auth/',
   '/search-topic/',
+  '/profile',
 ];
 
 const PATH_ENV_KEYS = [
@@ -77,6 +78,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_TOPICS_PATH',
   'NEWS_API_SETTINGS_PATH',
   'VITE_NEWS_API_SETTINGS_PATH',
+  'NEWS_API_PROFILE_PATH',
+  'VITE_NEWS_API_PROFILE_PATH',
 ];
 
 function getAllowedPrefixes(): string[] {
@@ -139,7 +142,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
   }
 
   const method = req.method.toUpperCase();
-  if (method !== 'GET' && method !== 'POST' && method !== 'DELETE') {
+  if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'DELETE') {
     res.status(405).json({ detail: 'Method not allowed.' });
     return;
   }
@@ -203,8 +206,9 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
       return;
     }
 
+    const hasBodyMethod = method === 'POST' || method === 'PUT';
     const bodyBuffer = Buffer.concat(bodyChunks);
-    if (method === 'POST' && bodyBuffer.length > 0) {
+    if (hasBodyMethod && bodyBuffer.length > 0) {
       headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = String(bodyBuffer.length);
     }
@@ -245,7 +249,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
       }
     });
 
-    if (method === 'POST' && bodyBuffer.length > 0) {
+    if (hasBodyMethod && bodyBuffer.length > 0) {
       upstreamReq.write(bodyBuffer);
     }
     upstreamReq.end();

@@ -12,9 +12,17 @@ Allow: /privacy
 Allow: /s/
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /ads.txt
 Disallow: /api/
 Disallow: /topics/
 Disallow: /telegram-support
+
+# Google AdSense Crawlers (explicitly allowed)
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: Google-Display-Ads-Bot
+Allow: /
 
 # AI Search & Answer Engine Crawlers (explicitly allowed)
 User-agent: OAI-SearchBot

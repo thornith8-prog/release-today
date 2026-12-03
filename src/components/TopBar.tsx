@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Mail, Menu, PanelLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -20,8 +21,15 @@ export function TopBar({
     setActiveTopicId,
     openAuthDialog,
     openContactDialog,
+    openProfileDialog,
     t,
   } = useApp();
+
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.avatarUrl]);
 
   return (
     <header
@@ -72,7 +80,7 @@ export function TopBar({
           </option>
         </select>
 
-        {user === null && (
+        {user === null ? (
           <>
             <PillButton
               label={t('sign_in')}
@@ -84,6 +92,31 @@ export function TopBar({
               onClick={() => openAuthDialog('signUp')}
             />
           </>
+        ) : (
+          <button
+            type="button"
+            onClick={openProfileDialog}
+            title={t('profile_open')}
+            aria-label={t('profile_open')}
+            className="flex h-9 max-w-[170px] items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-field)]/70 pl-1 pr-1 sm:pr-3 text-left transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-xs font-semibold text-white">
+              {user.avatarUrl && !avatarFailed ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{(user.name.trim()[0] ?? 'U').toUpperCase()}</span>
+              )}
+            </span>
+            <span className="hidden truncate text-xs font-semibold text-[var(--color-ink)] sm:inline">
+              {user.name}
+            </span>
+          </button>
         )}
 
         <div className="hidden md:block">

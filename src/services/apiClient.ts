@@ -136,7 +136,7 @@ class ApiClient {
   }
 
   private async rawFetch<T = unknown>(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options?: {
       query?: Record<string, string | number | undefined>;
@@ -149,11 +149,12 @@ class ApiClient {
     const timer = window.setTimeout(() => controller.abort(), Env.timeoutMs);
 
     try {
+      const hasBody = (method === 'POST' || method === 'PUT') && options?.body !== undefined;
       const headers: Record<string, string> = {
         Accept: 'application/json',
       };
 
-      if (method === 'POST' && options?.body !== undefined) {
+      if (hasBody) {
         headers['Content-Type'] = 'application/json';
       }
 
@@ -171,10 +172,7 @@ class ApiClient {
       const response = await fetch(this.buildUrl(path, options?.query, options?.overrideBase), {
         method,
         headers,
-        body:
-          method === 'POST' && options?.body !== undefined
-            ? JSON.stringify(options.body)
-            : undefined,
+        body: hasBody ? JSON.stringify(options?.body) : undefined,
         signal: controller.signal,
       });
 
@@ -221,7 +219,7 @@ class ApiClient {
   }
 
   private async requestWithRetry<T = unknown>(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options?: {
       query?: Record<string, string | number | undefined>;
@@ -257,6 +255,14 @@ class ApiClient {
     query?: Record<string, string | number | undefined>,
   ): Promise<ApiResponse<T>> {
     return this.requestWithRetry<T>('POST', path, { body, query });
+  }
+
+  put<T = unknown>(
+    path: string,
+    body?: unknown,
+    query?: Record<string, string | number | undefined>,
+  ): Promise<ApiResponse<T>> {
+    return this.requestWithRetry<T>('PUT', path, { body, query });
   }
 
   delete<T = unknown>(
