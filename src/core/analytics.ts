@@ -89,7 +89,7 @@ export function trackPageView(pagePath: string, pageTitle?: string): void {
   });
 }
 
-export function trackEvent(
+function trackEvent(
   eventName: string,
   params?: Record<string, string | number | boolean | undefined>,
 ): void {

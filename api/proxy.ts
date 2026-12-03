@@ -14,6 +14,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/search-topic/',
   '/profile',
   '/contact-us',
+  '/ads',
 ];
 
 const PATH_ENV_KEYS = [
@@ -33,6 +34,10 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_LOGIN_PATH',
   'NEWS_API_REFRESH_PATH',
   'VITE_NEWS_API_REFRESH_PATH',
+  'NEWS_API_AUTH_ME_PATH',
+  'VITE_NEWS_API_AUTH_ME_PATH',
+  'NEWS_API_SET_NEW_PASSWORD_PATH',
+  'VITE_NEWS_API_SET_NEW_PASSWORD_PATH',
   'NEWS_API_TOPICS_PATH',
   'VITE_NEWS_API_TOPICS_PATH',
   'NEWS_API_SETTINGS_PATH',
@@ -41,6 +46,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_PROFILE_PATH',
   'NEWS_API_CONTACT_US_PATH',
   'VITE_NEWS_API_CONTACT_US_PATH',
+  'NEWS_API_ADS_PATH',
+  'VITE_NEWS_API_ADS_PATH',
 ];
 
 type VercelRequest = IncomingMessage & {
@@ -72,6 +79,15 @@ function isAllowedRelativePath(relPath: string, allowedPrefixes: string[]): bool
     return false;
   }
   return allowedPrefixes.some((prefix) => relPath.startsWith(prefix));
+}
+
+function isPublicCacheablePath(relPath: string): boolean {
+  const normalized = relPath.length > 1 ? relPath.replace(/\/+$/, '') : relPath;
+  if (normalized === '/ads') return true;
+  if (normalized === '/recommendations' || normalized.startsWith('/recommendations/')) return true;
+  if (normalized === '/partners' || normalized.startsWith('/partners/')) return true;
+  if (normalized === '/settings' || normalized.startsWith('/settings/')) return true;
+  return false;
 }
 
 function isBlockedHost(hostname: string): boolean {
@@ -338,8 +354,17 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
       res.setHeader('Content-Type', contentType);
     }
     const cacheControl = upstreamRes.headers.get('cache-control');
+    const isUnauthenticatedPublicGet =
+      method === 'GET' &&
+      !headers['Authorization'] &&
+      !headers['X-User-Id'] &&
+      upstreamRes.status === 200 &&
+      isPublicCacheablePath(resolvedRelPath);
+
     if (cacheControl) {
       res.setHeader('Cache-Control', cacheControl);
+    } else if (isUnauthenticatedPublicGet) {
+      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
     }
 
     const responseBuffer = Buffer.from(await upstreamRes.arrayBuffer());

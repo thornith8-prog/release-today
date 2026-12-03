@@ -1,14 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { AuthDialog } from './AuthDialog';
-import { ContactUsDialog } from './ContactUsDialog';
-import { ForcePasswordChangeDialog } from './ForcePasswordChangeDialog';
-import { ProfileDialog } from './ProfileDialog';
 import { PromptSearchBar } from './PromptSearchBar';
 import { AppSidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+
+const AuthDialog = lazy(() =>
+  import('./AuthDialog').then((m) => ({ default: m.AuthDialog })),
+);
+const ContactUsDialog = lazy(() =>
+  import('./ContactUsDialog').then((m) => ({ default: m.ContactUsDialog })),
+);
+const ForcePasswordChangeDialog = lazy(() =>
+  import('./ForcePasswordChangeDialog').then((m) => ({
+    default: m.ForcePasswordChangeDialog,
+  })),
+);
+const ProfileDialog = lazy(() =>
+  import('./ProfileDialog').then((m) => ({ default: m.ProfileDialog })),
+);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -21,6 +32,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isOnline,
     justReconnected,
     retryConnection,
+    authDialogOpen,
+    contactDialogOpen,
+    profileDialogOpen,
+    mustChangePassword,
+    user,
     t,
   } = useApp();
 
@@ -128,11 +144,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <PromptSearchBar />
       </div>
 
-      {/* Global dialogs */}
-      <AuthDialog />
-      <ContactUsDialog />
-      <ProfileDialog />
-      <ForcePasswordChangeDialog />
+      {/* Global dialogs (code-split and mounted on demand) */}
+      <Suspense fallback={null}>
+        {authDialogOpen && <AuthDialog />}
+        {contactDialogOpen && <ContactUsDialog />}
+        {profileDialogOpen && <ProfileDialog />}
+        {mustChangePassword && user !== null && <ForcePasswordChangeDialog />}
+      </Suspense>
 
       {/* Floating toast container */}
       {toasts.length > 0 && (

@@ -8,19 +8,25 @@ import {
   type ContactMessageCreatePayload,
   type ContactMessageResult,
   type PartnerResponse,
+  type PublicAdSlot,
+  type PublicAdsConfig,
   type SetNewPasswordPayload,
   type SettingItem,
   type TopicEntriesResponse,
   type TopicsResponse,
+  type UserAdPreference,
   type UserProfile,
   type UserProfileUpdatePayload,
   parseArticlesResponse,
   parseAuthUserSummary,
   parseContactMessageResponse,
   parsePartnerResponse,
+  parsePublicAdSlot,
+  parsePublicAdsConfig,
   parseSetting,
   parseTopicEntriesResponse,
   parseTopicsResponse,
+  parseUserAdPreference,
   parseUserProfile,
 } from '../types/models';
 import { extractMustChangePassword } from '../utils/authFlowUtils';
@@ -431,5 +437,37 @@ export const ContactRepository = {
       throw new ApiException(msg, codeNum || res.status);
     }
     return parseContactMessageResponse(json);
+  },
+};
+
+export const AdsRepository = {
+  async getConfig(): Promise<PublicAdsConfig> {
+    const res = await apiClient.get(Env.adsPath);
+    const json = ensureOkJson(res, 'Failed to load ads configuration');
+    return parsePublicAdsConfig(json);
+  },
+
+  async getSlot(slotKey: string): Promise<{ adsEnabled: boolean; slot: PublicAdSlot | null }> {
+    const res = await apiClient.get(`${Env.adsPath}/slots/${encodeURIComponent(slotKey)}`);
+    const json = asMap(ensureOkJson(res, 'Failed to load ad slot'));
+    const data = asMap(json?.data) ?? json ?? {};
+    return {
+      adsEnabled: Boolean(data.ads_enabled ?? data.adsEnabled ?? false),
+      slot: asMap(data.slot) ? parsePublicAdSlot(data.slot) : null,
+    };
+  },
+
+  async getPreference(): Promise<UserAdPreference> {
+    const res = await apiClient.get(`${Env.adsPath}/preference`);
+    const json = ensureOkJson(res, 'Failed to load ad preference');
+    return parseUserAdPreference(json);
+  },
+
+  async updatePreference(adsEnabled: boolean): Promise<UserAdPreference> {
+    const res = await apiClient.put(`${Env.adsPath}/preference`, {
+      ads_enabled: adsEnabled,
+    });
+    const json = ensureOkJson(res, 'Failed to update ad preference');
+    return parseUserAdPreference(json);
   },
 };

@@ -2,11 +2,11 @@ import { ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { AdPlacementArea } from '../components/DisplayAdSlot';
 import { NewsCard } from '../components/NewsCard';
 import { PartnerCircle } from '../components/PartnerCircle';
 import {
   ErrorView,
-  LoadingView,
   ShimmerCarousel,
   ShimmerPartnerRow,
 } from '../components/StatusViews';
@@ -36,6 +36,8 @@ export function HomePage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex min-h-full w-full max-w-[1060px] flex-col px-3 sm:px-6 lg:px-10">
+        <AdPlacementArea placement="header" className="pt-3" />
+
         <div className="pt-4 sm:pt-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="min-w-0 text-lg sm:text-[22px] font-semibold tracking-tight text-[var(--color-ink)] break-words">
@@ -53,12 +55,13 @@ export function HomePage() {
           <div className="mt-3 sm:mt-4">
             {homeLoading && homeArticles.length === 0 ? (
               <ShimmerCarousel />
-            ) : homeLoading ? (
-              <LoadingView />
-            ) : homeError ? (
+            ) : homeError && homeArticles.length === 0 ? (
               <ErrorView message={homeError} onRetry={loadHomeArticles} />
             ) : homeArticles.length === 0 ? (
-              <ShimmerCarousel />
+              <ErrorView
+                message={t('no_articles_available')}
+                onRetry={loadHomeArticles}
+              />
             ) : (
               <div className="flex h-[172px] sm:h-[204px] gap-3.5 overflow-x-auto pb-4 snap-x snap-mandatory">
                 {homeArticles.map((article, idx) => (
@@ -128,6 +131,9 @@ export function HomePage() {
             })}
           </div>
         </div>
+
+        <AdPlacementArea placement="feed" maxSlots={1} className="pb-4" />
+        <AdPlacementArea placement="footer" className="pb-4" />
       </div>
     </div>
   );

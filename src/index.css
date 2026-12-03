@@ -3,58 +3,9 @@
 
 @font-face {
   font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-Thin.ttf') format('truetype');
-  font-weight: 100;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-ThinItalic.ttf') format('truetype');
-  font-weight: 100;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-ExtraLight.ttf') format('truetype');
-  font-weight: 200;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-ExtraLightItalic.ttf') format('truetype');
-  font-weight: 200;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-Light.ttf') format('truetype');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-LightItalic.ttf') format('truetype');
-  font-weight: 300;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
   src: url('/fonts/KantumruyPro-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-Italic.ttf') format('truetype');
-  font-weight: 400;
-  font-style: italic;
   font-display: swap;
 }
 @font-face {
@@ -66,13 +17,6 @@
 }
 @font-face {
   font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-MediumItalic.ttf') format('truetype');
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
   src: url('/fonts/KantumruyPro-SemiBold.ttf') format('truetype');
   font-weight: 600;
   font-style: normal;
@@ -80,23 +24,9 @@
 }
 @font-face {
   font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-SemiBoldItalic.ttf') format('truetype');
-  font-weight: 600;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
   src: url('/fonts/KantumruyPro-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'KantumruyPro';
-  src: url('/fonts/KantumruyPro-BoldItalic.ttf') format('truetype');
-  font-weight: 700;
-  font-style: italic;
   font-display: swap;
 }
 
@@ -113,7 +43,6 @@
   --color-badge: #18181B;
   --color-avatar: #18181B;
   --color-danger: #DC2626;
-  --color-shimmer-highlight: rgba(11, 11, 13, 0.08);
 }
 
 .dark {
@@ -129,7 +58,6 @@
   --color-badge: #F4F4F6;
   --color-avatar: #27272D;
   --color-danger: #F87171;
-  --color-shimmer-highlight: rgba(244, 244, 246, 0.08);
 }
 
 html,
@@ -225,21 +153,6 @@ body,
 
 .ai-phrase-enter {
   animation: ai-phrase-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes ai-sparkle-pulse {
-  0%, 100% {
-    transform: scale(0.92) rotate(0deg);
-    opacity: 0.72;
-  }
-  50% {
-    transform: scale(1.08) rotate(90deg);
-    opacity: 1;
-  }
-}
-
-.ai-sparkle-pulse {
-  animation: ai-sparkle-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes chat-appear {
@@ -358,7 +271,6 @@ body,
   .typing-dot-3,
   .ai-text-shimmer,
   .ai-phrase-enter,
-  .ai-sparkle-pulse,
   .animate-chat-appear,
   .page-enter,
   .sidebar-click-ripple,

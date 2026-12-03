@@ -10,21 +10,39 @@ import React, {
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { trackSearch } from '../core/analytics';
-import { AppPrefsStorage, AuthStorage, SettingsStorage, type ThemePreference } from '../core/storage';
+import {
+  AppPrefsStorage,
+  AuthStorage,
+  FeedCacheStorage,
+  SettingsStorage,
+  type ThemePreference,
+} from '../core/storage';
 import { type LanguageCode, translate } from '../core/translations';
 import { apiClient } from '../services/apiClient';
-import { AuthRepository, NewsRepository, ProfileRepository, TopicRepository } from '../services/repositories';
+import {
+  AdsRepository,
+  AuthRepository,
+  NewsRepository,
+  ProfileRepository,
+  TopicRepository,
+} from '../services/repositories';
 import {
   type AppUser,
   type ArticleData,
   type AuthActionResult,
   type AuthTokenResult,
   type PartnerItem,
+  type PublicAdsConfig,
   type SettingItem,
   type TopicItem,
+  type UserAdPreference,
   type UserProfile,
   getAuthDisplayName,
 } from '../types/models';
+import {
+  ensureAdSenseScriptLoaded,
+  resolveEffectiveAdClient,
+} from '../utils/adsUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
 
@@ -141,6 +159,12 @@ interface AppContextValue {
 
   // Dynamic settings cache
   settingsMap: Record<string, SettingItem>;
+
+  // Display Ads configuration (from GET /ads)
+  adsConfig: PublicAdsConfig | null;
+  adsLoading: boolean;
+  refreshAdsConfig: () => Promise<void>;
+  updateUserAdPreference: (adsEnabled: boolean) => Promise<UserAdPreference>;
 
   // Telegram Mini App
   isInTelegram: boolean;
@@ -770,12 +794,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(intervalId);
   }, [isOnline, probeConnectivity]);
 
-  // Home articles & partners (permanent cache)
-  const [homeArticles, setHomeArticles] = useState<ArticleData[]>([]);
-  const [homeLoading, setHomeLoading] = useState(true);
+  // Home articles & partners (cache-first SWR hydration for instant first paint)
+  const initialHomeCache = useMemo(() => FeedCacheStorage.getHomeArticles(), []);
+  const initialPartnersCache = useMemo(() => FeedCacheStorage.getPartners(), []);
+  const initialAnonAdsCache = useMemo(
+    () => (user === null ? FeedCacheStorage.getAnonAdsConfig() : null),
+    // Read once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const [homeArticles, setHomeArticles] = useState<ArticleData[]>(
+    () => initialHomeCache?.data ?? [],
+  );
+  const [homeLoading, setHomeLoading] = useState<boolean>(
+    () => (initialHomeCache?.data.length ?? 0) === 0,
+  );
   const [homeError, setHomeError] = useState<string | null>(null);
-  const [partners, setPartners] = useState<PartnerItem[]>([]);
-  const [partnersLoading, setPartnersLoading] = useState(true);
+  const [partners, setPartners] = useState<PartnerItem[]>(
+    () => initialPartnersCache?.data ?? [],
+  );
+  const [partnersLoading, setPartnersLoading] = useState<boolean>(
+    () => (initialPartnersCache?.data.length ?? 0) === 0,
+  );
   const [partnersError, setPartnersError] = useState<string | null>(null);
 
   const homeArticlesRef = useRef<ArticleData[]>(homeArticles);
@@ -807,11 +848,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    setHomeLoading(true);
+    if (homeArticlesRef.current.length === 0) {
+      setHomeLoading(true);
+    }
     setHomeError(null);
     try {
       const res = await NewsRepository.latest(0, 12);
       setHomeArticles(res.data);
+      FeedCacheStorage.saveHomeArticles(res.data);
     } catch (err) {
       const msg = err instanceof Error ? err.message.trim() : '';
       if (homeArticlesRef.current.length === 0) {
@@ -830,11 +874,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    setPartnersLoading(true);
+    if (partnersRef.current.length === 0) {
+      setPartnersLoading(true);
+    }
     setPartnersError(null);
     try {
       const res = await NewsRepository.partners(1, 6);
-      setPartners(res.data?.items ?? []);
+      const items = res.data?.items ?? [];
+      setPartners(items);
+      FeedCacheStorage.savePartners(items);
     } catch (err) {
       const msg = err instanceof Error ? err.message.trim() : '';
       if (partnersRef.current.length === 0) {
@@ -850,6 +898,81 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     SettingsStorage.getAll(),
   );
 
+  // Display Ads configuration (SWR cached for anonymous visitors, always live-refreshed)
+  const [adsConfig, setAdsConfig] = useState<PublicAdsConfig | null>(
+    () => initialAnonAdsCache?.data ?? null,
+  );
+  const [adsLoading, setAdsLoading] = useState<boolean>(() => !initialAnonAdsCache?.data);
+  const adsConfigRef = useRef<PublicAdsConfig | null>(adsConfig);
+  adsConfigRef.current = adsConfig;
+  const adsRequestIdRef = useRef<number>(0);
+
+  useEffect(() => {
+    const cached = initialAnonAdsCache?.data;
+    if (cached && cached.adsEnabled) {
+      ensureAdSenseScriptLoaded(resolveEffectiveAdClient(cached));
+    }
+  }, [initialAnonAdsCache]);
+
+  const refreshAdsConfig = useCallback(async () => {
+    if (!isOnlineRef.current || !isBrowserOnline()) {
+      setAdsLoading(false);
+      return;
+    }
+    const reqId = ++adsRequestIdRef.current;
+    if (!adsConfigRef.current) {
+      setAdsLoading(true);
+    }
+    try {
+      const cfg = await AdsRepository.getConfig();
+      if (reqId !== adsRequestIdRef.current) return;
+      setAdsConfig(cfg);
+      if (userRef.current === null && !AuthStorage.accessToken) {
+        FeedCacheStorage.saveAnonAdsConfig(cfg);
+      }
+      if (cfg.adsEnabled) {
+        ensureAdSenseScriptLoaded(resolveEffectiveAdClient(cfg));
+      }
+    } catch {
+      // Keep last known ads config if /ads is temporarily unreachable
+    } finally {
+      if (reqId === adsRequestIdRef.current) {
+        setAdsLoading(false);
+      }
+    }
+  }, []);
+
+  const updateUserAdPreference = useCallback(
+    async (adsEnabled: boolean): Promise<UserAdPreference> => {
+      const pref = await AdsRepository.updatePreference(adsEnabled);
+      let needsSlotFetch = false;
+      let nextCfgForScript: PublicAdsConfig | null = null;
+      setAdsConfig((prev) => {
+        if (!prev) {
+          needsSlotFetch = true;
+          return prev;
+        }
+        const updated: PublicAdsConfig = {
+          ...prev,
+          adsEnabled: pref.effectiveAdsEnabled,
+          globalAdsEnabled: pref.globalAdsEnabled,
+          userAdsEnabled: pref.userAdsEnabled,
+          adminAdsDisabled: pref.adminAdsDisabled,
+        };
+        needsSlotFetch = pref.effectiveAdsEnabled && prev.slots.length === 0;
+        nextCfgForScript = updated;
+        return updated;
+      });
+      if (needsSlotFetch) {
+        void refreshAdsConfig();
+      } else if (pref.effectiveAdsEnabled && nextCfgForScript) {
+        ensureAdSenseScriptLoaded(resolveEffectiveAdClient(nextCfgForScript));
+      }
+      return pref;
+    },
+    [refreshAdsConfig],
+  );
+
   useEffect(() => {
     loadHomeArticles();
     loadPartners();
@@ -859,6 +982,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
     }
   }, [loadHomeArticles, loadPartners]);
+
+  // Refresh /ads config on startup and whenever signed-in account changes
+  const adsUserKey = user?.userId || user?.email || 'anon';
+  useEffect(() => {
+    if (!sessionVerified) return;
+    if (mustChangePassword) return;
+    void refreshAdsConfig();
+  }, [adsUserKey, mustChangePassword, refreshAdsConfig, sessionVerified]);
 
   // Automatically restore failed or missing global data once internet recovers
   useEffect(() => {
@@ -889,6 +1020,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void NewsRepository.syncSettings().then((updated) => {
       setSettingsMap(updated);
     });
+    void refreshAdsConfig();
 
     const hasSession =
       Boolean(AuthStorage.accessToken || AuthStorage.refreshToken) &&
@@ -910,7 +1042,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
       }
     }
-  }, [loadHomeArticles, loadPartners, loadTopics, mustChangePassword, onlineRecoveryCount, syncUserProfile]);
+  }, [
+    loadHomeArticles,
+    loadPartners,
+    loadTopics,
+    mustChangePassword,
+    onlineRecoveryCount,
+    refreshAdsConfig,
+    syncUserProfile,
+  ]);
 
   // Telegram Mini App detection
   const [isInTelegram, setIsInTelegram] = useState(false);
@@ -1038,6 +1178,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       partnersError,
       loadPartners,
       settingsMap,
+      adsConfig,
+      adsLoading,
+      refreshAdsConfig,
+      updateUserAdPreference,
       isInTelegram,
       telegramInitialized,
       telegramWebApp,
@@ -1098,6 +1242,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       partnersError,
       loadPartners,
       settingsMap,
+      adsConfig,
+      adsLoading,
+      refreshAdsConfig,
+      updateUserAdPreference,
       isInTelegram,
       telegramInitialized,
       telegramWebApp,

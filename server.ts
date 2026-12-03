@@ -5,6 +5,7 @@ import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
+import { isPublicCacheableApiPath } from './src/utils/cacheUtils.ts';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -56,6 +57,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/search-topic/',
   '/profile',
   '/contact-us',
+  '/ads',
 ];
 
 const PATH_ENV_KEYS = [
@@ -75,6 +77,10 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_LOGIN_PATH',
   'NEWS_API_REFRESH_PATH',
   'VITE_NEWS_API_REFRESH_PATH',
+  'NEWS_API_AUTH_ME_PATH',
+  'VITE_NEWS_API_AUTH_ME_PATH',
+  'NEWS_API_SET_NEW_PASSWORD_PATH',
+  'VITE_NEWS_API_SET_NEW_PASSWORD_PATH',
   'NEWS_API_TOPICS_PATH',
   'VITE_NEWS_API_TOPICS_PATH',
   'NEWS_API_SETTINGS_PATH',
@@ -83,6 +89,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_PROFILE_PATH',
   'NEWS_API_CONTACT_US_PATH',
   'VITE_NEWS_API_CONTACT_US_PATH',
+  'NEWS_API_ADS_PATH',
+  'VITE_NEWS_API_ADS_PATH',
 ];
 
 function getAllowedPrefixes(): string[] {
@@ -130,6 +138,100 @@ const UPSTREAM_BASE_PATH = UPSTREAM_BASE.pathname.replace(/\/+$/, '');
 const ALLOWED_PREFIXES = getAllowedPrefixes();
 const PROXY_TIMEOUT_MS = resolveTimeoutMs();
 
+const HTTP_AGENT = new http.Agent({ keepAlive: true, maxSockets: 16 });
+const HTTPS_AGENT = new https.Agent({ keepAlive: true, maxSockets: 16 });
+
+const PUBLIC_CACHE_FRESH_MS = 20_000;
+const PUBLIC_CACHE_STALE_MS = 120_000;
+const PUBLIC_CACHE_MAX_ENTRIES = 64;
+const PUBLIC_CACHE_MAX_BODY_BYTES = 524_288; // 512 KB
+
+interface CachedPublicResponse {
+  body: Buffer;
+  contentType: string;
+  updatedAt: number;
+}
+
+const publicSwrCache = new Map<string, CachedPublicResponse>();
+const inFlightPublicRefreshes = new Set<string>();
+
+function putPublicCache(key: string, entry: CachedPublicResponse): void {
+  if (publicSwrCache.has(key)) {
+    publicSwrCache.delete(key);
+  } else if (publicSwrCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+    const oldestKey = publicSwrCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      publicSwrCache.delete(oldestKey);
+    }
+  }
+  publicSwrCache.set(key, entry);
+}
+
+function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void {
+  if (inFlightPublicRefreshes.has(cacheKey)) return;
+  inFlightPublicRefreshes.add(cacheKey);
+
+  const isHttps = targetUrl.protocol === 'https:';
+  const transport = isHttps ? https : http;
+  const agent = isHttps ? HTTPS_AGENT : HTTP_AGENT;
+
+  const bgReq = transport.request(
+    {
+      hostname: targetUrl.hostname,
+      port: targetUrl.port || (isHttps ? 443 : 80),
+      path: `${targetUrl.pathname}${targetUrl.search}`,
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      family: 4,
+      agent,
+      timeout: PROXY_TIMEOUT_MS,
+    },
+    (upstreamRes) => {
+      if (upstreamRes.statusCode !== 200) {
+        upstreamRes.resume();
+        inFlightPublicRefreshes.delete(cacheKey);
+        return;
+      }
+      const chunks: Buffer[] = [];
+      let total = 0;
+      let tooBig = false;
+      upstreamRes.on('data', (chunk: Buffer) => {
+        total += chunk.length;
+        if (total > PUBLIC_CACHE_MAX_BODY_BYTES) {
+          tooBig = true;
+          return;
+        }
+        chunks.push(chunk);
+      });
+      upstreamRes.on('end', () => {
+        inFlightPublicRefreshes.delete(cacheKey);
+        if (!tooBig && chunks.length > 0) {
+          const ctHeader = upstreamRes.headers['content-type'];
+          const contentType = Array.isArray(ctHeader)
+            ? ctHeader[0] || 'application/json'
+            : ctHeader || 'application/json';
+          putPublicCache(cacheKey, {
+            body: Buffer.concat(chunks),
+            contentType,
+            updatedAt: Date.now(),
+          });
+        }
+      });
+      upstreamRes.on('error', () => {
+        inFlightPublicRefreshes.delete(cacheKey);
+      });
+    },
+  );
+
+  bgReq.on('timeout', () => {
+    bgReq.destroy(new Error('Background refresh timeout'));
+  });
+  bgReq.on('error', () => {
+    inFlightPublicRefreshes.delete(cacheKey);
+  });
+  bgReq.end();
+}
+
 function isAllowedPath(reqPath: string): boolean {
   if (!reqPath.startsWith('/') || reqPath.startsWith('//') || reqPath.includes('..') || reqPath.includes('\\')) {
     return false;
@@ -167,19 +269,48 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
 
   const isHttps = targetUrl.protocol === 'https:';
   const transport = isHttps ? https : http;
+  const agent = isHttps ? HTTPS_AGENT : HTTP_AGENT;
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
   };
 
   const authHeader = req.headers.authorization;
-  if (typeof authHeader === 'string' && authHeader.length > 0) {
+  const hasAuthHeader = typeof authHeader === 'string' && authHeader.length > 0;
+  if (hasAuthHeader) {
     headers['Authorization'] = authHeader;
   }
 
   const userIdHeader = req.headers['x-user-id'];
-  if (typeof userIdHeader === 'string' && userIdHeader.length > 0) {
+  const hasUserIdHeader = typeof userIdHeader === 'string' && userIdHeader.length > 0;
+  if (hasUserIdHeader) {
     headers['X-User-Id'] = userIdHeader;
+  }
+
+  const isCacheablePublicGet =
+    method === 'GET' &&
+    !hasAuthHeader &&
+    !hasUserIdHeader &&
+    isPublicCacheableApiPath(resolvedRelPath);
+  const cacheKey = `${targetUrl.pathname}${targetUrl.search}`;
+
+  if (isCacheablePublicGet) {
+    const cached = publicSwrCache.get(cacheKey);
+    if (cached) {
+      const age = Date.now() - cached.updatedAt;
+      if (age <= PUBLIC_CACHE_STALE_MS) {
+        res.status(200);
+        res.setHeader('Content-Type', cached.contentType);
+        res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=120');
+        res.setHeader('X-Cache', age < PUBLIC_CACHE_FRESH_MS ? 'HIT' : 'STALE');
+        res.end(cached.body);
+        if (age >= PUBLIC_CACHE_FRESH_MS) {
+          refreshPublicCacheInBackground(cacheKey, targetUrl);
+        }
+        return;
+      }
+      publicSwrCache.delete(cacheKey);
+    }
   }
 
   const bodyChunks: Buffer[] = [];
@@ -224,14 +355,48 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
         method,
         headers,
         family: 4,
+        agent,
         timeout: PROXY_TIMEOUT_MS,
       },
       (upstreamRes) => {
-        res.status(upstreamRes.statusCode || 502);
+        const statusCode = upstreamRes.statusCode || 502;
+        res.status(statusCode);
         const ct = upstreamRes.headers['content-type'];
         if (ct) {
           res.setHeader('Content-Type', ct);
         }
+
+        if (isCacheablePublicGet && statusCode === 200) {
+          res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=120');
+          res.setHeader('X-Cache', 'MISS');
+          const resChunks: Buffer[] = [];
+          let resSize = 0;
+          let cacheOverflow = false;
+          upstreamRes.on('data', (chunk: Buffer) => {
+            if (!cacheOverflow) {
+              resSize += chunk.length;
+              if (resSize > PUBLIC_CACHE_MAX_BODY_BYTES) {
+                cacheOverflow = true;
+                resChunks.length = 0;
+              } else {
+                resChunks.push(chunk);
+              }
+            }
+          });
+          upstreamRes.on('end', () => {
+            if (!cacheOverflow && resChunks.length > 0) {
+              const contentType = Array.isArray(ct)
+                ? ct[0] || 'application/json'
+                : ct || 'application/json';
+              putPublicCache(cacheKey, {
+                body: Buffer.concat(resChunks),
+                contentType,
+                updatedAt: Date.now(),
+              });
+            }
+          });
+        }
+
         upstreamRes.pipe(res);
       },
     );
@@ -302,7 +467,16 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.join(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      express.static(distDir, {
+        setHeaders(res, filePath) {
+          const rel = path.relative(distDir, filePath).split(path.sep).join('/');
+          if (rel.startsWith('assets/') || rel.startsWith('fonts/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

@@ -71,8 +71,8 @@ export const Env = {
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),
   contactUsPath: cleanEnv(import.meta.env.VITE_NEWS_API_CONTACT_US_PATH, '/contact-us'),
+  adsPath: cleanEnv(import.meta.env.VITE_NEWS_API_ADS_PATH, '/ads'),
 
-  contactEmail: cleanEnv(import.meta.env.VITE_CONTACT_EMAIL, 'support@newsai.app'),
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
   facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://t.me/releasetodays'),
   linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://t.me/releasetodays'),

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import {
   BrowserRouter,
@@ -13,19 +13,49 @@ import { AppProvider } from './context/AppContext';
 import { AnalyticsTracker } from './components/AnalyticsTracker';
 import { AppShell } from './components/AppShell';
 import { SeoManager } from './components/SeoManager';
-import { AgentPage } from './pages/AgentPage';
-import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import { HomePage } from './pages/HomePage';
-import { MorePage } from './pages/MorePage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ResultsPage } from './pages/ResultsPage';
-import {
-  AboutPage,
-  PrivacyPage,
-  TermPage,
-  WhatWeDoPage,
-} from './pages/SettingsPages';
-import { TelegramSupportPage } from './pages/TelegramSupportPage';
+
+const MorePage = lazy(() =>
+  import('./pages/MorePage').then((m) => ({ default: m.MorePage })),
+);
+const AgentPage = lazy(() =>
+  import('./pages/AgentPage').then((m) => ({ default: m.AgentPage })),
+);
+const ResultsPage = lazy(() =>
+  import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage })),
+);
+const ArticleDetailPage = lazy(() =>
+  import('./pages/ArticleDetailPage').then((m) => ({ default: m.ArticleDetailPage })),
+);
+const TelegramSupportPage = lazy(() =>
+  import('./pages/TelegramSupportPage').then((m) => ({ default: m.TelegramSupportPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/SettingsPages').then((m) => ({ default: m.AboutPage })),
+);
+const WhatWeDoPage = lazy(() =>
+  import('./pages/SettingsPages').then((m) => ({ default: m.WhatWeDoPage })),
+);
+const TermPage = lazy(() =>
+  import('./pages/SettingsPages').then((m) => ({ default: m.TermPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/SettingsPages').then((m) => ({ default: m.PrivacyPage })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex h-full w-full items-center justify-center p-6">
+      <div
+        aria-label="Loading"
+        className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--color-line)] border-t-[var(--color-accent)]"
+      />
+    </div>
+  );
+}
 
 function isTelegramParam(segment: string): boolean {
   return segment.startsWith('tgWebApp') && segment.includes('=');
@@ -129,23 +159,25 @@ export function App() {
         <AnalyticsTracker />
         <SpeedInsightsTracker />
         <AppShell>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/more" element={<MorePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/what-we-do" element={<WhatWeDoPage />} />
-            <Route path="/terms" element={<TermPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/search" element={<KeyedSearchResults />} />
-            <Route
-              path="/topics/:topicId/entries"
-              element={<KeyedTopicResults />}
-            />
-            <Route path="/article/:id" element={<ArticleDetailPage />} />
-            <Route path="/telegram-support" element={<TelegramSupportPage />} />
-            <Route path="/agent" element={<AgentPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/more" element={<MorePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/what-we-do" element={<WhatWeDoPage />} />
+              <Route path="/terms" element={<TermPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/search" element={<KeyedSearchResults />} />
+              <Route
+                path="/topics/:topicId/entries"
+                element={<KeyedTopicResults />}
+              />
+              <Route path="/article/:id" element={<ArticleDetailPage />} />
+              <Route path="/telegram-support" element={<TelegramSupportPage />} />
+              <Route path="/agent" element={<AgentPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
         </AppShell>
       </AppProvider>
     </BrowserRouter>

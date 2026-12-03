@@ -112,6 +112,18 @@ export function AuthDialog() {
     };
   }, [authDialogOpen, authDialogMode, sessionExpiredNotice]);
 
+  useEffect(() => {
+    if (!authDialogOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting && !isResending) {
+        clearSessionExpiredNotice();
+        closeAuthDialog();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [authDialogOpen, isSubmitting, isResending, clearSessionExpiredNotice, closeAuthDialog]);
+
   if (!authDialogOpen) return null;
 
   const startResendCooldown = () => {
@@ -327,7 +339,14 @@ export function AuthDialog() {
   const hasValidEmail = email.trim().length > 0 && isValidEmail(email);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting && !isResending) {
+          handleClose();
+        }
+      }}
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -536,7 +555,7 @@ export function AuthDialog() {
               {isSignUp && (
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
-                    {t('password')}
+                    {t('confirm_new_password_label')}
                   </label>
                   <div className="relative">
                     <RotateCcw className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--color-muted)]" />

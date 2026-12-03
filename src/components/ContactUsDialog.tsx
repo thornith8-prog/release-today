@@ -99,7 +99,7 @@ export function ContactUsDialog() {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
-      onClick={(e) => {
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget && !submitting) {
           closeContactDialog();
         }

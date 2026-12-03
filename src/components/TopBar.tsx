@@ -58,10 +58,11 @@ export function TopBar({
             setActiveTopicId(null);
             navigate('/');
           }}
+          aria-label={t('app_name')}
           className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[15px] sm:text-base font-semibold tracking-tight text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
         >
-          <BrandLogo className="h-7 w-7" />
-          <span className="truncate">{t('app_name')}</span>
+          <BrandLogo className="h-7 w-7 shrink-0" />
+          <span className="hidden truncate sm:inline">{t('app_name')}</span>
         </button>
       </div>
 

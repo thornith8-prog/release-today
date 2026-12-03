@@ -209,6 +209,38 @@ export interface ContactMessageResult {
   serverMessage?: string;
 }
 
+export interface PublicAdSlot {
+  id: number;
+  slotKey: string;
+  name: string;
+  placement: string;
+  adUnitId: string | null;
+  adFormat: string;
+  adCode: string;
+  displayOrder: number;
+}
+
+export interface PublicAdsConfig {
+  adsEnabled: boolean;
+  globalAdsEnabled: boolean;
+  userAdsEnabled: boolean;
+  adminAdsDisabled: boolean;
+  publisherId: string | null;
+  autoAdsEnabled: boolean;
+  headScriptCode: string;
+  slots: PublicAdSlot[];
+}
+
+export interface UserAdPreference {
+  userId: string;
+  userAdsEnabled: boolean;
+  adminAdsDisabled: boolean;
+  globalAdsEnabled: boolean;
+  effectiveAdsEnabled: boolean;
+  note: string | null;
+  updatedAt?: string;
+}
+
 function asRecord(val: unknown): Record<string, unknown> | null {
   return val !== null && typeof val === 'object' && !Array.isArray(val)
     ? (val as Record<string, unknown>)
@@ -537,5 +569,59 @@ export function parseContactMessageResponse(raw: unknown): ContactMessageResult 
     recipientEmail: toStr(json.recipient_email ?? json.recipientEmail),
     createdAt: toStr(json.created_at ?? json.createdAt),
     serverMessage,
+  };
+}
+
+export function parsePublicAdSlot(raw: unknown): PublicAdSlot {
+  const json = asRecord(raw) ?? {};
+  const rawUnitId = toStr(json.ad_unit_id ?? json.adUnitId)?.trim();
+  return {
+    id: toInt(json.id) ?? 0,
+    slotKey: toStr(json.slot_key ?? json.slotKey)?.trim() ?? '',
+    name: toStr(json.name)?.trim() ?? '',
+    placement: toStr(json.placement)?.trim() ?? '',
+    adUnitId: rawUnitId && rawUnitId.length > 0 ? rawUnitId : null,
+    adFormat: toStr(json.ad_format ?? json.adFormat)?.trim() || 'auto',
+    adCode: toStr(json.ad_code ?? json.adCode) ?? '',
+    displayOrder: toInt(json.display_order ?? json.displayOrder) ?? 0,
+  };
+}
+
+export function parsePublicAdsConfig(raw: unknown): PublicAdsConfig {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+  const rawSlots = Array.isArray(json.slots) ? json.slots : [];
+  const rawPub = toStr(json.publisher_id ?? json.publisherId)?.trim();
+  const slots = rawSlots
+    .filter((item) => asRecord(item) !== null)
+    .map(parsePublicAdSlot)
+    .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
+
+  return {
+    adsEnabled: Boolean(json.ads_enabled ?? json.adsEnabled ?? false),
+    globalAdsEnabled: Boolean(json.global_ads_enabled ?? json.globalAdsEnabled ?? false),
+    userAdsEnabled: Boolean(json.user_ads_enabled ?? json.userAdsEnabled ?? true),
+    adminAdsDisabled: Boolean(json.admin_ads_disabled ?? json.adminAdsDisabled ?? false),
+    publisherId: rawPub && rawPub.length > 0 ? rawPub : null,
+    autoAdsEnabled: Boolean(json.auto_ads_enabled ?? json.autoAdsEnabled ?? false),
+    headScriptCode: toStr(json.head_script_code ?? json.headScriptCode) ?? '',
+    slots,
+  };
+}
+
+export function parseUserAdPreference(raw: unknown): UserAdPreference {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+  const rawNote = toStr(json.note)?.trim();
+  return {
+    userId: toStr(json.user_id ?? json.userId) ?? '',
+    userAdsEnabled: Boolean(json.user_ads_enabled ?? json.userAdsEnabled ?? true),
+    adminAdsDisabled: Boolean(json.admin_ads_disabled ?? json.adminAdsDisabled ?? false),
+    globalAdsEnabled: Boolean(json.global_ads_enabled ?? json.globalAdsEnabled ?? true),
+    effectiveAdsEnabled: Boolean(json.effective_ads_enabled ?? json.effectiveAdsEnabled ?? false),
+    note: rawNote && rawNote.length > 0 ? rawNote : null,
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
   };
 }

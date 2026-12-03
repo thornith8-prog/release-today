@@ -1,5 +1,16 @@
-import type { AuthUserSummary, SettingItem } from '../types/models';
+import type {
+  ArticleData,
+  AuthUserSummary,
+  PartnerItem,
+  PublicAdsConfig,
+  SettingItem,
+} from '../types/models';
 import { parseAuthUserSummary, parseSetting } from '../types/models';
+import {
+  type ParsedCacheEntry,
+  parseCacheEnvelope,
+  serializeCacheEnvelope,
+} from '../utils/cacheUtils';
 
 const memoryFallback = new Map<string, string>();
 
@@ -40,6 +51,9 @@ const KEYS = {
   language: 'app.language_code',
   themeMode: 'app.theme_mode',
   settingsCache: 'settings.cache.v1',
+  homeArticlesCache: 'feed.home_articles.v1',
+  partnersCache: 'feed.partners.v1',
+  anonAdsCache: 'feed.anon_ads.v1',
 };
 
 export const AuthStorage = {
@@ -183,5 +197,63 @@ export const SettingsStorage = {
       };
     }
     writeRaw(KEYS.settingsCache, JSON.stringify(serialized));
+  },
+};
+
+const HOME_ARTICLES_TTL_MS = 3 * 60_000;
+const HOME_ARTICLES_MAX_AGE_MS = 30 * 60_000;
+const PARTNERS_TTL_MS = 10 * 60_000;
+const PARTNERS_MAX_AGE_MS = 24 * 60 * 60_000;
+const ANON_ADS_TTL_MS = 5 * 60_000;
+const ANON_ADS_MAX_AGE_MS = 60 * 60_000;
+
+export const FeedCacheStorage = {
+  getHomeArticles(): ParsedCacheEntry<ArticleData[]> | null {
+    return parseCacheEnvelope<ArticleData[]>(readRaw(KEYS.homeArticlesCache), {
+      ttlMs: HOME_ARTICLES_TTL_MS,
+      maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
+      validate: (data): data is ArticleData[] =>
+        Array.isArray(data) &&
+        data.length > 0 &&
+        data.every((item) => Boolean(item) && typeof item === 'object'),
+    });
+  },
+
+  saveHomeArticles(articles: ArticleData[]): void {
+    if (!Array.isArray(articles) || articles.length === 0) return;
+    writeRaw(KEYS.homeArticlesCache, serializeCacheEnvelope(articles));
+  },
+
+  getPartners(): ParsedCacheEntry<PartnerItem[]> | null {
+    return parseCacheEnvelope<PartnerItem[]>(readRaw(KEYS.partnersCache), {
+      ttlMs: PARTNERS_TTL_MS,
+      maxAgeMs: PARTNERS_MAX_AGE_MS,
+      validate: (data): data is PartnerItem[] =>
+        Array.isArray(data) &&
+        data.length > 0 &&
+        data.every((item) => Boolean(item) && typeof item === 'object'),
+    });
+  },
+
+  savePartners(partners: PartnerItem[]): void {
+    if (!Array.isArray(partners) || partners.length === 0) return;
+    writeRaw(KEYS.partnersCache, serializeCacheEnvelope(partners));
+  },
+
+  getAnonAdsConfig(): ParsedCacheEntry<PublicAdsConfig> | null {
+    return parseCacheEnvelope<PublicAdsConfig>(readRaw(KEYS.anonAdsCache), {
+      ttlMs: ANON_ADS_TTL_MS,
+      maxAgeMs: ANON_ADS_MAX_AGE_MS,
+      validate: (data): data is PublicAdsConfig =>
+        Boolean(data) &&
+        typeof data === 'object' &&
+        !Array.isArray(data) &&
+        typeof (data as PublicAdsConfig).adsEnabled === 'boolean' &&
+        Array.isArray((data as PublicAdsConfig).slots),
+    });
+  },
+
+  saveAnonAdsConfig(config: PublicAdsConfig): void {
+    writeRaw(KEYS.anonAdsCache, serializeCacheEnvelope(config));
   },
 };

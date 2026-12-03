@@ -193,7 +193,10 @@ function ChatResultItems({ items }: { items: ArticleData[] }) {
               />
             </div>
             {(idx + 1) % 3 === 0 && (
-              <InFeedAdUnit key={`result-ad-${idx + 1}`} />
+              <InFeedAdUnit
+                key={`result-ad-${idx + 1}`}
+                occurrenceIndex={Math.floor(idx / 3)}
+              />
             )}
           </Fragment>
         );

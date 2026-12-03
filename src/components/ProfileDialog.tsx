@@ -40,6 +40,8 @@ export function ProfileDialog() {
     logout,
     showToast,
     onlineRecoveryCount,
+    adsConfig,
+    updateUserAdPreference,
     t,
   } = useApp();
 
@@ -53,6 +55,7 @@ export function ProfileDialog() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ avatarUrl?: string }>({});
+  const [updatingAdsPref, setUpdatingAdsPref] = useState(false);
 
   const requestIdRef = useRef(0);
 
@@ -196,6 +199,23 @@ export function ProfileDialog() {
   const handleSignOut = () => {
     closeProfileDialog();
     logout();
+  };
+
+  const handleToggleAdsPreference = async () => {
+    if (!adsConfig || updatingAdsPref || adsConfig.adminAdsDisabled || !adsConfig.globalAdsEnabled) {
+      return;
+    }
+    const nextEnabled = !adsConfig.userAdsEnabled;
+    setUpdatingAdsPref(true);
+    try {
+      await updateUserAdPreference(nextEnabled);
+      showToast(t('ads_preference_updated'));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      showToast(msg || t('ads_preference_update_failed'));
+    } finally {
+      setUpdatingAdsPref(false);
+    }
   };
 
   return (
@@ -485,6 +505,44 @@ export function ProfileDialog() {
                   className="w-full resize-none rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] p-3 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
                 />
               </div>
+
+              {adsConfig && (
+                <div className="flex items-center justify-between gap-4 border-t border-[var(--color-line)] pt-3.5">
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-xs font-medium text-[var(--color-ink)]">
+                      {t('ads_preference_label')}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                      {adsConfig.adminAdsDisabled
+                        ? t('ads_disabled_by_admin')
+                        : !adsConfig.globalAdsEnabled
+                          ? t('ads_disabled_globally')
+                          : t('ads_preference_desc')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={adsConfig.userAdsEnabled && !adsConfig.adminAdsDisabled && adsConfig.globalAdsEnabled}
+                    aria-label={t('ads_preference_label')}
+                    disabled={updatingAdsPref || adsConfig.adminAdsDisabled || !adsConfig.globalAdsEnabled}
+                    onClick={() => void handleToggleAdsPreference()}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                      adsConfig.userAdsEnabled && !adsConfig.adminAdsDisabled && adsConfig.globalAdsEnabled
+                        ? 'bg-[var(--color-ink)]'
+                        : 'bg-[var(--color-line)]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-[var(--color-surface)] shadow-sm transition-transform duration-150 ${
+                        adsConfig.userAdsEnabled && !adsConfig.adminAdsDisabled && adsConfig.globalAdsEnabled
+                          ? 'translate-x-6'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">

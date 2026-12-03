@@ -55,6 +55,12 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png" />
     <link rel="manifest" href="/favicons/site.webmanifest" />
 
+    <!-- Performance hints: warm upstream API connection and preload primary UI fonts -->
+    <link rel="preconnect" href="https://news-ai-d115c798.fastapicloud.dev" crossorigin />
+    <link rel="dns-prefetch" href="https://news-ai-d115c798.fastapicloud.dev" />
+    <link rel="preload" href="/fonts/KantumruyPro-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/KantumruyPro-SemiBold.ttf" as="font" type="font/ttf" crossorigin />
+
     <!-- Schema.org Structured Data for Search Engines & AI Answer Engines -->
     <script type="application/ld+json">
       {
@@ -167,7 +173,7 @@
       gtag('config', 'G-TR6NPLTXQV', { send_page_view: false });
     </script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3094525193493279" crossorigin="anonymous"></script>
-    <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
   </head>
   <body>
     <div id="root"></div>

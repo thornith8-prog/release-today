@@ -1,14 +1,6 @@
 import { RefreshCw, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
-export function LoadingView({ height = 140 }: { height?: number }) {
-  return (
-    <div className="flex items-center justify-center" style={{ height }}>
-      <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--color-field)] border-t-[var(--color-accent)]" />
-    </div>
-  );
-}
-
 export function ErrorView({
   message,
   onRetry,

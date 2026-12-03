@@ -227,7 +227,10 @@ export function MorePage() {
                       <ResultTile article={article} priority={idx < 4} />
                     </div>
                     {(idx + 1) % 3 === 0 && (
-                      <InFeedAdUnit key={`more-ad-${idx + 1}`} />
+                      <InFeedAdUnit
+                        key={`more-ad-${idx + 1}`}
+                        occurrenceIndex={Math.floor(idx / 3)}
+                      />
                     )}
                   </Fragment>
                 );

@@ -4,6 +4,7 @@ import { ChevronRight, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
+import { AdPlacementArea } from './DisplayAdSlot';
 import {
   AboutCompassIcon,
   AgentOrbitIcon,
@@ -382,6 +383,8 @@ export function AppSidebar({
             </button>
           )}
         </div>
+
+        <AdPlacementArea placement="sidebar" className="mx-3 mt-3" />
       </nav>
 
       {/* Bottom section: divider, theme switcher, profile, version */}
@@ -394,6 +397,7 @@ export function AppSidebar({
               type="button"
               onClick={(e) => {
                 spawnSidebarRipple(e);
+                onNavigate?.();
                 openAuthDialog('signIn');
               }}
               className="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-ink)]/[0.05] active:scale-[0.97] cursor-pointer"

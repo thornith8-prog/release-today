@@ -16,6 +16,7 @@ class ApiClient {
   private authToken: string | null = AuthStorage.accessToken;
   private mustChangePassword: boolean = Boolean(AuthStorage.user?.mustChangePassword);
   private refreshPromise: Promise<boolean> | null = null;
+  private inFlightGets = new Map<string, Promise<ApiResponse<unknown>>>();
   private currentUserIdGetter: (() => string | undefined) | null = null;
   private sessionExpiredHandler: (() => void) | null = null;
   private passwordChangeRequiredHandler: (() => void) | null = null;
@@ -68,6 +69,7 @@ class ApiClient {
       path === Env.setNewPasswordPath ||
       path === Env.profilePath ||
       path.startsWith(`${Env.profilePath}/`) ||
+      path === `${Env.adsPath}/preference` ||
       path.startsWith(Env.topicsPath) ||
       path.startsWith('/admin')
     );
@@ -328,7 +330,21 @@ class ApiClient {
   }
 
   get<T = unknown>(path: string, query?: Record<string, string | number | undefined>): Promise<ApiResponse<T>> {
-    return this.requestWithRetry<T>('GET', path, { query });
+    const authScope = this.isPublicAuthEndpoint(path)
+      ? 'public'
+      : `${this.authToken ? 'auth' : 'anon'}:${this.getCurrentUserId() ?? ''}`;
+    const dedupeKey = `${this.buildUrl(path, query)}|${authScope}`;
+    const existing = this.inFlightGets.get(dedupeKey);
+    if (existing) {
+      return existing as Promise<ApiResponse<T>>;
+    }
+    const promise = this.requestWithRetry<T>('GET', path, { query }).finally(() => {
+      if (this.inFlightGets.get(dedupeKey) === promise) {
+        this.inFlightGets.delete(dedupeKey);
+      }
+    });
+    this.inFlightGets.set(dedupeKey, promise as Promise<ApiResponse<unknown>>);
+    return promise;
   }
 
   post<T = unknown>(

@@ -18,12 +18,15 @@ const PUBLIC_ENV_KEYS = [
   'NEWS_API_RESEND_OTP_PATH',
   'NEWS_API_LOGIN_PATH',
   'NEWS_API_REFRESH_PATH',
+  'NEWS_API_AUTH_ME_PATH',
+  'NEWS_API_SET_NEW_PASSWORD_PATH',
   'NEWS_API_TOPICS_PATH',
   'NEWS_API_SETTINGS_PATH',
   'NEWS_API_PROFILE_PATH',
+  'NEWS_API_CONTACT_US_PATH',
+  'NEWS_API_ADS_PATH',
   'NEWS_API_TIMEOUT',
   'USE_API_PROXY',
-  'CONTACT_EMAIL',
   'CONTACT_TELEGRAM_URL',
   'CONTACT_FACEBOOK_URL',
   'CONTACT_LINKEDIN_URL',
@@ -58,6 +61,23 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('dompurify')) return 'vendor-sanitize';
+            if (
+              id.includes('/react/') ||
+              id.includes('/react-dom/') ||
+              id.includes('/react-router') ||
+              id.includes('/scheduler/')
+            ) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
+      },
     },
   };
 });
