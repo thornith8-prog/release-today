@@ -268,14 +268,7 @@ export function ForFunPage() {
           }
         }
 
-        if (
-          errorPayload.code === 'HF_TOKEN_MISSING' ||
-          errorPayload.code === 'HF_ENDPOINT_REQUIRED' ||
-          errorPayload.code === 'MODEL_UNAVAILABLE'
-        ) {
-          setErrorMessage(t('fun_error_token_missing'));
-          setCanRetry(false);
-        } else if (errorPayload.code === 'MODEL_LOADING') {
+        if (errorPayload.code === 'SERVICE_WAKING_UP') {
           setErrorMessage(t('fun_error_model_loading'));
           setCanRetry(true);
         } else if (

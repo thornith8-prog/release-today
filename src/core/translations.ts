@@ -309,9 +309,9 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     fun_error_khmer_required:
       'Please include Khmer script (អក្សរខ្មែរ) so the Khmer TTS model can speak it naturally.',
     fun_error_token_missing:
-      'khmerttsopensource/khmer-tts has no free Hugging Face serverless endpoint. Deploy it to a Hugging Face Space or Dedicated Inference Endpoint and set HF_KHMER_TTS_URL (plus HF_TOKEN if private) on the server.',
+      'The Khmer voice service is temporarily unavailable. Please try again shortly.',
     fun_error_model_loading:
-      'The Khmer TTS model on Hugging Face is waking up. Please try again in a few seconds.',
+      'The Khmer voice service is waking up. Please try again in a few seconds.',
     fun_error_generic:
       'Could not generate voice right now. Please try again in a moment.',
     fun_clip_ready_toast: 'Khmer voice clip is ready to play!',
@@ -628,9 +628,9 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     fun_error_khmer_required:
       'សូមបញ្ចូលអក្សរខ្មែរ ដើម្បីឱ្យម៉ូដែលសំឡេងខ្មែរអាចអានបានច្បាស់។',
     fun_error_token_missing:
-      'ម៉ូដែល khmerttsopensource/khmer-tts មិនទាន់មានសេវា Serverless ដោយឥតគិតថ្លៃនៅលើ Hugging Face ទេ។ សូមដាក់ដំណើរការលើ Hugging Face Space ឬ Inference Endpoint ហើយកំណត់ HF_KHMER_TTS_URL (និង HF_TOKEN) នៅលើម៉ាស៊ីនមេ។',
+      'សេវាបង្កើតសំឡេងខ្មែរមិនអាចប្រើប្រាស់បានជាបណ្ដោះអាសន្នទេ។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។',
     fun_error_model_loading:
-      'ម៉ូដែលសំឡេងខ្មែរនៅលើ Hugging Face កំពុងចាប់ផ្ដើមដំណើរការ។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។',
+      'សេវាបង្កើតសំឡេងខ្មែរកំពុងចាប់ផ្ដើមដំណើរការ។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។',
     fun_error_generic:
       'មិនអាចបង្កើតសំឡេងបាននៅពេលនេះទេ។ សូមព្យាយាមម្ដងទៀត។',
     fun_clip_ready_toast: 'សំឡេងខ្មែររួចរាល់សម្រាប់ស្ដាប់ហើយ!',
