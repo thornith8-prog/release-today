@@ -30,7 +30,12 @@ Release Today is an AI-powered news search and discovery platform built to help 
 4. **Verified Media Partners ("Truth by Partner")**
    - Showcases trusted newsroom partners and direct links to partner publications.
 
-5. **Telegram Mini App Integration**
+5. **Khmer Voice Studio — For Fun (`/for-fun`)**
+   - Free Khmer text-to-speech tool supporting both Woman and Man voices up to 40 seconds (~360 Khmer characters).
+   - Interactive decoded waveform player with playback speed controls, local WAV download, and social sharing.
+   - Strictly ephemeral: no generated voice clips or text history are saved.
+
+6. **Telegram Mini App Integration**
    - Seamless mobile reading and sharing directly inside Telegram.
 
 ## Frequently Asked Questions (FAQ)
@@ -52,6 +57,7 @@ Yes. Browsing breaking news, searching stories, and running News Research Agent 
 - https://www.releasetoday.online/
 - https://www.releasetoday.online/more
 - https://www.releasetoday.online/agent
+- https://www.releasetoday.online/for-fun
 - https://www.releasetoday.online/about
 - https://www.releasetoday.online/what-we-do
 - https://www.releasetoday.online/terms

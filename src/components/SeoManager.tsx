@@ -6,18 +6,23 @@ import { Env } from '../core/env';
 const SITE_NAME = 'Release Today';
 const CANONICAL_ORIGIN = 'https://www.releasetoday.online';
 const JSON_LD_SCRIPT_ID = 'release-today-route-jsonld';
+const DEFAULT_KEYWORDS =
+  'Release Today, AI news search, breaking news, Cambodia news, Khmer news, English news, news discovery, verified news sources, AI news research agent, Telegram news';
 
 interface RouteSeoMeta {
   title: string;
   description: string;
+  keywords?: string;
+  imageAlt?: string;
   robots: string;
   ogType: 'website' | 'article';
   canonicalPath: string;
   pageType: string;
   breadcrumbName?: string;
+  extraGraph?: Array<Record<string, unknown>>;
 }
 
-function setMeta(attr: 'name' | 'property', key: string, content: string): void {
+function setMeta(attr: 'name' | 'property' | 'itemprop', key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
   if (!el) {
     el = document.createElement('meta');
@@ -127,18 +132,116 @@ export function SeoManager() {
         breadcrumbName: isKm ? 'ភ្នាក់ងារ AI' : 'News Research Agent',
       };
     } else if (pathname === '/for-fun') {
+      const forFunUrl = `${origin}/for-fun`;
+      const forFunImage = `${origin}/og-preview.jpg`;
       meta = {
         title: isKm
-          ? 'បង្កើតសំឡេងខ្មែរ (For Fun) | Release Today'
-          : 'For Fun – Khmer Voice Studio (40s TTS) | Release Today',
+          ? 'បំប្លែងអក្សរខ្មែរជាសំឡេង – Khmer Voice | Release Today'
+          : 'Khmer Text to Speech – Free AI Voice Studio | Release Today',
         description: isKm
-          ? 'វាយអក្សរខ្មែរដើម្បីបង្កើតសំឡេងនិយាយភ្លាមៗដោយប្រើ khmerttsopensource/khmer-tts អតិបរមា ៤០ វិនាទី ចាក់ស្ដាប់ ទាញយក ឬចែករំលែកដោយមិនរក្សាទុកប្រវត្តិ។'
-          : 'Turn Khmer text into expressive spoken voice up to 40 seconds with khmerttsopensource/khmer-tts. Play, download, or share for fun with zero history stored.',
-        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+          ? 'បំប្លែងអក្សរខ្មែរជាសំឡេងស្រី ឬប្រុសធម្មជាតិដល់ ៤០ វិនាទីដោយឥតគិតថ្លៃ។ ចាក់ស្ដាប់ ទាញយក WAV ឬចែករំលែកភ្លាមៗនៅលើ Release Today ដោយមិនរក្សាទុកប្រវត្តិ។'
+          : 'Turn Khmer text into natural Woman or Man speech up to 40s for free. Play, download WAV audio, or share instantly on Release Today with zero history saved.',
+        keywords: isKm
+          ? 'បំប្លែងអក្សរខ្មែរជាសំឡេង, សំឡេងខ្មែរ AI, Khmer text to speech, Khmer TTS, សំឡេងស្រីខ្មែរ, សំឡេងប្រុសខ្មែរ, Khmer voice generator, Release Today For Fun'
+          : 'Khmer text to speech, Khmer TTS, free Khmer voice generator, Khmer AI voice, Woman and Man Khmer voice, បំប្លែងអក្សរខ្មែរជាសំឡេង, Release Today For Fun',
+        imageAlt: isKm
+          ? 'Release Today Khmer Voice Studio – កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេងស្រី និងប្រុសដោយឥតគិតថ្លៃ'
+          : 'Release Today Khmer Voice Studio – Free Khmer Text to Speech with Woman and Man Voices',
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
         ogType: 'website',
         canonicalPath: '/for-fun',
-        pageType: 'WebApplication',
-        breadcrumbName: isKm ? 'សម្រាប់ភាពសប្បាយ' : 'For Fun',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'សម្រាប់ភាពសប្បាយ – សំឡេងខ្មែរ' : 'For Fun – Khmer Voice Studio',
+        extraGraph: [
+          {
+            '@type': 'WebApplication',
+            '@id': `${forFunUrl}#app`,
+            name: isKm ? 'កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង – Release Today' : 'Release Today Khmer Voice Studio',
+            alternateName: ['Khmer Text to Speech', 'Khmer TTS Studio', 'បំប្លែងអក្សរខ្មែរជាសំឡេង'],
+            url: forFunUrl,
+            description: isKm
+              ? 'ឧបករណ៍បំប្លែងអក្សរខ្មែរជាសំឡេងស្រី ឬប្រុសធម្មជាតិដល់ ៤០ វិនាទី ដោយអាចចាក់ស្ដាប់ ទាញយកឯកសារ WAV និងចែករំលែកទៅបណ្ដាញសង្គមភ្លាមៗ។'
+              : 'Free interactive Khmer text-to-speech voice studio with Woman and Man voices, 40-second speech synthesis, waveform playback, instant WAV download, and social sharing.',
+            applicationCategory: 'MultimediaApplication',
+            operatingSystem: 'All',
+            browserRequirements: 'Requires JavaScript and HTML5 Web Audio API',
+            inLanguage: ['km', 'en'],
+            isAccessibleForFree: true,
+            image: forFunImage,
+            publisher: { '@id': `${origin}/#organization` },
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+              availability: 'https://schema.org/InStock',
+            },
+            featureList: [
+              'Natural Khmer Text-to-Speech synthesis',
+              'Choice of Woman and Man Khmer voices',
+              'Up to 40-second spoken audio clips (360 Khmer characters)',
+              'Interactive audio waveform player with playback speed controls',
+              'Instant WAV audio download and social media sharing',
+              'Privacy-first with zero voice history saved',
+            ],
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': `${forFunUrl}#faq`,
+            mainEntity: isKm
+              ? [
+                  {
+                    '@type': 'Question',
+                    name: 'តើធ្វើដូចម្ដេចដើម្បីបំប្លែងអក្សរខ្មែរជាសំឡេងនៅលើ Release Today?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'វាយ ឬបិទភ្ជាប់អក្សរខ្មែរដល់ ៣៦០ តួអក្សរ (ប្រហែល ៤០ វិនាទី) ជ្រើសរើសសំឡេងស្រី ឬប្រុស រួចចុចប៊ូតុងបង្កើតសំឡេង ដើម្បីចាក់ស្ដាប់ ទាញយកជាឯកសារ WAV ឬចែករំលែកភ្លាមៗ។',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'តើអាចជ្រើសរើសសំឡេងស្រី និងសំឡេងប្រុសបានដែរឬទេ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'បាន។ កម្មវិធី Khmer Voice Studio គាំទ្រទាំងសំឡេងស្រី និងសំឡេងប្រុសជាភាសាខ្មែរ ហើយអ្នកអាចប្ដូរសំឡេងបានគ្រប់ពេលដោយឥតគិតថ្លៃ។',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'តើប្រព័ន្ធរក្សាទុកអត្ថបទ ឬប្រវត្តិសំឡេងដែលបានបង្កើតដែរឬទេ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'ទេ។ មុខងារ For Fun នេះមិនរក្សាទុកប្រវត្តិសំឡេង ឬអត្ថបទរបស់អ្នកឡើយ សំឡេងត្រូវបានបង្កើតសម្រាប់ការប្រើប្រាស់បណ្ដោះអាសន្នប៉ុណ្ណោះ។',
+                    },
+                  },
+                ]
+              : [
+                  {
+                    '@type': 'Question',
+                    name: 'How do I convert Khmer text to speech on Release Today?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Type or paste up to 360 Khmer characters (up to 40 seconds of speech), pick the Woman or Man voice, and click Generate Voice to play, download a WAV file, or share immediately.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Can I choose between a Woman and Man Khmer voice?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Yes. Khmer Voice Studio lets you switch freely between Woman and Man Khmer voices before generating your spoken audio clip.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Does Release Today save my text or generated voice history?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'No. For Fun is built strictly for temporary play and sharing, with zero voice clips or text prompts saved to any history.',
+                    },
+                  },
+                ],
+          },
+        ],
       };
     } else if (pathname === '/about') {
       const setting = settingsMap['about-us'];
@@ -244,13 +347,20 @@ export function SeoManager() {
 
     const canonicalUrl = `${origin}${meta.canonicalPath}`;
     const defaultImage = `${origin}/og-preview.jpg`;
-    const imageAlt = isKm
-      ? 'Release Today – ប្រព័ន្ធស្វែងរកព័ត៌មានដោយ AI និងព័ត៌មានទាន់ហេតុការណ៍'
-      : 'Release Today AI News Search Engine connecting verified breaking news headlines';
+    const imageAlt =
+      meta.imageAlt ||
+      (isKm
+        ? 'Release Today – ប្រព័ន្ធស្វែងរកព័ត៌មានដោយ AI និងព័ត៌មានទាន់ហេតុការណ៍'
+        : 'Release Today AI News Search Engine connecting verified breaking news headlines');
 
     document.title = meta.title;
     setMeta('name', 'description', meta.description);
+    setMeta('name', 'keywords', meta.keywords || DEFAULT_KEYWORDS);
     setMeta('name', 'robots', meta.robots);
+    setMeta('name', 'googlebot', meta.robots);
+    setMeta('itemprop', 'name', meta.title);
+    setMeta('itemprop', 'description', meta.description);
+    setMeta('itemprop', 'image', defaultImage);
 
     setMeta('property', 'og:type', meta.ogType);
     setMeta('property', 'og:site_name', SITE_NAME);
@@ -258,6 +368,7 @@ export function SeoManager() {
     setMeta('property', 'og:description', meta.description);
     setMeta('property', 'og:url', canonicalUrl);
     setMeta('property', 'og:locale', isKm ? 'km_KH' : 'en_US');
+    setMeta('property', 'og:locale:alternate', isKm ? 'en_US' : 'km_KH');
     setMeta('property', 'og:image', defaultImage);
     setMeta('property', 'og:image:secure_url', defaultImage);
     setMeta('property', 'og:image:type', 'image/jpeg');
@@ -307,6 +418,10 @@ export function SeoManager() {
           },
         ],
       });
+    }
+
+    if (meta.extraGraph?.length) {
+      graph.push(...meta.extraGraph);
     }
 
     setRouteJsonLd({

@@ -5,6 +5,7 @@ User-agent: *
 Allow: /
 Allow: /more
 Allow: /agent
+Allow: /for-fun
 Allow: /about
 Allow: /what-we-do
 Allow: /terms

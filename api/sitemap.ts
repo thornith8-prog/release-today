@@ -153,6 +153,7 @@ const STATIC_ROUTES: Array<{ path: string; changefreq: string; priority: string 
   { path: '/', changefreq: 'hourly', priority: '1.0' },
   { path: '/more', changefreq: 'hourly', priority: '0.9' },
   { path: '/agent', changefreq: 'daily', priority: '0.9' },
+  { path: '/for-fun', changefreq: 'weekly', priority: '0.9' },
   { path: '/about', changefreq: 'monthly', priority: '0.7' },
   { path: '/what-we-do', changefreq: 'monthly', priority: '0.7' },
   { path: '/terms', changefreq: 'yearly', priority: '0.4' },

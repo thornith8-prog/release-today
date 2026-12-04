@@ -9,6 +9,7 @@ Release Today aggregates real-time stories from verified media partners, provide
 - [Home](https://www.releasetoday.online/): Real-time breaking news carousel, verified media partners, and conversational AI news search prompt.
 - [More News](https://www.releasetoday.online/more): Full continuously updated feed of latest recommended news articles with source attribution and direct publisher links.
 - [News Research Agent](https://www.releasetoday.online/agent): Multi-step AI news research workspace supporting Deep Briefing, Source Check, and Trend Scan modes.
+- [For Fun – Khmer Voice Studio](https://www.releasetoday.online/for-fun): Free Khmer text-to-speech generator supporting Woman and Man voices up to 40 seconds, with interactive waveform playback, WAV download, social sharing, and zero saved history.
 - [About Us](https://www.releasetoday.online/about): Editorial mission, vision, and background of Release Today.
 - [What We Do](https://www.releasetoday.online/what-we-do): Overview of how Release Today indexes, summarizes, and connects readers to original news publishers.
 - [Terms & Conditions](https://www.releasetoday.online/terms): Terms governing use of Release Today.
@@ -19,6 +20,7 @@ Release Today aggregates real-time stories from verified media partners, provide
 - **Bilingual News Discovery (`km` & `en`)**: Supports both Khmer and English queries and interfaces.
 - **Multi-Turn Conversational Search**: Ask natural-language news questions and refine follow-up queries with tracked topic history.
 - **Verified Publisher Attribution**: Every summarized headline links directly to the original publisher article via shareable canonical links (`/s/{article_id}`).
+- **Khmer Text-to-Speech Studio (`/for-fun`)**: Generate ephemeral Khmer voice clips (Woman & Man voices, up to 40s) to play, download, and share for fun without storing user history.
 - **Cross-Platform Access**: Available on web (`https://www.releasetoday.online`) and as a Telegram Mini App.
 
 ## Machine-Readable Resources
