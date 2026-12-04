@@ -15,6 +15,9 @@
     },
     "api/image.ts": {
       "maxDuration": 15
+    },
+    "api/khmer-tts.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [
@@ -88,6 +91,10 @@
     {
       "source": "/api/image",
       "destination": "/api/image"
+    },
+    {
+      "source": "/api/khmer-tts",
+      "destination": "/api/khmer-tts"
     },
     {
       "source": "/api/:path*/",

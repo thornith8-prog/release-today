@@ -21,6 +21,9 @@ const MorePage = lazy(() =>
 const AgentPage = lazy(() =>
   import('./pages/AgentPage').then((m) => ({ default: m.AgentPage })),
 );
+const ForFunPage = lazy(() =>
+  import('./pages/ForFunPage').then((m) => ({ default: m.ForFunPage })),
+);
 const ResultsPage = lazy(() =>
   import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage })),
 );
@@ -175,6 +178,7 @@ export function App() {
               <Route path="/article/:id" element={<ArticleDetailPage />} />
               <Route path="/telegram-support" element={<TelegramSupportPage />} />
               <Route path="/agent" element={<AgentPage />} />
+              <Route path="/for-fun" element={<ForFunPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

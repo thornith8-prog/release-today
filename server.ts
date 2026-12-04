@@ -430,10 +430,12 @@ async function startServer(): Promise<void> {
     { default: shareHandler },
     { default: sitemapHandler },
     { default: imageHandler },
+    { default: khmerTtsHandler },
   ] = await Promise.all([
     import('./api/share.ts'),
     import('./api/sitemap.ts'),
     import('./api/image.ts'),
+    import('./api/khmer-tts.ts'),
   ]);
 
   app.get('/sitemap.xml', (req, res) => {
@@ -450,6 +452,10 @@ async function startServer(): Promise<void> {
 
   app.get('/api/image', (req, res) => {
     void imageHandler(req, res);
+  });
+
+  app.all('/api/khmer-tts', (req, res) => {
+    void khmerTtsHandler(req, res);
   });
 
   app.use('/api', (req, res) => {

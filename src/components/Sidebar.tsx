@@ -9,6 +9,7 @@ import {
   AboutCompassIcon,
   AgentOrbitIcon,
   ContactDispatchIcon,
+  ForFunVoiceIcon,
   HomeFeedIcon,
   NewChatIcon,
   PrivacyShieldIcon,
@@ -139,6 +140,7 @@ export function AppSidebar({
 
   const isHome = currentPath === '/';
   const isAgent = currentPath === '/agent';
+  const isForFun = currentPath === '/for-fun';
   const isAbout = currentPath === '/about';
   const isWhatWeDo = currentPath === '/what-we-do';
   const isTerms = currentPath === '/terms';
@@ -194,6 +196,19 @@ export function AppSidebar({
           {activeIndicator(isAgent)}
           <AgentOrbitIcon active={isAgent} className={iconTone(isAgent)} />
           <span className="truncate text-[14px]">{t('agent')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/for-fun');
+          }}
+          className={navItemClass(isForFun, true)}
+        >
+          {activeIndicator(isForFun)}
+          <ForFunVoiceIcon active={isForFun} className={iconTone(isForFun)} />
+          <span className="truncate text-[14px]">{t('for_fun')}</span>
         </button>
 
         {user !== null && (

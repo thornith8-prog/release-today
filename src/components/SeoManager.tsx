@@ -126,6 +126,20 @@ export function SeoManager() {
         pageType: 'WebApplication',
         breadcrumbName: isKm ? 'ភ្នាក់ងារ AI' : 'News Research Agent',
       };
+    } else if (pathname === '/for-fun') {
+      meta = {
+        title: isKm
+          ? 'បង្កើតសំឡេងខ្មែរ (For Fun) | Release Today'
+          : 'For Fun – Khmer Voice Studio (40s TTS) | Release Today',
+        description: isKm
+          ? 'វាយអក្សរខ្មែរដើម្បីបង្កើតសំឡេងនិយាយភ្លាមៗដោយប្រើ khmerttsopensource/khmer-tts អតិបរមា ៤០ វិនាទី ចាក់ស្ដាប់ ទាញយក ឬចែករំលែកដោយមិនរក្សាទុកប្រវត្តិ។'
+          : 'Turn Khmer text into expressive spoken voice up to 40 seconds with khmerttsopensource/khmer-tts. Play, download, or share for fun with zero history stored.',
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+        ogType: 'website',
+        canonicalPath: '/for-fun',
+        pageType: 'WebApplication',
+        breadcrumbName: isKm ? 'សម្រាប់ភាពសប្បាយ' : 'For Fun',
+      };
     } else if (pathname === '/about') {
       const setting = settingsMap['about-us'];
       meta = {

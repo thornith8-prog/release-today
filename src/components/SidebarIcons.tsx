@@ -93,6 +93,28 @@ export function AgentOrbitIcon({ active, className }: SidebarIconProps) {
   );
 }
 
+/** Editorial acoustic voice wave & studio mic — For Fun Khmer Voice */
+export function ForFunVoiceIcon({ active, className }: SidebarIconProps) {
+  return (
+    <svg {...baseProps(className)}>
+      <rect
+        x="8.25"
+        y="3.75"
+        width="7.5"
+        height="11.5"
+        rx="3.75"
+        fill="currentColor"
+        fillOpacity={active ? 0.3 : 0.14}
+      />
+      <path d="M5.5 11.25a6.5 6.5 0 0 0 13 0" />
+      <path d="M12 17.75v2.75" />
+      <path d="M8.75 20.5h6.5" />
+      <path d="M3.25 9.25v2.5" />
+      <path d="M20.75 9.25v2.5" />
+    </svg>
+  );
+}
+
 /** Editorial circular archive arc — Recent */
 export function RecentClockIcon({ active, className }: SidebarIconProps) {
   return (
