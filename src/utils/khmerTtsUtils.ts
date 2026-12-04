@@ -18,7 +18,7 @@ export function normalizeKhmerVoiceGender(raw: unknown): KhmerVoiceGender {
 }
 
 /**
- * Maps UI voice selection to the upstream Khmer TTS Space voice identifier.
+ * Maps UI voice selection to the upstream Khmer TTS API voice identifier.
  */
 export function mapVoiceGenderToApiValue(gender: KhmerVoiceGender): 'Girl' | 'Boy' {
   return gender === 'man' ? 'Boy' : 'Girl';
@@ -166,7 +166,7 @@ export function validateKhmerTtsInput(rawText: string): KhmerTtsValidationResult
 }
 
 /**
- * Maps an audio MIME type returned by Hugging Face to a safe file extension.
+ * Maps an audio MIME type returned by the TTS API to a safe file extension.
  */
 export function getAudioExtensionFromMime(mimeType: string): string {
   const normalized = mimeType.split(';')[0].trim().toLowerCase();

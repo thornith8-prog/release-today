@@ -111,11 +111,6 @@ async function requestTtsAudio(text: string, voice: 'Girl' | 'Boy'): Promise<Res
     'Content-Type': 'application/json',
   };
 
-  const rawToken = (process.env.HF_TOKEN || '').trim().replace(/^Bearer\s+/i, '').trim();
-  if (rawToken) {
-    headers.Authorization = `Bearer ${rawToken}`;
-  }
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   try {

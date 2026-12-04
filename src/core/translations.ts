@@ -308,8 +308,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'Text exceeds the 40-second voice limit ({max} characters maximum).',
     fun_error_khmer_required:
       'Please include Khmer script (អក្សរខ្មែរ) so the Khmer TTS model can speak it naturally.',
-    fun_error_token_missing:
-      'The Khmer voice service is temporarily unavailable. Please try again shortly.',
     fun_error_model_loading:
       'The Khmer voice service is waking up. Please try again in a few seconds.',
     fun_error_generic:
@@ -627,8 +625,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'អត្ថបទលើសកម្រិតសំឡេង ៤០ វិនាទីហើយ (អតិបរមា {max} តួអក្សរ)។',
     fun_error_khmer_required:
       'សូមបញ្ចូលអក្សរខ្មែរ ដើម្បីឱ្យម៉ូដែលសំឡេងខ្មែរអាចអានបានច្បាស់។',
-    fun_error_token_missing:
-      'សេវាបង្កើតសំឡេងខ្មែរមិនអាចប្រើប្រាស់បានជាបណ្ដោះអាសន្នទេ។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។',
     fun_error_model_loading:
       'សេវាបង្កើតសំឡេងខ្មែរកំពុងចាប់ផ្ដើមដំណើរការ។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។',
     fun_error_generic:
