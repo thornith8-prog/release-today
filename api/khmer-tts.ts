@@ -105,11 +105,19 @@ async function readJsonBody(req: VercelRequest): Promise<Record<string, unknown>
   return parseJsonObjectString(Buffer.concat(chunks).toString('utf8'));
 }
 
-async function requestTtsAudio(text: string, voice: 'Girl' | 'Boy'): Promise<Response> {
+function getServerVoiceToken(): string {
+  const raw = (process.env.HF_TOKEN || process.env.KHMER_TTS_TOKEN || '').trim();
+  return raw.replace(/^Bearer\s+/i, '').trim();
+}
+
+async function requestTtsAudio(text: string, voice: 'Girl' | 'Boy', token: string): Promise<Response> {
   const headers: Record<string, string> = {
     Accept: '*/*',
     'Content-Type': 'application/json',
   };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -161,9 +169,10 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
 
   const voice = resolveApiVoice(body.voice);
   const trimmedText = sanitizeText(rawText).trim();
+  const token = getServerVoiceToken();
 
   try {
-    const upstream = await requestTtsAudio(trimmedText, voice);
+    const upstream = await requestTtsAudio(trimmedText, voice, token);
     const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
 
     if (!upstream.ok) {
@@ -185,6 +194,16 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
         } catch {
           // Ignore malformed error JSON
         }
+      }
+
+      if (upstream.status === 401 || upstream.status === 403 || upstream.status === 404) {
+        sendJson(res, 502, {
+          code: token ? 'VOICE_AUTH_ERROR' : 'VOICE_TOKEN_MISSING',
+          detail: token
+            ? `Private voice service rejected the server token (HTTP ${upstream.status}). Check that HF_TOKEN has Read access to the private Space.`
+            : 'Missing HF_TOKEN server environment variable required to access the private voice service.',
+        });
+        return;
       }
 
       if (upstream.status === 503) {
