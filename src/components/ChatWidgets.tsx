@@ -201,6 +201,9 @@ function ChatResultItems({ items }: { items: ArticleData[] }) {
           </Fragment>
         );
       })}
+      {items.length > 0 && items.length < 3 && (
+        <InFeedAdUnit key="result-ad-short" occurrenceIndex={0} />
+      )}
     </div>
   );
 }

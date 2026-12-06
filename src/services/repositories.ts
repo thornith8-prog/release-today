@@ -297,8 +297,13 @@ export const AuthRepository = {
 };
 
 export const NewsRepository = {
-  async latest(skip = 0, limit = 20): Promise<ArticlesResponse> {
-    const params: Record<string, number> = skip > 0 ? { skip, limit } : { limit };
+  async latest(page = 1, limit = 10, explain = false): Promise<ArticlesResponse> {
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.trunc(page) : 1;
+    const params: Record<string, number | boolean> = {
+      page: safePage,
+      limit,
+      explain,
+    };
     const res = await apiClient.get(Env.latestPath, params);
     const json = ensureOkJson(res, 'Failed to load articles');
     return parseArticlesResponse(json);
@@ -404,13 +409,13 @@ export const ProfileRepository = {
     return parseUserProfile(json);
   },
 
-  async update(payload: UserProfileUpdatePayload): Promise<UserProfile> {
+  async update(payload: UserProfileUpdatePayload | FormData): Promise<UserProfile> {
     const res = await apiClient.put(Env.profilePath, payload);
     const json = ensureOkJson(res, 'Failed to update profile');
     return parseUserProfile(json);
   },
 
-  async create(payload: UserProfileUpdatePayload): Promise<UserProfile> {
+  async create(payload: UserProfileUpdatePayload | FormData): Promise<UserProfile> {
     const res = await apiClient.post(Env.profilePath, payload);
     const json = ensureOkJson(res, 'Failed to create profile');
     return parseUserProfile(json);

@@ -20,7 +20,12 @@ function formatDetailDate(dateStr?: string): string {
   return `${day}/${months[parsed.getMonth()]}/${parsed.getFullYear()}`;
 }
 
-function updateMetaTag(selector: string, attrName: 'property' | 'name', attrVal: string, content: string) {
+function updateMetaTag(
+  selector: string,
+  attrName: 'property' | 'name' | 'itemprop',
+  attrVal: string,
+  content: string,
+) {
   let el = document.querySelector<HTMLMetaElement>(selector);
   if (!el) {
     el = document.createElement('meta');
@@ -30,35 +35,166 @@ function updateMetaTag(selector: string, attrName: 'property' | 'name', attrVal:
   el.setAttribute('content', content);
 }
 
+function updateLinkTag(rel: string, href: string, extra?: Record<string, string>) {
+  const extraSel = extra
+    ? Object.entries(extra)
+        .map(([k, v]) => `[${k}="${v}"]`)
+        .join('')
+    : '';
+  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]${extraSel}`);
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', rel);
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) {
+        el.setAttribute(k, v);
+      }
+    }
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
 export function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useApp();
+  const { t, language } = useApp();
 
   const state = location.state as { article?: ArticleData } | null;
   const article = state?.article;
 
   useEffect(() => {
-    if (article) {
-      const title = article.title ?? t('app_name');
-      const desc =
-        article.summary && article.summary.trim().length > 0
-          ? article.summary
-          : title;
-      document.title = title;
-      updateMetaTag('meta[property="og:title"]', 'property', 'og:title', title);
-      updateMetaTag('meta[property="og:description"]', 'property', 'og:description', desc);
-      updateMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', title);
-      updateMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', desc);
-      if (article.imageUrl) {
-        updateMetaTag('meta[property="og:image"]', 'property', 'og:image', article.imageUrl);
-      }
+    const origin = 'https://www.releasetoday.online';
+    const isKm = language === 'km';
+    const canonicalUrl = id ? `${origin}/s/${encodeURIComponent(id)}` : `${origin}/`;
+    const fallbackImage = `${origin}/og-preview.jpg`;
+    const imageUrl = article?.imageUrl || fallbackImage;
+
+    const headline = article?.title?.trim() || (isKm ? `អត្ថបទព័ត៌មាន #${id ?? ''}` : `News Article #${id ?? ''}`);
+    const pageTitle = `${headline.length > 44 ? `${headline.slice(0, 41).trimEnd()}…` : headline} | Release Today`;
+    const rawDesc =
+      article?.summary && article.summary.trim().length > 0
+        ? article.summary.trim()
+        : headline;
+    const desc = rawDesc.length <= 160 ? rawDesc : `${rawDesc.slice(0, 157).trimEnd()}…`;
+
+    document.documentElement.lang = language;
+    document.title = pageTitle;
+
+    updateMetaTag('meta[name="description"]', 'name', 'description', desc);
+    updateMetaTag(
+      'meta[name="robots"]',
+      'name',
+      'robots',
+      'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    );
+    updateMetaTag('meta[itemprop="name"]', 'itemprop', 'name', pageTitle);
+    updateMetaTag('meta[itemprop="description"]', 'itemprop', 'description', desc);
+    updateMetaTag('meta[itemprop="image"]', 'itemprop', 'image', imageUrl);
+
+    updateMetaTag('meta[property="og:type"]', 'property', 'og:type', 'article');
+    updateMetaTag('meta[property="og:title"]', 'property', 'og:title', headline);
+    updateMetaTag('meta[property="og:description"]', 'property', 'og:description', desc);
+    updateMetaTag('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    updateMetaTag('meta[property="og:image"]', 'property', 'og:image', imageUrl);
+    updateMetaTag('meta[property="og:locale"]', 'property', 'og:locale', isKm ? 'km_KH' : 'en_US');
+    updateMetaTag(
+      'meta[property="og:locale:alternate"]',
+      'property',
+      'og:locale:alternate',
+      isKm ? 'en_US' : 'km_KH',
+    );
+    if (article?.publishedAt) {
+      updateMetaTag(
+        'meta[property="article:published_time"]',
+        'property',
+        'article:published_time',
+        article.publishedAt,
+      );
     }
-    return () => {
-      document.title = 'Release Today';
+
+    updateMetaTag('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
+    updateMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', headline);
+    updateMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', desc);
+    updateMetaTag('meta[name="twitter:url"]', 'name', 'twitter:url', canonicalUrl);
+    updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', imageUrl);
+
+    updateLinkTag('canonical', canonicalUrl);
+    updateLinkTag('alternate', canonicalUrl, { hreflang: 'km' });
+    updateLinkTag('alternate', canonicalUrl, { hreflang: 'en' });
+    updateLinkTag('alternate', canonicalUrl, { hreflang: 'x-default' });
+
+    const newsArticleSchema: Record<string, unknown> = {
+      '@type': 'NewsArticle',
+      '@id': `${canonicalUrl}#article`,
+      headline,
+      description: desc,
+      image: [imageUrl],
+      inLanguage: language,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: article?.source?.trim() || 'Release Today',
+        logo: {
+          '@type': 'ImageObject',
+          url: `${origin}/favicons/android-chrome-512x512.png`,
+        },
+      },
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['h1', 'h2', 'p'],
+      },
     };
-  }, [article, t]);
+    if (article?.publishedAt) {
+      newsArticleSchema.datePublished = article.publishedAt;
+    }
+    if (article?.url) {
+      newsArticleSchema.url = article.url;
+    }
+
+    const payload = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        newsArticleSchema,
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Release Today',
+              item: `${origin}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: isKm ? 'ព័ត៌មានបន្ថែម' : 'More News',
+              item: `${origin}/more`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: headline,
+              item: canonicalUrl,
+            },
+          ],
+        },
+      ],
+    };
+
+    let script = document.getElementById('release-today-route-jsonld') as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'release-today-route-jsonld';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(payload);
+  }, [article, id, language, t]);
 
   const openOriginalUrl = (rawUrl?: string) => {
     if (!rawUrl) return;

@@ -1,9 +1,13 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 
 import 'core/app_theme.dart';
+import 'core/translations.dart';
 import 'models/models.dart';
 import 'screens/agent_screen.dart';
 import 'screens/article_detail_screen.dart';
+import 'screens/for_fun_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/not_found_screen.dart';
@@ -12,6 +16,21 @@ import 'screens/settings_screens.dart';
 import 'screens/telegram_support_screen.dart';
 import 'state/app_state.dart';
 import 'widgets/app_shell.dart';
+
+/// Enables smooth drag scrolling with touch, mouse, trackpad, and stylus
+/// across mobile, desktop (macOS/Windows/Linux), and web.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+      };
+}
 
 class ReleaseTodayApp extends StatefulWidget {
   const ReleaseTodayApp({super.key});
@@ -43,8 +62,11 @@ class _ReleaseTodayAppState extends State<ReleaseTodayApp> {
         animation: _state,
         builder: (context, _) {
           return MaterialApp(
-            title: 'Release Today',
+            title: _state.language == LanguageCode.km
+                ? 'Release Today – ស្វែងរកព័ត៌មាន AI និងព័ត៌មានទាន់ហេតុការណ៍'
+                : 'Release Today – AI News Search & Breaking Headlines',
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const _AppScrollBehavior(),
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: _state.themeMode,
@@ -70,6 +92,7 @@ class _RootRouter extends StatelessWidget {
     switch (route.type) {
       case AppRouteType.home:
         page = const HomeScreen();
+        showBottomSearch = true;
         break;
       case AppRouteType.more:
         page = const MoreScreen();
@@ -98,6 +121,9 @@ class _RootRouter extends StatelessWidget {
       case AppRouteType.agent:
         page = const AgentScreen();
         break;
+      case AppRouteType.forFun:
+        page = const ForFunScreen();
+        break;
       case AppRouteType.about:
         page = const AboutScreen();
         showBottomSearch = true;
@@ -119,6 +145,7 @@ class _RootRouter extends StatelessWidget {
         break;
       case AppRouteType.notFound:
         page = const NotFoundScreen();
+        showBottomSearch = true;
         break;
     }
 

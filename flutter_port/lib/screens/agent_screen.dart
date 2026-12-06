@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
@@ -31,6 +32,7 @@ class AgentScreen extends StatefulWidget {
 
 class _AgentScreenState extends State<AgentScreen> {
   final TextEditingController _queryCtrl = TextEditingController();
+  late final FocusNode _queryFocus;
   AgentMode _mode = AgentMode.briefing;
   bool _running = false;
   String? _activeQuery;
@@ -41,8 +43,26 @@ class _AgentScreenState extends State<AgentScreen> {
   int? _resultTopicId;
 
   @override
+  void initState() {
+    super.initState();
+    _queryFocus = FocusNode(onKeyEvent: _handleQueryKeyEvent);
+  }
+
+  KeyEventResult _handleQueryKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.enter &&
+        !HardwareKeyboard.instance.isShiftPressed &&
+        !_running) {
+      _runMission(_queryCtrl.text);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
   void dispose() {
     _queryCtrl.dispose();
+    _queryFocus.dispose();
     super.dispose();
   }
 
@@ -106,7 +126,11 @@ class _AgentScreenState extends State<AgentScreen> {
       var trendList = const <ArticleData>[];
       if (includeTrends) {
         setStepProgress(2);
-        final latestRes = await NewsRepository.latest(limit: 12);
+        final latestRes = await NewsRepository.latest(
+          page: 1,
+          limit: 12,
+          explain: false,
+        );
         if (!mounted) return;
         trendList = latestRes.data;
       }
@@ -151,8 +175,11 @@ class _AgentScreenState extends State<AgentScreen> {
       state.t('agent_mission_4'),
     ];
 
+    final isWide = MediaQuery.sizeOf(context).width >= 768;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 40),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 22, isWide ? 24 : 16, 40),
       children: [
         Center(
           child: ConstrainedBox(
@@ -278,8 +305,11 @@ class _AgentScreenState extends State<AgentScreen> {
                     children: [
                       TextField(
                         controller: _queryCtrl,
+                        focusNode: _queryFocus,
                         minLines: 2,
                         maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _runMission(_queryCtrl.text),
                         decoration: InputDecoration(
                           hintText: state.t('agent_input_placeholder'),
                           filled: false,
@@ -291,8 +321,15 @@ class _AgentScreenState extends State<AgentScreen> {
                       ),
                       const SizedBox(height: 10),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          if (isWide)
+                            Text(
+                              state.t('shift_enter_hint'),
+                              style: TextStyle(fontSize: 11.5, color: c.muted),
+                            )
+                          else
+                            const SizedBox.shrink(),
                           PillButton(
                             label: _running
                                 ? state.t('agent_running')

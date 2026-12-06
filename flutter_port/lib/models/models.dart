@@ -99,6 +99,38 @@ class ArticleData {
       };
 }
 
+class ArticlesPagination {
+  const ArticlesPagination({
+    this.page,
+    this.limit,
+    this.total,
+    this.totalPages,
+    this.hasNext,
+    this.hasPrev,
+  });
+
+  final int? page;
+  final int? limit;
+  final int? total;
+  final int? totalPages;
+  final bool? hasNext;
+  final bool? hasPrev;
+
+  factory ArticlesPagination.fromJson(Object? raw) {
+    final json = asMap(raw) ?? const <String, dynamic>{};
+    final rawHasNext = json['has_next'] ?? json['hasNext'];
+    final rawHasPrev = json['has_prev'] ?? json['hasPrev'];
+    return ArticlesPagination(
+      page: toInt(json['page']),
+      limit: toInt(json['limit']),
+      total: toInt(json['total']),
+      totalPages: toInt(json['total_pages'] ?? json['totalPages']),
+      hasNext: rawHasNext is bool ? rawHasNext : null,
+      hasPrev: rawHasPrev is bool ? rawHasPrev : null,
+    );
+  }
+}
+
 class ArticlesResponse {
   const ArticlesResponse({
     this.code,
@@ -106,6 +138,7 @@ class ArticlesResponse {
     this.message,
     required this.data,
     this.topicId,
+    this.pagination,
   });
 
   final int? code;
@@ -113,16 +146,21 @@ class ArticlesResponse {
   final String? message;
   final List<ArticleData> data;
   final int? topicId;
+  final ArticlesPagination? pagination;
 
   factory ArticlesResponse.fromJson(Object? raw) {
     final json = asMap(raw) ?? const <String, dynamic>{};
     final list = json['data'] is List ? json['data'] as List : const [];
+    final rawPagination = asMap(json['pagination']);
     return ArticlesResponse(
       code: toInt(json['code']),
       status: toStr(json['status']),
       message: toStr(json['message']),
       topicId: toInt(json['topicId'] ?? json['topic_id']),
       data: list.map(ArticleData.fromJson).toList(),
+      pagination: rawPagination != null
+          ? ArticlesPagination.fromJson(rawPagination)
+          : null,
     );
   }
 }

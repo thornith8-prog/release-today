@@ -14,12 +14,22 @@ export interface ArticleData {
   status?: boolean;
 }
 
+export interface ArticlesPagination {
+  page?: number;
+  limit?: number;
+  total?: number;
+  totalPages?: number;
+  hasNext?: boolean;
+  hasPrev?: boolean;
+}
+
 export interface ArticlesResponse {
   code?: number;
   status?: string;
   message?: string;
   data: ArticleData[];
   topicId?: number;
+  pagination?: ArticlesPagination;
 }
 
 export interface PartnerItem {
@@ -300,12 +310,31 @@ function parseArticle(raw: unknown): ArticleData {
 export function parseArticlesResponse(raw: unknown): ArticlesResponse {
   const json = asRecord(raw) ?? {};
   const list = Array.isArray(json.data) ? json.data : [];
+  const rawPagination = asRecord(json.pagination);
+  const pagination: ArticlesPagination | undefined = rawPagination
+    ? {
+        page: toInt(rawPagination.page),
+        limit: toInt(rawPagination.limit),
+        total: toInt(rawPagination.total),
+        totalPages: toInt(rawPagination.total_pages ?? rawPagination.totalPages),
+        hasNext:
+          typeof (rawPagination.has_next ?? rawPagination.hasNext) === 'boolean'
+            ? Boolean(rawPagination.has_next ?? rawPagination.hasNext)
+            : undefined,
+        hasPrev:
+          typeof (rawPagination.has_prev ?? rawPagination.hasPrev) === 'boolean'
+            ? Boolean(rawPagination.has_prev ?? rawPagination.hasPrev)
+            : undefined,
+      }
+    : undefined;
+
   return {
     code: toInt(json.code),
     status: toStr(json.status),
     message: toStr(json.message),
     topicId: toInt(json.topicId ?? json.topic_id),
     data: list.map(parseArticle),
+    pagination,
   };
 }
 

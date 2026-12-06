@@ -113,7 +113,7 @@ export function AgentPage() {
         if (selectedMode === 'trends') {
           updateStep('latest', 'active');
           try {
-            const latestRes = await NewsRepository.latest(0, 12);
+            const latestRes = await NewsRepository.latest(1, 12, false);
             if (runId !== runSeqRef.current) return;
             trendingOverlapCount = latestRes.data.length;
           } catch {

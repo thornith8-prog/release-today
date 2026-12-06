@@ -1,6 +1,85 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:intl/intl.dart';
 
 import '../models/models.dart';
+
+const int profilePhotoMaxBytes = 5 * 1024 * 1024; // 5 MB
+const List<String> profilePhotoAllowedExtensions = [
+  'jpg',
+  'jpeg',
+  'png',
+  'webp',
+  'gif',
+];
+
+class ProfilePhotoSelection {
+  const ProfilePhotoSelection({
+    required this.bytes,
+    required this.filename,
+    required this.mimeType,
+  });
+
+  final Uint8List bytes;
+  final String filename;
+  final String mimeType;
+}
+
+String? detectProfilePhotoMimeType(String filename, {String? mimeType}) {
+  final rawMime = (mimeType ?? '').trim().toLowerCase();
+  if (rawMime.isNotEmpty) {
+    final normalized = rawMime == 'image/jpg' ? 'image/jpeg' : rawMime;
+    if (normalized == 'image/jpeg' ||
+        normalized == 'image/png' ||
+        normalized == 'image/webp' ||
+        normalized == 'image/gif') {
+      return normalized;
+    }
+    return null;
+  }
+
+  final cleanName = filename.trim().toLowerCase();
+  final dotIdx = cleanName.lastIndexOf('.');
+  if (dotIdx < 0 || dotIdx == cleanName.length - 1) return null;
+  switch (cleanName.substring(dotIdx + 1)) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'png':
+      return 'image/png';
+    case 'webp':
+      return 'image/webp';
+    case 'gif':
+      return 'image/gif';
+    default:
+      return null;
+  }
+}
+
+/// Returns `null` when valid, or a translation error key when invalid.
+String? validateProfilePhoto({
+  required String filename,
+  required int byteLength,
+  String? mimeType,
+}) {
+  if (byteLength <= 0) return 'profile_photo_empty';
+  if (byteLength > profilePhotoMaxBytes) return 'profile_photo_too_large';
+  if (detectProfilePhotoMimeType(filename, mimeType: mimeType) == null) {
+    return 'profile_photo_invalid_type';
+  }
+  return null;
+}
+
+String formatPhotoFileSize(int bytes) {
+  if (bytes <= 0) return '0 B';
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) {
+    final kb = (bytes / 1024).round();
+    return '${kb < 1 ? 1 : kb} KB';
+  }
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
 
 class ProfileFormState {
   final String firstName;
@@ -53,22 +132,71 @@ ProfileFormState formFromProfile(UserProfile? profile) {
   );
 }
 
-UserProfileUpdatePayload buildProfileUpdatePayload(ProfileFormState form) {
-  String? normalize(String value) {
-    final trimmed = value.trim();
-    return trimmed.isEmpty ? null : trimmed;
-  }
-
+UserProfileUpdatePayload buildProfileUpdatePayload(
+  ProfileFormState form, {
+  Map<String, dynamic>? preferences,
+}) {
   return UserProfileUpdatePayload(
-    firstName: normalize(form.firstName),
-    lastName: normalize(form.lastName),
-    phoneNumber: normalize(form.phoneNumber),
-    avatarUrl: normalize(form.avatarUrl),
-    bio: normalize(form.bio),
+    firstName: form.firstName.trim(),
+    lastName: form.lastName.trim(),
+    phoneNumber: form.phoneNumber.trim(),
+    avatarUrl: form.avatarUrl.trim(),
+    bio: form.bio.trim(),
+    preferences: preferences,
   );
 }
 
-bool isProfileFormDirty(ProfileFormState form, UserProfile? profile) {
+/// Builds multipart/form-data fields compatible with both PUT /profile and POST /profile.
+/// When [hasSelectedPhoto] is true, `avatar_url` is omitted so the uploaded photo file URL
+/// persisted by the backend is not overwritten by a stale URL.
+Map<String, String> buildProfileMultipartFields(
+  ProfileFormState form, {
+  Map<String, dynamic>? preferences,
+  bool hasSelectedPhoto = false,
+}) {
+  final fields = <String, String>{
+    'first_name': form.firstName.trim(),
+    'last_name': form.lastName.trim(),
+    'phone_number': form.phoneNumber.trim(),
+    'bio': form.bio.trim(),
+  };
+  if (!hasSelectedPhoto) {
+    fields['avatar_url'] = form.avatarUrl.trim();
+  }
+  if (preferences != null) {
+    fields['preferences'] = jsonEncode(preferences);
+  }
+  return fields;
+}
+
+Map<String, String> buildProfileMultipartFieldsFromPayload(
+  UserProfileUpdatePayload payload, {
+  Map<String, dynamic>? preferences,
+  bool hasSelectedPhoto = false,
+}) {
+  final fields = <String, String>{
+    'first_name': (payload.firstName ?? '').trim(),
+    'last_name': (payload.lastName ?? '').trim(),
+    'phone_number': (payload.phoneNumber ?? '').trim(),
+    'bio': (payload.bio ?? '').trim(),
+  };
+  if (!hasSelectedPhoto) {
+    fields['avatar_url'] = (payload.avatarUrl ?? '').trim();
+  }
+  final resolvedPrefs = preferences ?? payload.preferences;
+  if (resolvedPrefs != null) {
+    fields['preferences'] = jsonEncode(resolvedPrefs);
+  }
+  return fields;
+}
+
+bool isProfileFormDirty(
+  ProfileFormState form,
+  UserProfile? profile, {
+  bool profileMissing = false,
+  bool hasSelectedPhoto = false,
+}) {
+  if (profileMissing || hasSelectedPhoto) return true;
   final base = formFromProfile(profile);
   return form.firstName.trim() != base.firstName.trim() ||
       form.lastName.trim() != base.lastName.trim() ||

@@ -127,6 +127,8 @@ class _ChatPageState extends State<ChatPage> {
             children: [
               ListView(
                 controller: _scrollController,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
                 children: [
                   Center(
@@ -202,6 +204,7 @@ class _ChatPageState extends State<ChatPage> {
                 constraints: const BoxConstraints(maxWidth: 820),
                 child: PromptSearchBar(
                   isLoading: widget.isSearching,
+                  showHint: MediaQuery.sizeOf(context).width >= 960,
                   onSubmit: widget.onSubmitFollowUp,
                 ),
               ),

@@ -235,6 +235,16 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'profile_invalid_avatar_url':
         'Avatar URL must start with http:// or https://',
     'profile_open': 'Open user profile',
+    'profile_photo_label': 'Profile photo',
+    'profile_photo_upload': 'Upload photo',
+    'profile_photo_change': 'Change photo',
+    'profile_photo_remove': 'Remove photo',
+    'profile_photo_formats': 'JPEG, PNG, WebP, or GIF · max 5 MB',
+    'profile_photo_selected': 'Ready to upload',
+    'profile_photo_invalid_type':
+        'Please choose a JPEG, PNG, WebP, or GIF image.',
+    'profile_photo_too_large': 'Profile photo must be 5 MB or smaller.',
+    'profile_photo_empty': 'Selected image file is empty.',
     'offline_banner':
         'No internet connection. Data will automatically reload once reconnected.',
     'reconnected_banner': 'Back online — restoring data…',
@@ -280,6 +290,65 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'ads_disabled_globally': 'Ads are currently turned off site-wide.',
     'ads_preference_updated': 'Ad preference updated.',
     'ads_preference_update_failed': 'Could not update ad preference.',
+    'for_fun': 'For Fun',
+    'fun_title': 'Khmer Voice Studio',
+    'fun_subtitle':
+        'Type any Khmer phrase and turn it into expressive spoken audio. Play, download, or share for fun — nothing is ever saved.',
+    'fun_meta_line':
+        'Khmer TTS · Woman & Man voices · 40s max · No history saved',
+    'fun_voice_label': 'Voice',
+    'fun_voice_woman': 'Woman',
+    'fun_voice_man': 'Man',
+    'fun_input_label': 'Khmer text to speak',
+    'fun_input_placeholder':
+        'វាយអក្សរខ្មែរនៅទីនេះ... ឧទាហរណ៍៖ សួស្តីអ្នកទាំងអស់គ្នា ថ្ងៃនេះអាកាសធាតុល្អណាស់!',
+    'fun_chars_counter': '{count} / {max} chars',
+    'fun_duration_estimate': '~{seconds}s / {max}s voice',
+    'fun_limit_reached': '40s character limit reached ({max} chars max)',
+    'fun_trimmed_notice': 'Text was trimmed to the {max}-character (~40s) limit.',
+    'fun_presets_label': 'Try a Khmer starter',
+    'fun_preset_greeting': 'Warm greeting',
+    'fun_preset_news': 'News flash',
+    'fun_preset_proverb': 'Khmer proverb',
+    'fun_preset_fun': 'Fun shoutout',
+    'fun_generate_btn': 'Generate Voice',
+    'fun_generating_btn': 'Generating voice…',
+    'fun_clear_btn': 'Clear',
+    'fun_shortcut_hint': 'Ctrl/⌘ + Enter to generate',
+    'fun_player_title': 'Generated Voice Clip',
+    'fun_player_empty_title': 'Ready to speak Khmer',
+    'fun_player_empty_desc':
+        'Enter Khmer text above and press Generate Voice. Your audio clip will play right here — up to 40 seconds, never stored.',
+    'fun_play': 'Play voice',
+    'fun_pause': 'Pause voice',
+    'fun_replay': 'Replay from start',
+    'fun_speed': 'Playback speed',
+    'fun_mute': 'Mute',
+    'fun_unmute': 'Unmute',
+    'fun_download': 'Download audio',
+    'fun_downloaded_toast': 'Voice clip saved to your device.',
+    'fun_saved_file_toast': 'Saved voice clip: {file}',
+    'fun_download_failed_toast': 'Could not save voice clip to device.',
+    'fun_share_audio': 'Share audio',
+    'fun_share_social_label': 'Share to social media',
+    'fun_share_hint':
+        'Tap Share audio to attach the clip directly to Telegram, Messenger, or other apps, or share the studio link below.',
+    'fun_copy_link': 'Copy link',
+    'fun_discard_clip': 'Discard clip',
+    'fun_clip_discarded_toast': 'Voice clip cleared from memory.',
+    'fun_no_history_note': 'Just for fun — audio is temporary and never saved.',
+    'fun_error_empty': 'Please enter some Khmer text before generating voice.',
+    'fun_error_too_long':
+        'Text exceeds the 40-second voice limit ({max} characters maximum).',
+    'fun_error_khmer_required':
+        'Please include Khmer script (អក្សរខ្មែរ) so the Khmer TTS model can speak it naturally.',
+    'fun_error_model_loading':
+        'The Khmer voice service is waking up. Please try again in a few seconds.',
+    'fun_error_generic':
+        'Could not generate voice right now. Please try again in a moment.',
+    'fun_clip_ready_toast': 'Khmer voice clip is ready to play!',
+    'fun_share_fallback_toast':
+        'Link copied! Download the audio file to attach it directly.',
   },
   LanguageCode.km: {
     'app_name': 'Release Today',
@@ -507,6 +576,16 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'profile_invalid_avatar_url':
         'តំណរូបភាពត្រូវតែចាប់ផ្ដើមដោយ http:// ឬ https://',
     'profile_open': 'បើកប្រវត្តិរូបអ្នកប្រើប្រាស់',
+    'profile_photo_label': 'រូបភាពប្រវត្តិរូប',
+    'profile_photo_upload': 'បង្ហោះរូបភាព',
+    'profile_photo_change': 'ប្ដូររូបភាព',
+    'profile_photo_remove': 'ដករូបភាពចេញ',
+    'profile_photo_formats': 'JPEG, PNG, WebP ឬ GIF · អតិបរមា 5 MB',
+    'profile_photo_selected': 'ត្រៀមបង្ហោះ',
+    'profile_photo_invalid_type':
+        'សូមជ្រើសរើសរូបភាពប្រភេទ JPEG, PNG, WebP ឬ GIF។',
+    'profile_photo_too_large': 'រូបភាពប្រវត្តិរូបត្រូវមានទំហំមិនលើសពី 5 MB។',
+    'profile_photo_empty': 'ឯកសាររូបភាពដែលបានជ្រើសរើសគឺទទេ។',
     'offline_banner':
         'គ្មានការតភ្ជាប់អ៊ីនធឺណិត។ ទិន្នន័យនឹងផ្ទុកឡើងវិញដោយស្វ័យប្រវត្តិនៅពេលភ្ជាប់ឡើងវិញ។',
     'reconnected_banner': 'បានភ្ជាប់អ៊ីនធឺណិតឡើងវិញ — កំពុងផ្ទុកទិន្នន័យឡើងវិញ…',
@@ -550,6 +629,65 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'ads_disabled_globally': 'ពាណិជ្ជកម្មត្រូវបានបិទនៅទូទាំងគេហទំព័រ។',
     'ads_preference_updated': 'បានធ្វើបច្ចុប្បន្នភាពការកំណត់ពាណិជ្ជកម្ម។',
     'ads_preference_update_failed': 'មិនអាចធ្វើបច្ចុប្បន្នភាពការកំណត់ពាណិជ្ជកម្មបានទេ។',
+    'for_fun': 'សម្រាប់ភាពសប្បាយ',
+    'fun_title': 'បង្កើតសំឡេងខ្មែរ (For Fun)',
+    'fun_subtitle':
+        'វាយអក្សរខ្មែរដើម្បីបំប្លែងជាសំឡេងនិយាយភ្លាមៗ។ អាចចាក់ស្ដាប់ ទាញយក ឬចែករំលែកលេងកម្សាន្ត — មិនរក្សាទុកប្រវត្តិឡើយ។',
+    'fun_meta_line':
+        'សំឡេងខ្មែរ · សំឡេងស្រី និងប្រុស · អតិបរមា ៤០ វិនាទី · មិនរក្សាទុកប្រវត្តិ',
+    'fun_voice_label': 'ជ្រើសរើសសំឡេង',
+    'fun_voice_woman': 'ស្រី',
+    'fun_voice_man': 'ប្រុស',
+    'fun_input_label': 'អត្ថបទភាសាខ្មែរសម្រាប់បង្កើតសំឡេង',
+    'fun_input_placeholder':
+        'វាយអក្សរខ្មែរនៅទីនេះ... ឧទាហរណ៍៖ សួស្តីអ្នកទាំងអស់គ្នា ថ្ងៃនេះអាកាសធាតុល្អណាស់!',
+    'fun_chars_counter': '{count} / {max} តួអក្សរ',
+    'fun_duration_estimate': '~{seconds}វិ / {max}វិ',
+    'fun_limit_reached': 'ដល់កម្រិតអតិបរមា ៤០ វិនាទីហើយ ({max} តួអក្សរ)',
+    'fun_trimmed_notice': 'អត្ថបទត្រូវបានកាត់ត្រឹម {max} តួអក្សរ (~៤០ វិនាទី)។',
+    'fun_presets_label': 'សាកល្បងឃ្លាខ្មែរគំរូ',
+    'fun_preset_greeting': 'សួស្តីមិត្តភក្តិ',
+    'fun_preset_news': 'ដំណឹងខ្លីៗ',
+    'fun_preset_proverb': 'សុភាសិតខ្មែរ',
+    'fun_preset_fun': 'សារលេងកម្សាន្ត',
+    'fun_generate_btn': 'បង្កើតសំឡេង',
+    'fun_generating_btn': 'កំពុងបង្កើតសំឡេង…',
+    'fun_clear_btn': 'លុបអត្ថបទ',
+    'fun_shortcut_hint': 'ចុច Ctrl/⌘ + Enter ដើម្បីបង្កើត',
+    'fun_player_title': 'សំឡេងដែលបានបង្កើត',
+    'fun_player_empty_title': 'ត្រៀមខ្លួនបង្កើតសំឡេងខ្មែរ',
+    'fun_player_empty_desc':
+        'វាយអក្សរខ្មែរខាងលើ ហើយចុច បង្កើតសំឡេង។ សំឡេងនឹងបង្ហាញនៅទីនេះ — កម្រិតអតិបរមា ៤០ វិនាទី និងមិនរក្សាទុកឡើយ។',
+    'fun_play': 'ចាក់សំឡេង',
+    'fun_pause': 'ផ្អាកសំឡេង',
+    'fun_replay': 'ចាក់ម្ដងទៀត',
+    'fun_speed': 'ល្បឿនចាក់',
+    'fun_mute': 'បិទសំឡេង',
+    'fun_unmute': 'បើកសំឡេង',
+    'fun_download': 'ទាញយកសំឡេង',
+    'fun_downloaded_toast': 'បានរក្សាទុកឯកសារសំឡេងទៅក្នុងឧបករណ៍របស់អ្នកហើយ។',
+    'fun_saved_file_toast': 'បានរក្សាទុកសំឡេង៖ {file}',
+    'fun_download_failed_toast': 'មិនអាចរក្សាទុកឯកសារសំឡេងទៅក្នុងឧបករណ៍បានទេ។',
+    'fun_share_audio': 'ចែករំលែកសំឡេង',
+    'fun_share_social_label': 'ចែករំលែកទៅបណ្ដាញសង្គម',
+    'fun_share_hint':
+        'ចុច ចែករំលែកសំឡេង ដើម្បីផ្ញើឯកសារសំឡេងផ្ទាល់ទៅ Telegram ឬកម្មវិធីផ្សេងៗ ឬចែករំលែកតំណខាងក្រោម។',
+    'fun_copy_link': 'ចម្លងតំណ',
+    'fun_discard_clip': 'លុបសំឡេងនេះ',
+    'fun_clip_discarded_toast': 'បានលុបសំឡេងចេញពីអង្គចងចាំហើយ។',
+    'fun_no_history_note': 'សម្រាប់ភាពសប្បាយប៉ុណ្ណោះ — សំឡេងមិនត្រូវបានរក្សាទុកឡើយ។',
+    'fun_error_empty': 'សូមវាយអក្សរខ្មែរជាមុនសិន មុនពេលបង្កើតសំឡេង។',
+    'fun_error_too_long':
+        'អត្ថបទលើសកម្រិតសំឡេង ៤០ វិនាទីហើយ (អតិបរមា {max} តួអក្សរ)។',
+    'fun_error_khmer_required':
+        'សូមបញ្ចូលអក្សរខ្មែរ ដើម្បីឱ្យម៉ូដែលសំឡេងខ្មែរអាចអានបានច្បាស់។',
+    'fun_error_model_loading':
+        'សេវាបង្កើតសំឡេងខ្មែរកំពុងចាប់ផ្ដើមដំណើរការ។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។',
+    'fun_error_generic':
+        'មិនអាចបង្កើតសំឡេងបាននៅពេលនេះទេ។ សូមព្យាយាមម្ដងទៀត។',
+    'fun_clip_ready_toast': 'សំឡេងខ្មែររួចរាល់សម្រាប់ស្ដាប់ហើយ!',
+    'fun_share_fallback_toast':
+        'បានចម្លងតំណហើយ! សូមទាញយកសំឡេងដើម្បីបង្ហោះលើបណ្ដាញសង្គម។',
   },
 };
 

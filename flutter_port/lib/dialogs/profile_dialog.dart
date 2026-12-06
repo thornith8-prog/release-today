@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
@@ -7,6 +11,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
+import '../utils/file_bytes_reader.dart';
 import '../utils/profile_utils.dart';
 
 class ProfileDialogOverlay extends StatefulWidget {
@@ -25,10 +30,14 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
 
   UserProfile? _profile;
   UserAdPreference? _adPref;
+  bool _profileMissing = false;
   bool _loading = true;
   bool _saving = false;
   bool _updatingAds = false;
+  String? _loadError;
   String? _error;
+  String? _photoError;
+  ProfilePhotoSelection? _selectedPhoto;
 
   @override
   void initState() {
@@ -57,18 +66,21 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
   Future<void> _loadProfile() async {
     setState(() {
       _loading = true;
+      _loadError = null;
       _error = null;
+      _photoError = null;
+      _selectedPhoto = null;
+      _profileMissing = false;
     });
+
+    final adPrefFuture = AdsRepository.getPreference()
+        .then<UserAdPreference?>((v) => v)
+        .catchError((_) => null);
+
     try {
-      final results = await Future.wait<Object?>([
-        ProfileRepository.get(),
-        AdsRepository.getPreference()
-            .then<UserAdPreference?>((v) => v)
-            .catchError((_) => null),
-      ]);
+      final profile = await ProfileRepository.get();
+      final adPref = await adPrefFuture;
       if (!mounted) return;
-      final profile = results[0] as UserProfile;
-      final adPref = results[1] as UserAdPreference?;
       final form = formFromProfile(profile);
       _firstNameCtrl.text = form.firstName;
       _lastNameCtrl.text = form.lastName;
@@ -78,46 +90,196 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
       setState(() {
         _profile = profile;
         _adPref = adPref;
+        _profileMissing = false;
+        _loadError = null;
         _loading = false;
       });
     } on ApiException catch (e) {
+      final adPref = await adPrefFuture;
       if (!mounted) return;
-      setState(() {
-        _error = e.message.isNotEmpty
-            ? e.message
-            : context.appStateRead.t('profile_load_failed');
-        _loading = false;
-      });
+      if (e.statusCode == 404) {
+        _firstNameCtrl.clear();
+        _lastNameCtrl.clear();
+        _phoneCtrl.clear();
+        _avatarCtrl.clear();
+        _bioCtrl.clear();
+        setState(() {
+          _profile = null;
+          _adPref = adPref;
+          _profileMissing = true;
+          _loadError = null;
+          _error = null;
+          _loading = false;
+        });
+      } else {
+        setState(() {
+          _adPref = adPref;
+          _loadError = e.message.isNotEmpty
+              ? e.message
+              : context.appStateRead.t('profile_load_failed');
+          _loading = false;
+        });
+      }
     } catch (_) {
+      final adPref = await adPrefFuture;
       if (!mounted) return;
       setState(() {
-        _error = context.appStateRead.t('profile_load_failed');
+        _adPref = adPref;
+        _loadError = context.appStateRead.t('profile_load_failed');
         _loading = false;
       });
     }
   }
 
+  Future<Uint8List?> _readPickedFileBytes(PlatformFile file) async {
+    if (file.bytes != null && file.bytes!.isNotEmpty) {
+      return file.bytes;
+    }
+    if (file.readStream != null) {
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in file.readStream!) {
+        builder.add(chunk);
+        if (builder.length > profilePhotoMaxBytes + 1) {
+          break;
+        }
+      }
+      final collected = builder.takeBytes();
+      if (collected.isNotEmpty) return collected;
+    }
+    if (!kIsWeb && file.path != null && file.path!.trim().isNotEmpty) {
+      return readFileBytesFromPath(file.path!);
+    }
+    return null;
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    if (_saving || _loading || _loadError != null) return;
+    final state = context.appStateRead;
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: profilePhotoAllowedExtensions,
+        withData: true,
+      );
+      if (!mounted || picked == null || picked.files.isEmpty) return;
+      final file = picked.files.first;
+      final filename =
+          file.name.trim().isNotEmpty ? file.name.trim() : 'profile-photo.jpg';
+      if (file.size > profilePhotoMaxBytes) {
+        setState(() => _photoError = state.t('profile_photo_too_large'));
+        return;
+      }
+      final bytes = await _readPickedFileBytes(file);
+      if (!mounted) return;
+      if (bytes == null || bytes.isEmpty) {
+        setState(() => _photoError = state.t('profile_photo_empty'));
+        return;
+      }
+      final validationError = validateProfilePhoto(
+        filename: filename,
+        byteLength: bytes.length,
+      );
+      if (validationError != null) {
+        setState(() => _photoError = state.t(validationError));
+        return;
+      }
+      final mimeType = detectProfilePhotoMimeType(filename) ?? 'image/jpeg';
+      setState(() {
+        _selectedPhoto = ProfilePhotoSelection(
+          bytes: bytes,
+          filename: filename,
+          mimeType: mimeType,
+        );
+        _photoError = null;
+        _error = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _photoError = state.t('profile_photo_invalid_type'));
+    }
+  }
+
+  void _clearSelectedPhoto() {
+    setState(() {
+      _selectedPhoto = null;
+      _photoError = null;
+    });
+  }
+
   Future<void> _saveProfile() async {
     final state = context.appStateRead;
     final avatarRaw = _avatarCtrl.text.trim();
-    if (avatarRaw.isNotEmpty && toSafeHttpUrl(avatarRaw) == null) {
+    if (_selectedPhoto == null &&
+        avatarRaw.isNotEmpty &&
+        toSafeHttpUrl(avatarRaw) == null) {
       setState(() => _error = state.t('profile_invalid_avatar_url'));
       return;
+    }
+
+    if (_selectedPhoto != null) {
+      final validationError = validateProfilePhoto(
+        filename: _selectedPhoto!.filename,
+        byteLength: _selectedPhoto!.bytes.length,
+        mimeType: _selectedPhoto!.mimeType,
+      );
+      if (validationError != null) {
+        setState(() => _photoError = state.t(validationError));
+        return;
+      }
     }
 
     setState(() {
       _saving = true;
       _error = null;
+      _photoError = null;
     });
     try {
-      final payload = buildProfileUpdatePayload(_currentForm);
-      final updated = await ProfileRepository.update(payload);
+      final payload = buildProfileUpdatePayload(
+        _currentForm,
+        preferences: _profile?.preferences,
+      );
+      UserProfile updated;
+      if (_profileMissing) {
+        updated = await ProfileRepository.create(
+          payload,
+          photo: _selectedPhoto,
+          preferences: _profile?.preferences,
+        );
+      } else {
+        try {
+          updated = await ProfileRepository.update(
+            payload,
+            photo: _selectedPhoto,
+            preferences: _profile?.preferences,
+          );
+        } on ApiException catch (e) {
+          if (e.statusCode == 404) {
+            updated = await ProfileRepository.create(
+              payload,
+              photo: _selectedPhoto,
+              preferences: _profile?.preferences,
+            );
+          } else {
+            rethrow;
+          }
+        }
+      }
       if (!mounted) return;
+      final nextForm = formFromProfile(updated);
+      _firstNameCtrl.text = nextForm.firstName;
+      _lastNameCtrl.text = nextForm.lastName;
+      _phoneCtrl.text = nextForm.phoneNumber;
+      _avatarCtrl.text = nextForm.avatarUrl;
+      _bioCtrl.text = nextForm.bio;
       await state.syncUserFromProfile(updated);
+      if (!mounted) return;
       setState(() {
         _profile = updated;
+        _profileMissing = false;
+        _selectedPhoto = null;
       });
       state.showToast(state.t('profile_updated'), type: ToastType.success);
+      state.closeProfileDialog();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -160,7 +322,13 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
       email: _profile?.email ?? user?.email,
     );
     final safeAvatar = toSafeHttpUrl(_avatarCtrl.text) ?? _profile?.avatarUrl;
-    final dirty = !_loading && isProfileFormDirty(_currentForm, _profile);
+    final dirty = !_loading &&
+        isProfileFormDirty(
+          _currentForm,
+          _profile,
+          profileMissing: _profileMissing,
+          hasSelectedPhoto: _selectedPhoto != null,
+        );
 
     final adsAdminDisabled = _adPref?.adminAdsDisabled ??
         state.adsConfig?.adminAdsDisabled ??
@@ -175,13 +343,13 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
       child: Material(
         color: Colors.black.withAlpha(135),
         child: GestureDetector(
-          onTap: state.closeProfileDialog,
+          onTap: _saving ? null : state.closeProfileDialog,
           behavior: HitTestBehavior.opaque,
           child: Center(
             child: GestureDetector(
               onTap: () {},
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+                constraints: const BoxConstraints(maxWidth: 520, maxHeight: 700),
                 child: Container(
                   margin: const EdgeInsets.all(16),
                   padding: const EdgeInsets.all(22),
@@ -217,7 +385,8 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                             ),
                           ),
                           IconButton(
-                            onPressed: state.closeProfileDialog,
+                            onPressed: _saving ? null : state.closeProfileDialog,
+                            tooltip: state.t('close'),
                             icon: Icon(Icons.close_rounded, color: c.muted),
                           ),
                         ],
@@ -262,7 +431,11 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                         children: [
                                           _ProfileAvatarPreview(
                                             url: safeAvatar,
+                                            previewBytes: _selectedPhoto?.bytes,
                                             name: displayName,
+                                            onTap: (_saving || _loadError != null)
+                                                ? null
+                                                : _pickProfilePhoto,
                                           ),
                                           const SizedBox(width: 14),
                                           Expanded(
@@ -338,6 +511,26 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                     ),
                                     const SizedBox(height: 14),
 
+                                    if (_loadError != null) ...[
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: c.danger.withAlpha(24),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: c.danger.withAlpha(90),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _loadError!,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: c.danger,
+                                          ),
+                                        ),
+                                      ),
+                                    ] else ...[
                                     if (_error != null) ...[
                                       Container(
                                         padding: const EdgeInsets.all(10),
@@ -369,6 +562,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                               'profile_first_name_hint',
                                             ),
                                             controller: _firstNameCtrl,
+                                            maxLength: 100,
                                             onChanged: (_) => setState(() {}),
                                           ),
                                         ),
@@ -380,6 +574,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                               'profile_last_name_hint',
                                             ),
                                             controller: _lastNameCtrl,
+                                            maxLength: 100,
                                             onChanged: (_) => setState(() {}),
                                           ),
                                         ),
@@ -391,7 +586,122 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                       hint: state.t('profile_phone_hint'),
                                       controller: _phoneCtrl,
                                       keyboardType: TextInputType.phone,
+                                      maxLength: 50,
                                       onChanged: (_) => setState(() {}),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    // Profile photo upload (multipart/form-data)
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                state.t('profile_photo_label'),
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: c.ink,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              state.t('profile_photo_formats'),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: c.muted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: c.field,
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(color: c.line),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              OutlinedButton.icon(
+                                                onPressed:
+                                                    _saving ? null : _pickProfilePhoto,
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor: c.ink,
+                                                  side: BorderSide(color: c.line),
+                                                  backgroundColor: c.surface,
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(8),
+                                                  ),
+                                                ),
+                                                icon: const Icon(
+                                                  Icons.upload_rounded,
+                                                  size: 16,
+                                                ),
+                                                label: Text(
+                                                  _selectedPhoto != null
+                                                      ? state.t('profile_photo_change')
+                                                      : state.t('profile_photo_upload'),
+                                                  style: const TextStyle(fontSize: 12.5),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: _selectedPhoto != null
+                                                    ? Text(
+                                                        '${_selectedPhoto!.filename} (${formatPhotoFileSize(_selectedPhoto!.bytes.length)})',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          color: c.ink,
+                                                        ),
+                                                      )
+                                                    : Text(
+                                                        state.t('profile_photo_formats'),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          color: c.muted,
+                                                        ),
+                                                      ),
+                                              ),
+                                              if (_selectedPhoto != null)
+                                                IconButton(
+                                                  onPressed:
+                                                      _saving ? null : _clearSelectedPhoto,
+                                                  tooltip: state.t('profile_photo_remove'),
+                                                  icon: Icon(
+                                                    Icons.delete_outline_rounded,
+                                                    size: 18,
+                                                    color: c.danger,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (_photoError != null) ...[
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            _photoError!,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: c.danger,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                     const SizedBox(height: 12),
                                     _LabeledField(
@@ -399,14 +709,39 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                       hint: state.t('profile_avatar_hint'),
                                       controller: _avatarCtrl,
                                       keyboardType: TextInputType.url,
-                                      onChanged: (_) => setState(() {}),
+                                      maxLength: 500,
+                                      suffixIcon: _avatarCtrl.text.isNotEmpty
+                                          ? IconButton(
+                                              tooltip: state.t('close'),
+                                              onPressed: _saving
+                                                  ? null
+                                                  : () {
+                                                      _avatarCtrl.clear();
+                                                      setState(() => _error = null);
+                                                    },
+                                              icon: Icon(
+                                                Icons.close_rounded,
+                                                size: 16,
+                                                color: c.muted,
+                                              ),
+                                            )
+                                          : null,
+                                      onChanged: (_) {
+                                        if (_selectedPhoto != null) {
+                                          _selectedPhoto = null;
+                                          _photoError = null;
+                                        }
+                                        setState(() => _error = null);
+                                      },
                                     ),
                                     const SizedBox(height: 12),
                                     _LabeledField(
                                       label: state.t('profile_bio'),
+                                      trailingLabel: '${_bioCtrl.text.length}/1000',
                                       hint: state.t('profile_bio_hint'),
                                       controller: _bioCtrl,
                                       maxLines: 3,
+                                      maxLength: 1000,
                                       onChanged: (_) => setState(() {}),
                                     ),
                                     const SizedBox(height: 16),
@@ -469,6 +804,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                         ],
                                       ),
                                     ),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -489,24 +825,44 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                             label: Text(state.t('sign_out')),
                           ),
                           const Spacer(),
-                          FilledButton(
-                            onPressed:
-                                (_saving || _loading || !dirty)
-                                    ? null
-                                    : _saveProfile,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: c.accent,
-                              foregroundColor: c.onAccent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                          if (_loadError != null)
+                            FilledButton.icon(
+                              onPressed: _loading ? null : _loadProfile,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: c.accent,
+                                foregroundColor: c.onAccent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                              label: Text(state.t('retry')),
+                            )
+                          else ...[
+                            TextButton(
+                              onPressed: _saving ? null : state.closeProfileDialog,
+                              child: Text(state.t('cancel')),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton(
+                              onPressed:
+                                  (_saving || _loading || !dirty)
+                                      ? null
+                                      : _saveProfile,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: c.accent,
+                                foregroundColor: c.onAccent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: Text(
+                                _saving
+                                    ? state.t('profile_saving')
+                                    : state.t('profile_save'),
                               ),
                             ),
-                            child: Text(
-                              _saving
-                                  ? state.t('profile_saving')
-                                  : state.t('profile_save'),
-                            ),
-                          ),
+                          ],
                         ],
                       ),
                     ],
@@ -526,16 +882,22 @@ class _LabeledField extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.controller,
+    this.trailingLabel,
     this.maxLines = 1,
+    this.maxLength,
     this.keyboardType,
+    this.suffixIcon,
     this.onChanged,
   });
 
   final String label;
+  final String? trailingLabel;
   final String hint;
   final TextEditingController controller;
   final int maxLines;
+  final int? maxLength;
   final TextInputType? keyboardType;
+  final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -544,21 +906,40 @@ class _LabeledField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: c.ink,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: c.ink,
+                ),
+              ),
+            ),
+            if (trailingLabel != null)
+              Text(
+                trailingLabel!,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: c.muted,
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 5),
         TextField(
           controller: controller,
           maxLines: maxLines,
+          maxLength: maxLength,
           keyboardType: keyboardType,
           onChanged: onChanged,
-          decoration: InputDecoration(hintText: hint),
+          decoration: InputDecoration(
+            hintText: hint,
+            counterText: '',
+            suffixIcon: suffixIcon,
+          ),
         ),
       ],
     );
@@ -589,33 +970,83 @@ class _Badge extends StatelessWidget {
 }
 
 class _ProfileAvatarPreview extends StatelessWidget {
-  const _ProfileAvatarPreview({required this.url, required this.name});
+  const _ProfileAvatarPreview({
+    required this.url,
+    required this.name,
+    this.previewBytes,
+    this.onTap,
+  });
 
   final String? url;
   final String name;
+  final Uint8List? previewBytes;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'U';
-    if (url != null && url!.isNotEmpty) {
-      return ClipOval(
+
+    Widget avatar;
+    if (previewBytes != null && previewBytes!.isNotEmpty) {
+      avatar = ClipOval(
+        child: Image.memory(
+          previewBytes!,
+          width: 54,
+          height: 54,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _circle(initial, c.avatar),
+        ),
+      );
+    } else if (url != null && url!.isNotEmpty) {
+      avatar = ClipOval(
         child: CachedNetworkImage(
           imageUrl: url!,
-          width: 52,
-          height: 52,
+          width: 54,
+          height: 54,
           fit: BoxFit.cover,
           errorWidget: (_, __, ___) => _circle(initial, c.avatar),
         ),
       );
+    } else {
+      avatar = _circle(initial, c.avatar);
     }
-    return _circle(initial, c.avatar);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          avatar,
+          if (onTap != null)
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: c.ink,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.surface, width: 2),
+                ),
+                child: Icon(
+                  Icons.camera_alt_rounded,
+                  size: 11,
+                  color: c.surface,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _circle(String initial, Color bg) {
     return Container(
-      width: 52,
-      height: 52,
+      width: 54,
+      height: 54,
       decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Text(

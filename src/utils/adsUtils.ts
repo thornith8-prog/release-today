@@ -137,15 +137,29 @@ export function getSlotsForPlacement(
   config: PublicAdsConfig | null | undefined,
   area: AdPlacementArea,
 ): PublicAdSlot[] {
-  if (!config || !config.adsEnabled) return [];
+  if (
+    !config ||
+    !config.adsEnabled ||
+    !config.globalAdsEnabled ||
+    !config.userAdsEnabled ||
+    config.adminAdsDisabled
+  ) {
+    return [];
+  }
   return config.slots
-    .filter((slot) => normalizeAdPlacement(slot.placement) === area)
+    .filter((slot) => {
+      const byPlacement = normalizeAdPlacement(slot.placement);
+      if (byPlacement === area) return true;
+      const byKey = normalizeAdPlacement(slot.slotKey);
+      return byPlacement === null && byKey === area;
+    })
     .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
 }
 
 /**
  * Resolves strictly allowlisted AdSense <ins> attributes for a PublicAdSlot.
- * Never returns raw HTML or untrusted script content.
+ * Falls back to safe allowlisted attributes in config.headScriptCode when a slot
+ * only specifies a script tag or omits ad_unit_id. Never returns raw HTML.
  */
 export function resolveSlotRenderSpec(
   config: PublicAdsConfig | null | undefined,
@@ -153,38 +167,55 @@ export function resolveSlotRenderSpec(
 ): SafeAdSlotRenderSpec {
   const clientId = resolveEffectiveAdClient(config, slot);
   const snippet = slot.adCode || '';
+  const headSnippet = config?.headScriptCode || '';
 
   const snippetSlotId = normalizeAdSlotId(extractAttr(snippet, 'data-ad-slot'));
+  const headSlotId = normalizeAdSlotId(extractAttr(headSnippet, 'data-ad-slot'));
   const configuredSlotId = normalizeAdSlotId(slot.adUnitId);
-  const placementArea = normalizeAdPlacement(slot.placement);
+  const placementArea =
+    normalizeAdPlacement(slot.placement) ?? normalizeAdPlacement(slot.slotKey);
 
   const snippetFormat = extractAttr(snippet, 'data-ad-format')?.toLowerCase() ?? '';
   const configuredFormat = (slot.adFormat || '').trim().toLowerCase();
+  const headFormat = extractAttr(headSnippet, 'data-ad-format')?.toLowerCase() ?? '';
   const format = ALLOWED_FORMATS.has(snippetFormat)
     ? snippetFormat
     : ALLOWED_FORMATS.has(configuredFormat)
       ? configuredFormat
-      : 'auto';
+      : ALLOWED_FORMATS.has(headFormat)
+        ? headFormat
+        : 'auto';
 
-  let slotId = configuredSlotId ?? snippetSlotId;
+  let slotId = configuredSlotId ?? snippetSlotId ?? headSlotId;
   if (!slotId && (placementArea === 'feed' || slot.slotKey === 'feed_inline')) {
     slotId = DEFAULT_FEED_AD_SLOT;
   }
 
   const snippetLayout = extractAttr(snippet, 'data-ad-layout')?.toLowerCase() ?? '';
+  const headLayout = extractAttr(headSnippet, 'data-ad-layout')?.toLowerCase() ?? '';
   const layout = ALLOWED_LAYOUTS.has(snippetLayout)
     ? snippetLayout
-    : placementArea === 'in_article' && format === 'fluid'
-      ? 'in-article'
-      : undefined;
+    : ALLOWED_LAYOUTS.has(headLayout)
+      ? headLayout
+      : placementArea === 'in_article' && format === 'fluid'
+        ? 'in-article'
+        : undefined;
 
   const snippetLayoutKey = extractAttr(snippet, 'data-ad-layout-key') ?? '';
-  let layoutKey = LAYOUT_KEY_RE.test(snippetLayoutKey) ? snippetLayoutKey : undefined;
+  const headLayoutKey = extractAttr(headSnippet, 'data-ad-layout-key') ?? '';
+  let layoutKey = LAYOUT_KEY_RE.test(snippetLayoutKey)
+    ? snippetLayoutKey
+    : LAYOUT_KEY_RE.test(headLayoutKey) && format === 'fluid' && !layout
+      ? headLayoutKey
+      : undefined;
   if (!layoutKey && format === 'fluid' && !layout && slotId === DEFAULT_FEED_AD_SLOT) {
     layoutKey = DEFAULT_FEED_LAYOUT_KEY;
   }
 
-  const rawFullWidth = extractAttr(snippet, 'data-full-width-responsive')?.toLowerCase();
+  const rawFullWidth = (
+    extractAttr(snippet, 'data-full-width-responsive') ??
+    extractAttr(headSnippet, 'data-full-width-responsive')
+  )?.toLowerCase();
   const fullWidthResponsive: 'true' | 'false' | undefined =
     rawFullWidth === 'true' || rawFullWidth === 'false'
       ? rawFullWidth

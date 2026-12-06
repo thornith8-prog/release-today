@@ -1,0 +1,114 @@
+# Release Today — Search Engine & AI Search Crawler Policy
+# Welcomes traditional search engines and AI answer engines on all public pages.
+
+User-agent: *
+Allow: /
+Allow: /more
+Allow: /agent
+Allow: /for-fun
+Allow: /about
+Allow: /what-we-do
+Allow: /terms
+Allow: /privacy
+Allow: /s/
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /ads.txt
+Disallow: /api/
+Disallow: /topics/
+Disallow: /telegram-support
+
+# Google AdSense Crawlers (explicitly allowed)
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: Google-Display-Ads-Bot
+Allow: /
+
+# AI Search & Answer Engine Crawlers (explicitly allowed)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: YouBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+Sitemap: https://www.releasetoday.online/sitemap.xml

@@ -75,22 +75,45 @@ export function DisplayAdSlot({
 
     let rafId: number | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let intersectionObserver: IntersectionObserver | null = null;
 
-    rafId = window.requestAnimationFrame(() => {
-      if (tryPush()) return;
-      if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => {
-          if (tryPush()) {
-            resizeObserver?.disconnect();
-            resizeObserver = null;
+    const schedulePush = () => {
+      if (pushedRef.current) return;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (tryPush()) return;
+        if (typeof ResizeObserver !== 'undefined' && !resizeObserver) {
+          resizeObserver = new ResizeObserver(() => {
+            if (tryPush()) {
+              resizeObserver?.disconnect();
+              resizeObserver = null;
+            }
+          });
+          resizeObserver.observe(ins);
+        }
+      });
+    };
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            intersectionObserver?.disconnect();
+            intersectionObserver = null;
+            schedulePush();
           }
-        });
-        resizeObserver.observe(ins);
-      }
-    });
+        },
+        { rootMargin: '300px 0px' },
+      );
+      intersectionObserver.observe(ins);
+    } else {
+      schedulePush();
+    }
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
     };
@@ -105,7 +128,7 @@ export function DisplayAdSlot({
       data-ad-slot-container={slot.slotKey}
       data-ad-placement={slot.placement}
       aria-label={slot.name || t('advertisement')}
-      className={adStatus === 'unfilled' ? 'hidden' : `w-full ${className}`.trim()}
+      className={adStatus === 'unfilled' ? 'hidden' : `min-w-0 w-full overflow-hidden ${className}`.trim()}
     >
       {adStatus === 'filled' && (
         <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--color-muted)]">

@@ -7,11 +7,14 @@ Complete Flutter port of the **Release Today** React web application, preserving
 - **More News**: Infinite-scroll news feed seeded from cached home headlines with in-feed ad slots every 3 items and fast cached image loading.
 - **Conversational AI Search & Saved Topics**: Multi-turn chat results, streaming typewriter headlines/summaries, rotating AI search shimmer phrases, topic history pagination, retry per turn, and jump-to-latest button.
 - **News Research Agent**: Three research modes (*Deep Briefing*, *Source Check*, *Trend Scan*), live step execution trace, suggested missions, tracked topics, and synthesized publisher briefings.
+- **For Fun — Khmer Voice Studio**: Ephemeral Khmer text-to-speech generator supporting **Woman** (`Girl`) and **Man** (`Boy`) voices up to **40 seconds** (360 characters), 4 Khmer starter presets, pure Dart PCM WAV waveform decoding and interactive drag/tap scrubber, playback speed (`0.75×`–`1.5×`), local WAV file download, native audio file sharing (`share_plus`), social share links, and zero saved history.
 - **Article Detail & Sharing**: Full article reader with share menu (Copy Link, Telegram, Facebook, LinkedIn, X) and direct publisher launch.
 - **Editorial Pages**: Dynamic cache-first HTML pages (*About Us*, *What We Do*, *Terms & Conditions*, *Privacy Policy*) synced from `/settings`.
 - **Authentication & Forced Password Gate**: Email sign in, sign up, 6-digit OTP verification with resend cooldown, automatic token refresh, `401 TOKEN_EXPIRED` recovery, and non-dismissible `403 PASSWORD_CHANGE_REQUIRED` / `must_change_password` password change flow (`GET /auth/me`, `POST /auth/set-new-password`).
 - **User Profile & Ad Preferences**: Edit profile fields (`GET`/`PUT`/`POST /profile`) and toggle display ads (`PUT /ads/preference`).
 - **Contact Us**: Live submission to `POST /contact-us` with full validation and social links.
+- **Bilingual SEO & AI SEO (Flutter Web)**: Includes `web/index.html` (bilingual `km` + `en` OpenGraph, Twitter Card, `hreflang`, Schema.org `Organization`/`WebSite`/`WebApplication`/`FAQPage` JSON-LD), `web/robots.txt`, `web/llms.txt`, and `web/llms-full.txt`.
+- **Mobile & Desktop Parity**: Unified responsive layout across Android, iOS, macOS, Windows, Linux, and Web — collapsible desktop sidebar (`>= 960px`) + mobile swipe-left-to-dismiss drawer, persistent docked bottom AI search bar on Home/More/Article/Editorial pages, mouse/trackpad/touch drag scrolling + desktop `<`/`>` buttons on horizontal carousels, tap-outside & scroll-drag keyboard dismissal on mobile, and desktop keyboard shortcuts (`Esc` to close modals/drawer, `Ctrl/⌘ + B` to toggle sidebar, `Alt + ←` / `⌘ + [` to navigate back, `Enter` / `Shift + Enter` in Search & Agent, `Ctrl/⌘ + Enter` to generate voice in For Fun).
 - **Animations & Performance**: Sidebar click ripple + press scale + active indicator pop, smooth page-open fade/slide/scale transitions, animated drawer & collapsible desktop sidebar, SWR local feed caching, HTTP Keep-Alive + concurrent `GET` deduplication, automatic offline detection & data recovery, and optimized cached image decoding.
 
 ## Getting Started
@@ -19,7 +22,18 @@ Complete Flutter port of the **Release Today** React web application, preserving
 ```bash
 cd flutter_port
 flutter pub get
-flutter run
+
+# Mobile (Android / iOS)
+flutter run -d android
+flutter run -d ios
+
+# Desktop (macOS / Windows / Linux)
+flutter run -d macos
+flutter run -d windows
+flutter run -d linux
+
+# Web
+flutter run -d chrome
 ```
 
 ### Optional Environment Overrides (`--dart-define`)
@@ -27,5 +41,7 @@ flutter run
 ```bash
 flutter run \
   --dart-define=NEWS_API_URL=https://news-ai-d115c798.fastapicloud.dev \
-  --dart-define=SHARE_BASE_URL=https://www.releasetoday.online
+  --dart-define=SHARE_BASE_URL=https://www.releasetoday.online \
+  --dart-define=KHMER_TTS_URL=https://www.releasetoday.online/api/khmer-tts
 ```
+

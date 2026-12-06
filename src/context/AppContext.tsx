@@ -853,7 +853,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setHomeError(null);
     try {
-      const res = await NewsRepository.latest(0, 12);
+      const res = await NewsRepository.latest(1, 12, false);
       setHomeArticles(res.data);
       FeedCacheStorage.saveHomeArticles(res.data);
     } catch (err) {

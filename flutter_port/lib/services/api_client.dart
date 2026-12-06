@@ -1,13 +1,29 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../core/env.dart';
 import '../core/storage.dart';
 import '../models/models.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/network_utils.dart';
+
+class MultipartUploadFile {
+  const MultipartUploadFile({
+    required this.field,
+    required this.bytes,
+    required this.filename,
+    this.mimeType,
+  });
+
+  final String field;
+  final Uint8List bytes;
+  final String filename;
+  final String? mimeType;
+}
 
 class ApiException implements Exception {
   const ApiException({
@@ -291,6 +307,44 @@ class ApiClient {
     );
   }
 
+  static Future<Object?> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<MultipartUploadFile> files = const [],
+    Map<String, Object?>? query,
+    bool includeAuth = true,
+    Map<String, String>? headers,
+  }) {
+    return _sendMultipart(
+      method: 'POST',
+      path: path,
+      uri: buildUri(path, query),
+      fields: fields,
+      files: files,
+      includeAuth: includeAuth,
+      headers: headers,
+    );
+  }
+
+  static Future<Object?> putMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<MultipartUploadFile> files = const [],
+    Map<String, Object?>? query,
+    bool includeAuth = true,
+    Map<String, String>? headers,
+  }) {
+    return _sendMultipart(
+      method: 'PUT',
+      path: path,
+      uri: buildUri(path, query),
+      fields: fields,
+      files: files,
+      includeAuth: includeAuth,
+      headers: headers,
+    );
+  }
+
   static Future<Object?> _send({
     required String method,
     required String path,
@@ -382,6 +436,129 @@ class ApiClient {
             path: path,
             uri: uri,
             body: body,
+            includeAuth: includeAuth,
+            headers: headers,
+            isRetry: true,
+          );
+        }
+      }
+
+      if (hadToken) {
+        final tokenExpired = isTokenExpiredResponse(status, decoded);
+        await AuthStorage.clear();
+        onSessionExpired?.call(tokenExpiredHint: tokenExpired);
+      }
+
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'TOKEN_EXPIRED',
+        isTokenExpired: true,
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Your session expired. Please sign in again.',
+        ),
+      );
+    }
+
+    throw ApiException(
+      statusCode: status,
+      body: decoded,
+      message: extractErrorMessage(decoded, statusCode: status),
+    );
+  }
+
+  static Future<Object?> _sendMultipart({
+    required String method,
+    required String path,
+    required Uri uri,
+    required Map<String, String> fields,
+    required List<MultipartUploadFile> files,
+    required bool includeAuth,
+    Map<String, String>? headers,
+    bool isRetry = false,
+  }) async {
+    final reqHeaders = _buildHeaders(
+      includeAuth: includeAuth,
+      jsonBody: false,
+      extra: headers,
+    );
+    reqHeaders.remove('Content-Type');
+
+    http.Response response;
+    try {
+      final request = http.MultipartRequest(method, uri);
+      request.headers.addAll(reqHeaders);
+      request.fields.addAll(fields);
+      for (final file in files) {
+        MediaType? parsedType;
+        if (file.mimeType != null && file.mimeType!.trim().isNotEmpty) {
+          try {
+            parsedType = MediaType.parse(file.mimeType!.trim());
+          } catch (_) {
+            parsedType = null;
+          }
+        }
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            file.field,
+            file.bytes,
+            filename: file.filename,
+            contentType: parsedType,
+          ),
+        );
+      }
+      final streamed = await _http.send(request).timeout(Env.timeout);
+      response = await http.Response.fromStream(streamed);
+    } catch (err) {
+      final networkErr = isLikelyNetworkError(err);
+      if (networkErr) {
+        onNetworkStatus?.call(false);
+      }
+      throw ApiException(
+        message: networkErr
+            ? 'Network error. Please check your internet connection.'
+            : err.toString(),
+        isNetworkError: networkErr,
+      );
+    }
+
+    onNetworkStatus?.call(true);
+    final decoded = _decodeBody(response.body);
+    final status = response.statusCode;
+
+    if (status >= 200 && status < 300) {
+      return decoded;
+    }
+
+    if (status == 403 && isPasswordChangeRequiredResponse(status, decoded)) {
+      await AuthStorage.setMustChangePassword(true);
+      onPasswordChangeRequired?.call();
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'PASSWORD_CHANGE_REQUIRED',
+        isPasswordChangeRequired: true,
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Password change required before continuing.',
+        ),
+      );
+    }
+
+    if (status == 401 && includeAuth && !_isAuthNoRetryPath(path)) {
+      final hadToken = AuthStorage.accessToken != null;
+      if (!isRetry && hadToken && !AuthStorage.mustChangePassword) {
+        final refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return _sendMultipart(
+            method: method,
+            path: path,
+            uri: uri,
+            fields: fields,
+            files: files,
             includeAuth: includeAuth,
             headers: headers,
             isRetry: true,

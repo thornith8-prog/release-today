@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Calendar,
+  Camera,
   CheckCircle2,
   Image as ImageIcon,
   Loader2,
@@ -9,6 +10,8 @@ import {
   RefreshCw,
   Save,
   Shield,
+  Trash2,
+  Upload,
   User,
   X,
 } from 'lucide-react';
@@ -19,13 +22,16 @@ import {
   type UserProfile,
 } from '../types/models';
 import {
-  buildProfileUpdatePayload,
+  buildProfileMultipartFormData,
   EMPTY_PROFILE_FORM,
   formatMemberDate,
+  formatPhotoFileSize,
   formatRoleLabel,
   formFromProfile,
   getDisplayUsername,
   isProfileFormDirty,
+  PROFILE_PHOTO_ACCEPT,
+  validateProfilePhotoFile,
   type ProfileFormState,
 } from '../utils/profileUtils';
 import { SignOutIcon } from './SidebarIcons';
@@ -54,10 +60,33 @@ export function ProfileDialog() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ avatarUrl?: string }>({});
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ avatarUrl?: string; photo?: string }>({});
   const [updatingAdsPref, setUpdatingAdsPref] = useState(false);
 
   const requestIdRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedPhoto) {
+      setPhotoPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(selectedPhoto);
+    setPhotoPreviewUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [selectedPhoto]);
+
+  const clearSelectedPhoto = useCallback(() => {
+    setSelectedPhoto(null);
+    setFieldErrors((prev) => ({ ...prev, photo: undefined }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
 
   const loadProfile = useCallback(async () => {
     const reqId = ++requestIdRef.current;
@@ -65,6 +94,10 @@ export function ProfileDialog() {
     setLoadError(null);
     setSubmitError(null);
     setFieldErrors({});
+    setSelectedPhoto(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setProfileMissing(false);
 
     try {
@@ -106,8 +139,9 @@ export function ProfileDialog() {
       setSaving(false);
       setSubmitError(null);
       setFieldErrors({});
+      clearSelectedPhoto();
     }
-  }, [profileDialogOpen, hasUser, loadProfile]);
+  }, [profileDialogOpen, hasUser, loadProfile, clearSelectedPhoto]);
 
   const loadErrorRef = useRef<string | null>(loadError);
   loadErrorRef.current = loadError;
@@ -134,9 +168,19 @@ export function ProfileDialog() {
 
   if (!profileDialogOpen || !user) return null;
 
-  const isDirty = isProfileFormDirty(form, initialForm, profileMissing);
+  const isDirty = isProfileFormDirty(
+    form,
+    initialForm,
+    profileMissing,
+    selectedPhoto !== null,
+  );
 
-  const previewAvatarUrl = toSafeHttpUrl(form.avatarUrl) ?? profile?.avatarUrl ?? user.avatarUrl ?? null;
+  const previewAvatarUrl =
+    photoPreviewUrl ??
+    toSafeHttpUrl(form.avatarUrl) ??
+    profile?.avatarUrl ??
+    user.avatarUrl ??
+    null;
   const fullNamePreview = [form.firstName.trim(), form.lastName.trim()]
     .filter(Boolean)
     .join(' ');
@@ -147,32 +191,58 @@ export function ProfileDialog() {
   const memberSince = formatMemberDate(profile?.createdAt, language);
   const avatarInitial = (displayName.trim()[0] ?? 'U').toUpperCase();
 
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+    const validation = validateProfilePhotoFile(file);
+    if (!validation.ok) {
+      setFieldErrors((prev) => ({ ...prev, photo: t(validation.errorKey) }));
+      e.target.value = '';
+      return;
+    }
+    setAvatarError(false);
+    setFieldErrors((prev) => ({ ...prev, photo: undefined, avatarUrl: undefined }));
+    setSelectedPhoto(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving || loading) return;
 
     const trimmedAvatar = form.avatarUrl.trim();
-    if (trimmedAvatar.length > 0 && !toSafeHttpUrl(trimmedAvatar)) {
+    if (!selectedPhoto && trimmedAvatar.length > 0 && !toSafeHttpUrl(trimmedAvatar)) {
       setFieldErrors({ avatarUrl: t('profile_invalid_avatar_url') });
       return;
+    }
+
+    if (selectedPhoto) {
+      const validation = validateProfilePhotoFile(selectedPhoto);
+      if (!validation.ok) {
+        setFieldErrors({ photo: t(validation.errorKey) });
+        return;
+      }
     }
 
     setFieldErrors({});
     setSubmitError(null);
     setSaving(true);
 
-    const payload = buildProfileUpdatePayload(form, profile?.preferences ?? null);
+    const multipartPayload = buildProfileMultipartFormData(
+      form,
+      profile?.preferences ?? null,
+      selectedPhoto,
+    );
 
     try {
       let updated: UserProfile;
       if (profileMissing) {
-        updated = await ProfileRepository.create(payload);
+        updated = await ProfileRepository.create(multipartPayload);
       } else {
         try {
-          updated = await ProfileRepository.update(payload);
+          updated = await ProfileRepository.update(multipartPayload);
         } catch (err) {
           if (err instanceof ApiException && err.statusCode === 404) {
-            updated = await ProfileRepository.create(payload);
+            updated = await ProfileRepository.create(multipartPayload);
           } else {
             throw err;
           }
@@ -184,6 +254,7 @@ export function ProfileDialog() {
       const nextForm = formFromProfile(updated);
       setForm(nextForm);
       setInitialForm(nextForm);
+      clearSelectedPhoto();
       setAvatarError(false);
       syncUserProfile(updated);
       showToast(t('profile_updated'));
@@ -259,19 +330,33 @@ export function ProfileDialog() {
 
         {/* Account identity summary */}
         <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-3.5">
-          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-xl font-semibold text-white">
-            {previewAvatarUrl && !avatarError ? (
-              <img
-                src={previewAvatarUrl}
-                alt={displayName}
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarError(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span>{avatarInitial}</span>
+          <button
+            type="button"
+            disabled={loading || saving || Boolean(loadError)}
+            onClick={() => fileInputRef.current?.click()}
+            title={selectedPhoto ? t('profile_photo_change') : t('profile_photo_upload')}
+            aria-label={selectedPhoto ? t('profile_photo_change') : t('profile_photo_upload')}
+            className="group relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar)] text-xl font-semibold text-white cursor-pointer disabled:cursor-default"
+          >
+            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full">
+              {previewAvatarUrl && !avatarError ? (
+                <img
+                  src={previewAvatarUrl}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarError(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{avatarInitial}</span>
+              )}
+            </span>
+            {!loading && !loadError && (
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-ink)] text-[var(--color-surface)] shadow-sm transition-transform group-hover:scale-105">
+                <Camera className="h-3 w-3" />
+              </span>
             )}
-          </div>
+          </button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate text-base font-semibold text-[var(--color-ink)]">
@@ -437,6 +522,70 @@ export function ProfileDialog() {
               </div>
 
               <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="block text-xs font-medium text-[var(--color-muted)]">
+                    {t('profile_photo_label')}
+                  </span>
+                  <span className="text-[11px] text-[var(--color-muted)]">
+                    {t('profile_photo_formats')}
+                  </span>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  id="profile-photo-input"
+                  type="file"
+                  accept={PROFILE_PHOTO_ACCEPT}
+                  disabled={saving}
+                  onChange={handlePhotoFileChange}
+                  className="hidden"
+                />
+                <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] px-3 py-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>
+                      {selectedPhoto ? t('profile_photo_change') : t('profile_photo_upload')}
+                    </span>
+                  </button>
+
+                  {selectedPhoto ? (
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                      <span className="truncate text-xs text-[var(--color-ink)]">
+                        {selectedPhoto.name}{' '}
+                        <span className="text-[var(--color-muted)]">
+                          ({formatPhotoFileSize(selectedPhoto.size)})
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={clearSelectedPhoto}
+                        aria-label={t('profile_photo_remove')}
+                        title={t('profile_photo_remove')}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{t('profile_photo_remove')}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="truncate text-xs text-[var(--color-muted)]">
+                      {t('profile_photo_formats')}
+                    </span>
+                  )}
+                </div>
+                {fieldErrors.photo && (
+                  <p className="mt-1 text-xs text-[var(--color-danger)]">
+                    {fieldErrors.photo}
+                  </p>
+                )}
+              </div>
+
+              <div>
                 <label
                   htmlFor="profile-avatar-url"
                   className="mb-1 block text-xs font-medium text-[var(--color-muted)]"
@@ -452,6 +601,9 @@ export function ProfileDialog() {
                     maxLength={500}
                     value={form.avatarUrl}
                     onChange={(e) => {
+                      if (selectedPhoto) {
+                        clearSelectedPhoto();
+                      }
                       setAvatarError(false);
                       setFieldErrors((prev) => ({ ...prev, avatarUrl: undefined }));
                       setForm((prev) => ({ ...prev, avatarUrl: e.target.value }));

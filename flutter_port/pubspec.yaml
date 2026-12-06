@@ -1,5 +1,5 @@
 name: release_today
-description: Release Today — Bilingual Khmer & English AI News Search, Breaking Headlines, and News Research Agent (Flutter port with full feature & animation parity).
+description: Release Today — Bilingual Khmer & English AI News Search, Breaking Headlines, News Research Agent, and Khmer Voice Studio (Flutter port with full feature & animation parity).
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -10,11 +10,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  audioplayers: ^6.1.0
   cached_network_image: ^3.4.1
   connectivity_plus: ^6.1.0
+  file_picker: ^8.1.4
   flutter_widget_from_html_core: ^0.15.2
   http: ^1.2.2
+  http_parser: ^4.1.1
   intl: ^0.19.0
+  path_provider: ^2.1.5
+  share_plus: ^10.1.2
   shared_preferences: ^2.3.2
   url_launcher: ^6.3.1
 

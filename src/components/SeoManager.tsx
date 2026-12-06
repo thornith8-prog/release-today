@@ -6,8 +6,11 @@ import { Env } from '../core/env';
 const SITE_NAME = 'Release Today';
 const CANONICAL_ORIGIN = 'https://www.releasetoday.online';
 const JSON_LD_SCRIPT_ID = 'release-today-route-jsonld';
-const DEFAULT_KEYWORDS =
-  'Release Today, AI news search, breaking news, Cambodia news, Khmer news, English news, news discovery, verified news sources, AI news research agent, Telegram news';
+
+const DEFAULT_KEYWORDS_EN =
+  'Release Today, AI news search, breaking news, Cambodia news, Khmer news, English news, news discovery, verified news sources, AI news research agent, Khmer text to speech, Telegram news';
+const DEFAULT_KEYWORDS_KM =
+  'Release Today, ព័ត៌មានទាន់ហេតុការណ៍, ស្វែងរកព័ត៌មាន AI, ព័ត៌មានកម្ពុជា, ព័ត៌មានខ្មែរ, ព័ត៌មានអន្តរជាតិ, ប្រភពព័ត៌មានផ្លូវការ, ភ្នាក់ងារ AI ព័ត៌មាន, បំប្លែងអក្សរខ្មែរជាសំឡេង, Khmer news, Cambodia breaking news';
 
 interface RouteSeoMeta {
   title: string;
@@ -85,6 +88,7 @@ export function SeoManager() {
         : runtimeOrigin || CANONICAL_ORIGIN;
     const pathname = location.pathname;
     const isKm = language === 'km';
+    const fullIndexRobots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
     document.documentElement.lang = language;
 
@@ -96,40 +100,175 @@ export function SeoManager() {
           ? 'Release Today – ស្វែងរកព័ត៌មាន AI និងព័ត៌មានទាន់ហេតុការណ៍'
           : 'Release Today – AI News Search & Breaking Headlines',
         description: isKm
-          ? 'ស្វែងរកព័ត៌មានទាន់ហេតុការណ៍ ប្រភពដៃគូដែលបានផ្ទៀងផ្ទាត់ និងការស្វែងរកព័ត៌មានដោយ AI ជាភាសាខ្មែរ និងអង់គ្លេសនៅលើ Release Today។'
-          : 'Discover breaking stories, verified media partners, and conversational AI news search in Khmer and English with Release Today.',
-        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+          ? 'ស្វែងរកព័ត៌មានទាន់ហេតុការណ៍នៅកម្ពុជា និងពិភពលោក ប្រភពដៃគូផ្លូវការ និងការស្វែងរកព័ត៌មានដោយ AI ជាភាសាខ្មែរ និងអង់គ្លេសលើ Release Today។'
+          : 'Discover breaking Cambodia and global news, verified media partners, and bilingual AI news search in Khmer and English on Release Today.',
+        keywords: isKm ? DEFAULT_KEYWORDS_KM : DEFAULT_KEYWORDS_EN,
+        robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/',
         pageType: 'WebPage',
+        extraGraph: [
+          {
+            '@type': 'FAQPage',
+            '@id': `${origin}/#route-faq`,
+            inLanguage: language,
+            mainEntity: isKm
+              ? [
+                  {
+                    '@type': 'Question',
+                    name: 'តើ Release Today ជាអ្វី?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Release Today គឺជាវេទិកាស្វែងរកព័ត៌មានដោយ AI និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាភាសាខ្មែរ និងអង់គ្លេស ដែលប្រមូលផ្ដុំព័ត៌មានពីប្រភពដៃគូផ្លូវការ និងផ្ដល់ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI។',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'តើ Release Today គាំទ្រភាសាអ្វីខ្លះ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Release Today គាំទ្រពេញលេញទាំងភាសាខ្មែរ និងភាសាអង់គ្លេស សម្រាប់ការអានព័ត៌មាន ស្វែងរកព័ត៌មានដោយ AI និងបំប្លែងអក្សរខ្មែរជាសំឡេង។',
+                    },
+                  },
+                ]
+              : [
+                  {
+                    '@type': 'Question',
+                    name: 'What is Release Today?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Release Today is a bilingual Khmer and English AI-powered news search and breaking headline discovery platform connecting readers to verified publishers.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Which languages does Release Today support?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Release Today fully supports both Khmer and English for reading breaking news, searching stories, running AI research briefings, and Khmer text-to-speech.',
+                    },
+                  },
+                ],
+          },
+        ],
       };
     } else if (pathname === '/more') {
       meta = {
         title: isKm
           ? 'ព័ត៌មានបន្ថែម – ព័ត៌មានថ្មីៗចុងក្រោយ | Release Today'
-          : 'Latest News & Breaking Headlines Feed | Release Today',
+          : 'Latest Cambodia & World Breaking News | Release Today',
         description: isKm
-          ? 'តាមដានព័ត៌មានថ្មីៗ និងព័ត៌មានទាន់ហេតុការណ៍ចុងក្រោយពីប្រភពព័ត៌មានគួរឱ្យទុកចិត្តនៅកម្ពុជា និងជុំវិញពិភពលោក។'
-          : 'Browse the full continuously updated stream of breaking Cambodia and global news articles from verified publishers on Release Today.',
-        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+          ? 'តាមដានព័ត៌មានថ្មីៗ និងព័ត៌មានទាន់ហេតុការណ៍ចុងក្រោយនៅកម្ពុជា និងពិភពលោក ពីប្រភពដៃគូដែលបានផ្ទៀងផ្ទាត់ ជាមួយតំណប្រភពដើមលើ Release Today។'
+          : 'Browse the live stream of breaking Cambodia and global news headlines from verified publishers with direct source attribution on Release Today.',
+        keywords: isKm
+          ? 'ព័ត៌មានថ្មីៗ, ព័ត៌មានទាន់ហេតុការណ៍, ព័ត៌មានកម្ពុជាថ្ងៃនេះ, ព័ត៌មានអន្តរជាតិ, ប្រភពដៃគូផ្លូវការ, Release Today'
+          : 'latest Cambodia news, breaking headlines, live news feed, verified news publishers, Khmer news today, Release Today',
+        robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/more',
         pageType: 'CollectionPage',
         breadcrumbName: isKm ? 'ព័ត៌មានបន្ថែម' : 'More News',
       };
     } else if (pathname === '/agent') {
+      const agentUrl = `${origin}/agent`;
+      const agentImage = `${origin}/og-preview.jpg`;
       meta = {
         title: isKm
           ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI | Release Today'
-          : 'AI News Research Agent – Deep Briefings & Source Check | Release Today',
+          : 'AI News Research Agent – Verify & Brief | Release Today',
         description: isKm
-          ? 'ប្រើប្រាស់ភ្នាក់ងារ AI ដើម្បីស្រាវជ្រាវព័ត៌មាន ផ្ទៀងផ្ទាត់ប្រភពច្រើន និងតាមដាននិន្នាការព័ត៌មានផ្ទាល់។'
+          ? 'ប្រើភ្នាក់ងារ AI ដើម្បីសង្ខេបព័ត៌មានស៊ីជម្រៅ ផ្ទៀងផ្ទាត់ប្រភពច្រើន និងតាមដាននិន្នាការព័ត៌មានផ្ទាល់ជាភាសាខ្មែរ និងអង់គ្លេសលើ Release Today។'
           : 'Run multi-step AI news research, cross-source verification, and real-time trend briefings powered by live news indexing on Release Today.',
-        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+        keywords: isKm
+          ? 'ភ្នាក់ងារ AI, ស្រាវជ្រាវព័ត៌មាន AI, ផ្ទៀងផ្ទាត់ប្រភពព័ត៌មាន, សង្ខេបព័ត៌មានស៊ីជម្រៅ, តាមដាននិន្នាការព័ត៌មាន, AI News Agent, Release Today'
+          : 'AI news research agent, news verification AI, deep news briefing, source check, trend scan, bilingual Khmer English AI news, Release Today',
+        imageAlt: isKm
+          ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI របស់ Release Today – សង្ខេបស៊ីជម្រៅ និងផ្ទៀងផ្ទាត់ប្រភព'
+          : 'Release Today AI News Research Agent for Deep Briefings, Source Checks, and Trend Scans',
+        robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/agent',
-        pageType: 'WebApplication',
+        pageType: 'WebPage',
         breadcrumbName: isKm ? 'ភ្នាក់ងារ AI' : 'News Research Agent',
+        extraGraph: [
+          {
+            '@type': 'WebApplication',
+            '@id': `${agentUrl}#app`,
+            name: isKm ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI – Release Today' : 'Release Today AI News Research Agent',
+            alternateName: ['AI News Research Agent', 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI'],
+            url: agentUrl,
+            description: isKm
+              ? 'ឧបករណ៍ស្រាវជ្រាវព័ត៌មានដោយ AI ដែលគាំទ្រការសង្ខេបស៊ីជម្រៅ ការផ្ទៀងផ្ទាត់ប្រភពច្រើន និងការតាមដាននិន្នាការព័ត៌មានផ្ទាល់។'
+              : 'Multi-step AI news research tool supporting Deep Briefing, Source Check, and Trend Scan across verified Khmer and English publishers.',
+            applicationCategory: 'NewsApplication',
+            operatingSystem: 'All',
+            inLanguage: ['km', 'en'],
+            isAccessibleForFree: true,
+            image: agentImage,
+            publisher: { '@id': `${origin}/#organization` },
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+              availability: 'https://schema.org/InStock',
+            },
+            featureList: isKm
+              ? [
+                  'សង្ខេបព័ត៌មានស៊ីជម្រៅ (Deep Briefing) ពីប្រភពផ្លូវការ',
+                  'ផ្ទៀងផ្ទាត់ប្រភពព័ត៌មានច្រើន (Source Check)',
+                  'តាមដាននិន្នាការព័ត៌មានផ្ទាល់ (Trend Scan)',
+                  'គាំទ្រទាំងភាសាខ្មែរ និងភាសាអង់គ្លេសដោយឥតគិតថ្លៃ',
+                ]
+              : [
+                  'Deep Briefing synthesis grounded in live verified articles',
+                  'Cross-publisher Source Check with timestamps and original links',
+                  'Live Trend Scan comparing topics against breaking coverage',
+                  'Full bilingual Khmer and English news research for free',
+                ],
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': `${agentUrl}#faq`,
+            inLanguage: language,
+            mainEntity: isKm
+              ? [
+                  {
+                    '@type': 'Question',
+                    name: 'តើភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI អាចធ្វើអ្វីបានខ្លះ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'ភ្នាក់ងារ AI របស់ Release Today អាចធ្វើការសង្ខេបស៊ីជម្រៅ (Deep Briefing) ផ្ទៀងផ្ទាត់ប្រភពច្រើន (Source Check) និងតាមដាននិន្នាការព័ត៌មានផ្ទាល់ (Trend Scan) ជាភាសាខ្មែរ និងអង់គ្លេស។',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'តើព័ត៌មានដែលភ្នាក់ងារ AI បង្ហាញមានតំណប្រភពដើមដែរឬទេ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'មាន។ រាល់ការវិភាគ និងចំណុចសង្ខេបទាំងអស់ត្រូវបានភ្ជាប់ជាមួយឈ្មោះស្ថាប័នព័ត៌មាន និងតំណផ្ទាល់ទៅកាន់អត្ថបទដើម។',
+                    },
+                  },
+                ]
+              : [
+                  {
+                    '@type': 'Question',
+                    name: 'What modes does the Release Today AI News Research Agent support?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'The AI News Research Agent supports three modes: Deep Briefing for synthesized takeaways, Source Check for cross-publisher verification, and Trend Scan to compare topics with live breaking news.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Does the AI Research Agent cite original news publishers?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Yes. Every briefing and verification report includes publisher names, dates, and direct links back to the original newsroom articles.',
+                    },
+                  },
+                ],
+          },
+        ],
       };
     } else if (pathname === '/for-fun') {
       const forFunUrl = `${origin}/for-fun`;
@@ -147,7 +286,7 @@ export function SeoManager() {
         imageAlt: isKm
           ? 'Release Today Khmer Voice Studio – កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេងស្រី និងប្រុសដោយឥតគិតថ្លៃ'
           : 'Release Today Khmer Voice Studio – Free Khmer Text to Speech with Woman and Man Voices',
-        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+        robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/for-fun',
         pageType: 'WebPage',
@@ -175,18 +314,28 @@ export function SeoManager() {
               priceCurrency: 'USD',
               availability: 'https://schema.org/InStock',
             },
-            featureList: [
-              'Natural Khmer Text-to-Speech synthesis',
-              'Choice of Woman and Man Khmer voices',
-              'Up to 40-second spoken audio clips (360 Khmer characters)',
-              'Interactive audio waveform player with playback speed controls',
-              'Instant WAV audio download and social media sharing',
-              'Privacy-first with zero voice history saved',
-            ],
+            featureList: isKm
+              ? [
+                  'បំប្លែងអក្សរខ្មែរជាសំឡេងនិយាយធម្មជាតិដោយឥតគិតថ្លៃ',
+                  'ជ្រើសរើសសំឡេងស្រី និងសំឡេងប្រុសជាភាសាខ្មែរ',
+                  'គាំទ្រសំឡេងរហូតដល់ ៤០ វិនាទី (៣៦០ តួអក្សរខ្មែរ)',
+                  'កម្មវិធីចាក់សំឡេងជាមួយរលកសំឡេង និងល្បឿនចាក់',
+                  'ទាញយកឯកសារ WAV និងចែករំលែកទៅបណ្ដាញសង្គមភ្លាមៗ',
+                  'ការពារឯកជនភាព ដោយមិនរក្សាទុកប្រវត្តិសំឡេងឡើយ',
+                ]
+              : [
+                  'Natural Khmer Text-to-Speech synthesis',
+                  'Choice of Woman and Man Khmer voices',
+                  'Up to 40-second spoken audio clips (360 Khmer characters)',
+                  'Interactive audio waveform player with playback speed controls',
+                  'Instant WAV audio download and social media sharing',
+                  'Privacy-first with zero voice history saved',
+                ],
           },
           {
             '@type': 'FAQPage',
             '@id': `${forFunUrl}#faq`,
+            inLanguage: language,
             mainEntity: isKm
               ? [
                   {
@@ -246,12 +395,17 @@ export function SeoManager() {
     } else if (pathname === '/about') {
       const setting = settingsMap['about-us'];
       meta = {
-        title: `${setting?.title?.trim() || (isKm ? 'អំពីយើង' : 'About Us')} | ${SITE_NAME}`,
+        title: `${setting?.title?.trim() || (isKm ? 'អំពីយើង – បេសកកម្មព័ត៌មាន AI' : 'About Release Today – AI News Mission')} | ${SITE_NAME}`,
         description: stripHtmlExcerpt(
           setting?.contentHtml,
-          'Learn about Release Today, our editorial mission, and how we connect readers to verified newsrooms in Khmer and English.',
+          isKm
+            ? 'ស្វែងយល់អំពី Release Today បេសកកម្មសារព័ត៌មាន និងរបៀបដែលយើងភ្ជាប់អ្នកអានទៅកាន់ប្រភពព័ត៌មានផ្លូវការជាភាសាខ្មែរ និងអង់គ្លេស។'
+            : 'Learn about Release Today, our editorial mission, and how we connect readers to verified newsrooms in Khmer and English.',
         ),
-        robots: 'index, follow',
+        keywords: isKm
+          ? 'អំពី Release Today, វេទិកាព័ត៌មាន AI កម្ពុជា, បេសកកម្មព័ត៌មាន, ប្រភពព័ត៌មានផ្លូវការ'
+          : 'about Release Today, Cambodia AI news platform, editorial mission, verified newsrooms',
+        robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/about',
         pageType: 'AboutPage',
@@ -260,12 +414,17 @@ export function SeoManager() {
     } else if (pathname === '/what-we-do') {
       const setting = settingsMap['what-we-do'];
       meta = {
-        title: `${setting?.title?.trim() || (isKm ? 'អ្វីដែលយើងធ្វើ' : 'What We Do')} | ${SITE_NAME}`,
+        title: `${setting?.title?.trim() || (isKm ? 'អ្វីដែលយើងធ្វើ – ស្វែងរកព័ត៌មាន AI' : 'What We Do – AI News Discovery')} | ${SITE_NAME}`,
         description: stripHtmlExcerpt(
           setting?.contentHtml,
-          'See how Release Today powers real-time AI news discovery, multi-source summaries, and direct publisher attribution.',
+          isKm
+            ? 'ស្វែងយល់ពីរបៀបដែល Release Today ប្រើប្រាស់ AI ដើម្បីស្វែងរក សង្ខេប និងភ្ជាប់អ្នកអានដោយផ្ទាល់ទៅកាន់ស្ថាប័នព័ត៌មានដើម។'
+            : 'See how Release Today powers real-time AI news discovery, multi-source summaries, and direct publisher attribution.',
         ),
-        robots: 'index, follow',
+        keywords: isKm
+          ? 'អ្វីដែលយើងធ្វើ, ស្វែងរកព័ត៌មាន AI, សង្ខេបព័ត៌មាន, ភ្ជាប់ទៅប្រភពដើម, Release Today'
+          : 'what we do, AI news indexing, multi-source summaries, direct publisher attribution, Release Today',
+        robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/what-we-do',
         pageType: 'WebPage',
@@ -277,7 +436,9 @@ export function SeoManager() {
         title: `${setting?.title?.trim() || (isKm ? 'លក្ខខណ្ឌ និងបញ្ញត្តិ' : 'Terms & Conditions')} | ${SITE_NAME}`,
         description: stripHtmlExcerpt(
           setting?.contentHtml,
-          'Read the Terms and Conditions governing access to Release Today AI news search and discovery services.',
+          isKm
+            ? 'អានលក្ខខណ្ឌ និងបញ្ញត្តិសម្រាប់ការប្រើប្រាស់សេវាស្វែងរកព័ត៌មាន AI និងមុខងារនានានៅលើ Release Today។'
+            : 'Read the Terms and Conditions governing access to Release Today AI news search and discovery services.',
         ),
         robots: 'index, follow',
         ogType: 'website',
@@ -291,7 +452,9 @@ export function SeoManager() {
         title: `${setting?.title?.trim() || (isKm ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy')} | ${SITE_NAME}`,
         description: stripHtmlExcerpt(
           setting?.contentHtml,
-          'Review how Release Today collects, protects, and handles user account and search data.',
+          isKm
+            ? 'ស្វែងយល់អំពីរបៀបដែល Release Today ការពារទិន្នន័យគណនី ការស្វែងរក និងសិទ្ធិឯកជនភាពរបស់អ្នកប្រើប្រាស់។'
+            : 'Review how Release Today collects, protects, and handles user account and search data.',
         ),
         robots: 'index, follow',
         ogType: 'website',
@@ -303,10 +466,20 @@ export function SeoManager() {
       const params = new URLSearchParams(location.search);
       const q = params.get('q')?.trim();
       meta = {
-        title: q ? `${q} – News Search | ${SITE_NAME}` : `News Search | ${SITE_NAME}`,
+        title: q
+          ? isKm
+            ? `${q} – ស្វែងរកព័ត៌មាន | ${SITE_NAME}`
+            : `${q} – News Search | ${SITE_NAME}`
+          : isKm
+            ? `ស្វែងរកព័ត៌មាន AI | ${SITE_NAME}`
+            : `AI News Search | ${SITE_NAME}`,
         description: q
-          ? `AI-powered news search results for "${q}" from verified publishers on Release Today.`
-          : 'Search breaking news and verified stories in Khmer and English on Release Today.',
+          ? isKm
+            ? `លទ្ធផលស្វែងរកព័ត៌មានដោយ AI សម្រាប់ "${q}" ពីប្រភពដៃគូផ្លូវការនៅលើ Release Today។`
+            : `AI-powered news search results for "${q}" from verified publishers on Release Today.`
+          : isKm
+            ? 'ស្វែងរកព័ត៌មានទាន់ហេតុការណ៍ និងអត្ថបទពីប្រភពផ្លូវការជាភាសាខ្មែរ និងអង់គ្លេសនៅលើ Release Today។'
+            : 'Search breaking news and verified stories in Khmer and English on Release Today.',
         robots: 'noindex, follow',
         ogType: 'website',
         canonicalPath: '/search',
@@ -315,8 +488,10 @@ export function SeoManager() {
       };
     } else if (pathname.startsWith('/topics/')) {
       meta = {
-        title: `Topic History | ${SITE_NAME}`,
-        description: 'Your personal saved news search topic history on Release Today.',
+        title: isKm ? `ប្រវត្តិប្រធានបទ | ${SITE_NAME}` : `Topic History | ${SITE_NAME}`,
+        description: isKm
+          ? 'ប្រវត្តិប្រធានបទស្វែងរកព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នកនៅលើ Release Today។'
+          : 'Your personal saved news search topic history on Release Today.',
         robots: 'noindex, nofollow',
         ogType: 'website',
         canonicalPath: pathname,
@@ -324,20 +499,24 @@ export function SeoManager() {
       };
     } else if (pathname === '/telegram-support') {
       meta = {
-        title: `Telegram Mini App | ${SITE_NAME}`,
-        description: 'Run Release Today directly inside Telegram as a Mini App.',
+        title: isKm ? `Telegram Mini App | ${SITE_NAME}` : `Telegram Mini App | ${SITE_NAME}`,
+        description: isKm
+          ? 'ប្រើប្រាស់ Release Today ដោយផ្ទាល់នៅក្នុង Telegram Mini App ដើម្បីអាន និងស្វែងរកព័ត៌មាន។'
+          : 'Run Release Today directly inside Telegram as a Mini App.',
         robots: 'noindex, follow',
         ogType: 'website',
         canonicalPath: '/telegram-support',
         pageType: 'WebPage',
       };
     } else if (pathname.startsWith('/article/')) {
-      // ArticleDetailPage manages its own article-specific title/OG tags
+      // ArticleDetailPage manages its own article-specific title, OG tags, and NewsArticle JSON-LD
       return;
     } else {
       meta = {
-        title: `Page Not Found | ${SITE_NAME}`,
-        description: 'The requested page could not be found on Release Today.',
+        title: isKm ? `រកមិនឃើញទំព័រ | ${SITE_NAME}` : `Page Not Found | ${SITE_NAME}`,
+        description: isKm
+          ? 'ទំព័រដែលអ្នកកំពុងស្វែងរកមិនមាននៅលើ Release Today ទេ។'
+          : 'The requested page could not be found on Release Today.',
         robots: 'noindex, nofollow',
         ogType: 'website',
         canonicalPath: pathname,
@@ -355,9 +534,10 @@ export function SeoManager() {
 
     document.title = meta.title;
     setMeta('name', 'description', meta.description);
-    setMeta('name', 'keywords', meta.keywords || DEFAULT_KEYWORDS);
+    setMeta('name', 'keywords', meta.keywords || (isKm ? DEFAULT_KEYWORDS_KM : DEFAULT_KEYWORDS_EN));
     setMeta('name', 'robots', meta.robots);
     setMeta('name', 'googlebot', meta.robots);
+    setMeta('name', 'bingbot', meta.robots);
     setMeta('itemprop', 'name', meta.title);
     setMeta('itemprop', 'description', meta.description);
     setMeta('itemprop', 'image', defaultImage);
@@ -397,6 +577,10 @@ export function SeoManager() {
         description: meta.description,
         inLanguage: language,
         isPartOf: { '@id': `${origin}/#website` },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['h1', 'header p', 'main h2'],
+        },
       },
     ];
 

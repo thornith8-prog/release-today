@@ -16,6 +16,7 @@ enum AppRouteType {
   results,
   articleDetail,
   agent,
+  forFun,
   about,
   whatWeDo,
   terms,
@@ -609,7 +610,11 @@ class AppState extends ChangeNotifier {
       _safeNotify();
     }
     try {
-      final res = await NewsRepository.latest(limit: 20);
+      final res = await NewsRepository.latest(
+        page: 1,
+        limit: 12,
+        explain: false,
+      );
       _homeArticles = res.data;
       _homeError = null;
       unawaited(FeedCacheStorage.writeHomeArticles(res.data));

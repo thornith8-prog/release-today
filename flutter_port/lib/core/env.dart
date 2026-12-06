@@ -129,6 +129,15 @@ class Env {
     'https://t.me/releasetodays',
   );
 
+  static final String khmerTtsUrl = _stripTrailingSlash(
+    _clean(
+      const String.fromEnvironment('KHMER_TTS_URL', defaultValue: ''),
+      '$shareBaseUrl/api/khmer-tts',
+    ),
+  );
+
+  static const Duration khmerTtsTimeout = Duration(seconds: 30);
+
   static final Duration timeout = Duration(
     seconds: _parseTimeoutSeconds(
       const String.fromEnvironment('NEWS_API_TIMEOUT', defaultValue: '30'),

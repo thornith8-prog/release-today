@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
 import '../dialogs/auth_dialog.dart';
@@ -21,127 +24,203 @@ class AppShell extends StatelessWidget {
   final Widget child;
   final bool showBottomSearch;
 
+  bool _handleEscapeOrBack(AppState state, {bool allowRouteBack = true}) {
+    if (state.forcePasswordDialogOpen) return true;
+    if (state.mobileDrawerOpen) {
+      state.setMobileDrawerOpen(false);
+      return true;
+    }
+    if (state.contactDialogOpen) {
+      state.closeContactDialog();
+      return true;
+    }
+    if (state.profileDialogOpen) {
+      state.closeProfileDialog();
+      return true;
+    }
+    if (state.authDialogOpen) {
+      state.closeAuthDialog();
+      return true;
+    }
+    if (allowRouteBack && state.canGoBack) {
+      state.goBack();
+      return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
     final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= 900;
+    final isWide = width >= 960;
+    final drawerWidth = math.min(300.0, width * 0.85);
 
-    return PopScope(
-      canPop: !state.canGoBack && !state.forcePasswordDialogOpen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (state.forcePasswordDialogOpen) return;
+    // If desktop window expands across breakpoint while mobile drawer is open, close it cleanly.
+    if (isWide && state.mobileDrawerOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         if (state.mobileDrawerOpen) {
           state.setMobileDrawerOpen(false);
-          return;
         }
-        if (state.contactDialogOpen) {
-          state.closeContactDialog();
-          return;
-        }
-        if (state.profileDialogOpen) {
-          state.closeProfileDialog();
-          return;
-        }
-        if (state.authDialogOpen) {
-          state.closeAuthDialog();
-          return;
-        }
-        state.goBack();
-      },
-      child: Scaffold(
-        backgroundColor: c.surface,
-        body: Stack(
-          children: [
-            Row(
-              children: [
-                // Collapsible desktop sidebar matching React AnimatedContainer 280 <-> 0 (300ms Cubic(0.2, 0, 0, 1))
-                if (isWide)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    curve: const Cubic(0.2, 0, 0, 1),
-                    width: state.sidebarOpen ? 280 : 0,
-                    child: ClipRect(
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 220),
-                        opacity: state.sidebarOpen ? 1.0 : 0.0,
-                        child: const OverflowBox(
-                          alignment: Alignment.topLeft,
-                          minWidth: 280,
-                          maxWidth: 280,
-                          child: AppSidebar(),
-                        ),
-                      ),
-                    ),
-                  ),
+      });
+    }
 
-                // Main content column
-                Expanded(
-                  child: Column(
+    final hasDismissibleOverlay = state.mobileDrawerOpen ||
+        state.contactDialogOpen ||
+        state.profileDialogOpen ||
+        state.authDialogOpen;
+
+    return PopScope(
+      canPop: !state.canGoBack &&
+          !state.forcePasswordDialogOpen &&
+          !hasDismissibleOverlay,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleEscapeOrBack(state, allowRouteBack: true);
+      },
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            _handleEscapeOrBack(state, allowRouteBack: false);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyB, control: true): () {
+            if (isWide) {
+              state.toggleSidebar();
+            } else {
+              state.setMobileDrawerOpen(!state.mobileDrawerOpen);
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.keyB, meta: true): () {
+            if (isWide) {
+              state.toggleSidebar();
+            } else {
+              state.setMobileDrawerOpen(!state.mobileDrawerOpen);
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () {
+            if (!hasDismissibleOverlay && !state.forcePasswordDialogOpen) {
+              state.goBack();
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.bracketLeft, meta: true): () {
+            if (!hasDismissibleOverlay && !state.forcePasswordDialogOpen) {
+              state.goBack();
+            }
+          },
+        },
+        child: Focus(
+          autofocus: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: Scaffold(
+              backgroundColor: c.surface,
+              resizeToAvoidBottomInset: true,
+              body: Stack(
+                children: [
+                  Row(
                     children: [
-                      SafeArea(
-                        bottom: false,
-                        child: TopBar(isWide: isWide),
-                      ),
-                      const _ConnectionStatusBanner(),
-                      Expanded(
-                        child: PageEnterTransition(
-                          routeKey: state.currentRoute.routeId,
-                          child: child,
-                        ),
-                      ),
-                      if (showBottomSearch)
-                        SafeArea(
-                          top: false,
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              border: Border(top: BorderSide(color: c.line)),
-                            ),
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 780),
-                                child: PromptSearchBar(
-                                  onSubmit: (query) =>
-                                      state.openResults(query: query),
-                                ),
+                      // Collapsible desktop sidebar matching React AnimatedContainer 280 <-> 0 (300ms Cubic(0.2, 0, 0, 1))
+                      if (isWide)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: const Cubic(0.2, 0, 0, 1),
+                          width: state.sidebarOpen ? 280 : 0,
+                          child: ClipRect(
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 220),
+                              opacity: state.sidebarOpen ? 1.0 : 0.0,
+                              child: const OverflowBox(
+                                alignment: Alignment.topLeft,
+                                minWidth: 280,
+                                maxWidth: 280,
+                                child: AppSidebar(),
                               ),
                             ),
                           ),
                         ),
+
+                      // Main content column
+                      Expanded(
+                        child: Column(
+                          children: [
+                            SafeArea(
+                              bottom: false,
+                              child: TopBar(isWide: isWide),
+                            ),
+                            const _ConnectionStatusBanner(),
+                            Expanded(
+                              child: PageEnterTransition(
+                                routeKey: state.currentRoute.routeId,
+                                child: child,
+                              ),
+                            ),
+                            if (showBottomSearch)
+                              SafeArea(
+                                top: false,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.fromLTRB(
+                                    isWide ? 20 : 12,
+                                    8,
+                                    isWide ? 20 : 12,
+                                    isWide ? 12 : 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.surface,
+                                    border: Border(
+                                      top: BorderSide(color: c.line),
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(maxWidth: 780),
+                                      child: PromptSearchBar(
+                                        showHint: isWide,
+                                        onSubmit: (query) =>
+                                            state.openResults(query: query),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
 
-            // Mobile animated drawer
-            if (!isWide)
-              AnimatedDrawerOverlay(
-                isOpen: state.mobileDrawerOpen,
-                onDismiss: () => state.setMobileDrawerOpen(false),
-                child: const AppSidebar(isDrawer: true),
+                  // Mobile / tablet animated slide-over drawer
+                  if (!isWide)
+                    AnimatedDrawerOverlay(
+                      isOpen: state.mobileDrawerOpen,
+                      width: drawerWidth,
+                      onDismiss: () => state.setMobileDrawerOpen(false),
+                      child: const AppSidebar(isDrawer: true),
+                    ),
+
+                  // Modal overlays
+                  if (state.authDialogOpen && !state.forcePasswordDialogOpen)
+                    const AuthDialogOverlay(),
+                  if (state.profileDialogOpen && !state.forcePasswordDialogOpen)
+                    const ProfileDialogOverlay(),
+                  if (state.contactDialogOpen && !state.forcePasswordDialogOpen)
+                    const ContactUsDialogOverlay(),
+
+                  // Non-dismissible forced password change gate takes highest priority
+                  if (state.forcePasswordDialogOpen)
+                    const ForcePasswordChangeOverlay(),
+
+                  // Floating toast overlay positioned cleanly above bottom composer
+                  _ToastStackOverlay(
+                    bottomOffset: showBottomSearch ? 96 : 20,
+                  ),
+                ],
               ),
-
-            // Modal overlays
-            if (state.authDialogOpen && !state.forcePasswordDialogOpen)
-              const AuthDialogOverlay(),
-            if (state.profileDialogOpen && !state.forcePasswordDialogOpen)
-              const ProfileDialogOverlay(),
-            if (state.contactDialogOpen && !state.forcePasswordDialogOpen)
-              const ContactUsDialogOverlay(),
-
-            // Non-dismissible forced password change gate takes highest priority
-            if (state.forcePasswordDialogOpen)
-              const ForcePasswordChangeOverlay(),
-
-            // Floating toast overlay
-            const _ToastStackOverlay(),
-          ],
+            ),
+          ),
         ),
       ),
     );
@@ -226,7 +305,9 @@ class _ConnectionStatusBanner extends StatelessWidget {
 }
 
 class _ToastStackOverlay extends StatelessWidget {
-  const _ToastStackOverlay();
+  const _ToastStackOverlay({this.bottomOffset = 20});
+
+  final double bottomOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +317,7 @@ class _ToastStackOverlay extends StatelessWidget {
 
     return Positioned(
       right: 16,
-      bottom: 20,
+      bottom: bottomOffset,
       left: 16,
       child: SafeArea(
         child: Align(

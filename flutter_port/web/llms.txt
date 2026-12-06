@@ -1,0 +1,30 @@
+# Release Today — Bilingual Overview (English & ភាសាខ្មែរ)
+
+> Release Today (https://www.releasetoday.online) is a bilingual Khmer and English AI-powered news search, breaking-headline discovery, multi-source verification, and Khmer Voice Studio platform.
+> Release Today គឺជាវេទិកាស្វែងរកព័ត៌មានដោយ AI ព័ត៌មានទាន់ហេតុការណ៍ ផ្ទៀងផ្ទាត់ប្រភពផ្លូវការ និងបំប្លែងអក្សរខ្មែរជាសំឡេង ជាភាសាខ្មែរ និងអង់គ្លេស។
+
+Release Today aggregates real-time stories from verified media partners in Cambodia and worldwide, provides multi-turn conversational AI news search, offers an AI News Research Agent for deep briefings and source verification, and includes a free Khmer text-to-speech studio.
+
+## Core Pages (ទំព័រសំខាន់ៗ)
+
+- [Home / ទំព័រដើម](https://www.releasetoday.online/): Real-time breaking news carousel, verified media partners, and bilingual conversational AI news search (ព័ត៌មានទាន់ហេតុការណ៍ និងស្វែងរកព័ត៌មានដោយ AI ជាភាសាខ្មែរ និងអង់គ្លេស).
+- [More News / ព័ត៌មានបន្ថែម](https://www.releasetoday.online/more): Continuously updated feed of latest Cambodia and global news with direct publisher attribution (ព័ត៌មានថ្មីៗចុងក្រោយពីប្រភពដៃគូផ្លូវការ).
+- [News Research Agent / ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI](https://www.releasetoday.online/agent): Multi-step AI news research workspace supporting Deep Briefing, Source Check, and Trend Scan modes (សង្ខេបស៊ីជម្រៅ ផ្ទៀងផ្ទាត់ប្រភព និងតាមដាននិន្នាការព័ត៌មាន).
+- [For Fun – Khmer Voice Studio / បំប្លែងអក្សរខ្មែរជាសំឡេង](https://www.releasetoday.online/for-fun): Free Khmer text-to-speech generator supporting Woman and Man voices up to 40 seconds, with interactive waveform playback, WAV download, social sharing, and zero saved history (បំប្លែងអក្សរខ្មែរជាសំឡេងស្រី ឬប្រុសដល់ ៤០ វិនាទី ទាញយក WAV និងចែករំលែកដោយមិនរក្សាទុកប្រវត្តិ).
+- [About Us / អំពីយើង](https://www.releasetoday.online/about): Editorial mission, vision, and background of Release Today.
+- [What We Do / អ្វីដែលយើងធ្វើ](https://www.releasetoday.online/what-we-do): How Release Today indexes, summarizes, and connects readers to original newsrooms.
+- [Terms & Conditions / លក្ខខណ្ឌ និងបញ្ញត្តិ](https://www.releasetoday.online/terms): Terms governing use of Release Today.
+- [Privacy Policy / គោលការណ៍ឯកជនភាព](https://www.releasetoday.online/privacy): Data privacy practices and user rights.
+
+## Key Capabilities (សមត្ថភាពសំខាន់ៗ)
+
+- **Bilingual News Discovery (`km` & `en`) / ស្វែងរកព័ត៌មានពីរភាសា**: Full Khmer (ភាសាខ្មែរ) and English interface, headlines, conversational search, and AI briefings.
+- **AI News Research Agent / ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI**: Deep Briefing, Source Check, and Trend Scan grounded in live verified publisher articles.
+- **Verified Publisher Attribution / ប្រភពដៃគូដែលបានផ្ទៀងផ្ទាត់**: Every summary cites the original newsroom and links directly via canonical share URLs (`/s/{article_id}`).
+- **Khmer Voice Studio (`/for-fun`) / កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង**: Ephemeral Khmer text-to-speech with Woman and Man voices up to 40 seconds (~360 characters), WAV download, and zero history saved.
+- **Cross-Platform Access**: Web app (`https://www.releasetoday.online`), Flutter mobile/desktop/web app, and Telegram Mini App (`https://t.me/releasetodays`).
+
+## Machine-Readable Resources
+
+- [Full Bilingual Documentation for AI Systems (EN + KM)](https://www.releasetoday.online/llms-full.txt)
+- [XML Sitemap (Pages & Latest Articles)](https://www.releasetoday.online/sitemap.xml)

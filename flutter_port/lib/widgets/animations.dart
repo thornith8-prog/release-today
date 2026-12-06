@@ -416,9 +416,16 @@ class _AnimatedDrawerOverlayState extends State<AnimatedDrawerOverlay>
                 top: 0,
                 bottom: 0,
                 width: widget.width,
-                child: Transform.translate(
-                  offset: Offset((1.0 - _panelSlide.value) * -widget.width, 0),
-                  child: widget.child,
+                child: GestureDetector(
+                  onHorizontalDragEnd: (details) {
+                    if ((details.primaryVelocity ?? 0) < -280) {
+                      widget.onDismiss();
+                    }
+                  },
+                  child: Transform.translate(
+                    offset: Offset((1.0 - _panelSlide.value) * -widget.width, 0),
+                    child: widget.child,
+                  ),
                 ),
               ),
             ],

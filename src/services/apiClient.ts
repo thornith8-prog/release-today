@@ -77,7 +77,7 @@ class ApiClient {
 
   private buildUrl(
     path: string,
-    query?: Record<string, string | number | undefined>,
+    query?: Record<string, string | number | boolean | undefined>,
     overrideBase?: string,
   ): string {
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -183,7 +183,7 @@ class ApiClient {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options?: {
-      query?: Record<string, string | number | undefined>;
+      query?: Record<string, string | number | boolean | undefined>;
       body?: unknown;
       skipAuthHeaders?: boolean;
       overrideBase?: string;
@@ -204,11 +204,12 @@ class ApiClient {
 
     try {
       const hasBody = (method === 'POST' || method === 'PUT') && options?.body !== undefined;
+      const isFormData = typeof FormData !== 'undefined' && options?.body instanceof FormData;
       const headers: Record<string, string> = {
         Accept: 'application/json',
       };
 
-      if (hasBody) {
+      if (hasBody && !isFormData) {
         headers['Content-Type'] = 'application/json';
       }
 
@@ -226,7 +227,11 @@ class ApiClient {
       const response = await fetch(this.buildUrl(path, options?.query, options?.overrideBase), {
         method,
         headers,
-        body: hasBody ? JSON.stringify(options?.body) : undefined,
+        body: hasBody
+          ? isFormData
+            ? (options?.body as FormData)
+            : JSON.stringify(options?.body)
+          : undefined,
         signal: controller.signal,
       });
 
@@ -283,7 +288,7 @@ class ApiClient {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options?: {
-      query?: Record<string, string | number | undefined>;
+      query?: Record<string, string | number | boolean | undefined>;
       body?: unknown;
     },
   ): Promise<ApiResponse<T>> {
@@ -329,7 +334,10 @@ class ApiClient {
     return res;
   }
 
-  get<T = unknown>(path: string, query?: Record<string, string | number | undefined>): Promise<ApiResponse<T>> {
+  get<T = unknown>(
+    path: string,
+    query?: Record<string, string | number | boolean | undefined>,
+  ): Promise<ApiResponse<T>> {
     const authScope = this.isPublicAuthEndpoint(path)
       ? 'public'
       : `${this.authToken ? 'auth' : 'anon'}:${this.getCurrentUserId() ?? ''}`;
@@ -350,7 +358,7 @@ class ApiClient {
   post<T = unknown>(
     path: string,
     body?: unknown,
-    query?: Record<string, string | number | undefined>,
+    query?: Record<string, string | number | boolean | undefined>,
   ): Promise<ApiResponse<T>> {
     return this.requestWithRetry<T>('POST', path, { body, query });
   }
@@ -358,14 +366,14 @@ class ApiClient {
   put<T = unknown>(
     path: string,
     body?: unknown,
-    query?: Record<string, string | number | undefined>,
+    query?: Record<string, string | number | boolean | undefined>,
   ): Promise<ApiResponse<T>> {
     return this.requestWithRetry<T>('PUT', path, { body, query });
   }
 
   delete<T = unknown>(
     path: string,
-    query?: Record<string, string | number | undefined>,
+    query?: Record<string, string | number | boolean | undefined>,
   ): Promise<ApiResponse<T>> {
     return this.requestWithRetry<T>('DELETE', path, { query });
   }

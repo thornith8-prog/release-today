@@ -14,6 +14,20 @@ const PORT = 3000;
 const HOST = '0.0.0.0';
 const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
 const MAX_BODY_BYTES = 1_048_576; // 1 MB
+const MAX_MULTIPART_BODY_BYTES = 10_485_760; // 10 MB for profile photo uploads
+
+function resolveForwardContentType(rawHeader: string | string[] | undefined): string {
+  const raw = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('multipart/form-data') && /boundary=/.test(lower)) {
+    return trimmed;
+  }
+  if (lower.startsWith('application/json') || lower.startsWith('application/x-www-form-urlencoded')) {
+    return trimmed;
+  }
+  return 'application/json';
+}
 
 function loadLocalEnvFiles(): void {
   for (const filename of ['.env.local', '.env']) {
@@ -313,13 +327,18 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
     }
   }
 
+  const requestContentType = resolveForwardContentType(req.headers['content-type']);
+  const maxAllowedBodyBytes = requestContentType.toLowerCase().startsWith('multipart/form-data')
+    ? MAX_MULTIPART_BODY_BYTES
+    : MAX_BODY_BYTES;
+
   const bodyChunks: Buffer[] = [];
   let totalBytes = 0;
   let bodyTooLarge = false;
 
   req.on('data', (chunk: Buffer) => {
     totalBytes += chunk.length;
-    if (totalBytes > MAX_BODY_BYTES) {
+    if (totalBytes > maxAllowedBodyBytes) {
       bodyTooLarge = true;
       return;
     }
@@ -343,7 +362,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
     const hasBodyMethod = method === 'POST' || method === 'PUT';
     const bodyBuffer = Buffer.concat(bodyChunks);
     if (hasBodyMethod && bodyBuffer.length > 0) {
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = requestContentType;
       headers['Content-Length'] = String(bodyBuffer.length);
     }
 

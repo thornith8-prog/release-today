@@ -263,8 +263,17 @@ class ChatTurnView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (i == 2) const InFeedAdUnit(),
+                  if ((i + 1) % 3 == 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: InFeedAdUnit(occurrenceIndex: i ~/ 3),
+                    ),
                 ],
+                if (turn.articles.isNotEmpty && turn.articles.length < 3)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: InFeedAdUnit(occurrenceIndex: 0),
+                  ),
               ],
             ),
         ],

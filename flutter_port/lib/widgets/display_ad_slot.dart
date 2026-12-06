@@ -15,10 +15,14 @@ class DisplayAdSlot extends StatelessWidget {
     super.key,
     required this.placement,
     this.compact = false,
+    this.occurrenceIndex,
+    this.maxSlots,
   });
 
   final AdPlacementArea placement;
   final bool compact;
+  final int? occurrenceIndex;
+  final int? maxSlots;
 
   @override
   Widget build(BuildContext context) {
@@ -29,65 +33,94 @@ class DisplayAdSlot extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final List<PublicAdSlot> visibleSlots;
+    if (occurrenceIndex != null) {
+      visibleSlots = [slots[occurrenceIndex! % slots.length]];
+    } else if (maxSlots != null && maxSlots! > 0) {
+      visibleSlots = slots.take(maxSlots!).toList();
+    } else {
+      visibleSlots = slots;
+    }
+
+    final cards = <Widget>[];
+    for (final slot in visibleSlots) {
+      final spec = resolveSlotRenderSpec(config, slot);
+      if (spec == null) continue;
+      final safeHtml = _extractRenderableHtml(spec.slot.adCode);
+      if (!spec.hasAdSenseIds && safeHtml == null) continue;
+      cards.add(
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: compact ? 4 : 8),
+          child: _AdUnitCard(
+            spec: spec,
+            safeHtml: safeHtml,
+            compact: compact,
+          ),
+        ),
+      );
+    }
+
+    if (cards.isEmpty) return const SizedBox.shrink();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: slots.map((slot) {
-        final spec = resolveSlotRenderSpec(config, slot);
-        if (spec == null) return const SizedBox.shrink();
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: compact ? 4 : 8),
-          child: _AdUnitCard(spec: spec, compact: compact),
-        );
-      }).toList(),
+      children: cards,
     );
   }
 }
 
 class InFeedAdUnit extends StatelessWidget {
-  const InFeedAdUnit({super.key});
+  const InFeedAdUnit({
+    super.key,
+    this.occurrenceIndex = 0,
+  });
+
+  final int occurrenceIndex;
 
   @override
   Widget build(BuildContext context) {
-    return const DisplayAdSlot(
+    return DisplayAdSlot(
       placement: AdPlacementArea.inFeed,
+      occurrenceIndex: occurrenceIndex,
       compact: true,
     );
   }
 }
 
+String? _extractRenderableHtml(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  // Strip script and AdSense ins tags for safe native HTML rendering
+  final stripped = trimmed
+      .replaceAll(
+        RegExp(r'<script\b[^<]*(?:(?!</script>)<[^<]*)*</script>',
+            caseSensitive: false),
+        '',
+      )
+      .replaceAll(
+        RegExp(r'<ins\b[^<]*(?:(?!</ins>)<[^<]*)*</ins>',
+            caseSensitive: false),
+        '',
+      )
+      .trim();
+  return stripped.isNotEmpty ? stripped : null;
+}
+
 class _AdUnitCard extends StatelessWidget {
   const _AdUnitCard({
     required this.spec,
+    required this.safeHtml,
     required this.compact,
   });
 
   final SafeAdSlotRenderSpec spec;
+  final String? safeHtml;
   final bool compact;
-
-  String? _extractRenderableHtml(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return null;
-    // Strip script tags for safe native HTML rendering
-    final stripped = trimmed
-        .replaceAll(
-          RegExp(r'<script\b[^<]*(?:(?!</script>)<[^<]*)*</script>',
-              caseSensitive: false),
-          '',
-        )
-        .replaceAll(
-          RegExp(r'<ins\b[^<]*(?:(?!</ins>)<[^<]*)*</ins>',
-              caseSensitive: false),
-          '',
-        )
-        .trim();
-    return stripped.isNotEmpty ? stripped : null;
-  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
-    final safeHtml = _extractRenderableHtml(spec.slot.adCode);
 
     return Container(
       width: double.infinity,
@@ -137,7 +170,7 @@ class _AdUnitCard extends StatelessWidget {
           if (safeHtml != null) ...[
             const SizedBox(height: 8),
             HtmlWidget(
-              safeHtml,
+              safeHtml!,
               textStyle: TextStyle(fontSize: 13, color: c.ink, height: 1.45),
               onTapUrl: (url) async {
                 final safe = toSafeHttpUrl(url);
@@ -157,7 +190,7 @@ class _AdUnitCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     spec.hasAdSenseIds
-                        ? '${spec.label} · ${spec.slot.adFormat.toUpperCase()}'
+                        ? '${spec.label} · ${spec.format.toUpperCase()}'
                         : spec.label,
                     style: TextStyle(
                       fontSize: 12.5,

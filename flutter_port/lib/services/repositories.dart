@@ -2,6 +2,7 @@ import '../core/env.dart';
 import '../core/storage.dart';
 import '../models/models.dart';
 import '../utils/auth_flow_utils.dart';
+import '../utils/profile_utils.dart';
 import 'api_client.dart';
 
 class AuthRepository {
@@ -164,10 +165,19 @@ class AuthRepository {
 class NewsRepository {
   NewsRepository._();
 
-  static Future<ArticlesResponse> latest({int limit = 20}) async {
+  static Future<ArticlesResponse> latest({
+    int page = 1,
+    int limit = 10,
+    bool explain = false,
+  }) async {
+    final safePage = page < 1 ? 1 : page;
     final res = await ApiClient.get(
       Env.latestPath,
-      query: {'limit': limit},
+      query: {
+        'page': safePage,
+        'limit': limit,
+        'explain': explain,
+      },
       includeAuth: true,
     );
     return ArticlesResponse.fromJson(res);
@@ -282,20 +292,60 @@ class ProfileRepository {
     return UserProfile.fromJson(res);
   }
 
-  static Future<UserProfile> update(UserProfileUpdatePayload payload) async {
-    final res = await ApiClient.put(
+  static Future<UserProfile> update(
+    UserProfileUpdatePayload payload, {
+    ProfilePhotoSelection? photo,
+    Map<String, dynamic>? preferences,
+  }) async {
+    final fields = buildProfileMultipartFieldsFromPayload(
+      payload,
+      preferences: preferences ?? payload.preferences,
+      hasSelectedPhoto: photo != null,
+    );
+    final files = photo != null
+        ? [
+            MultipartUploadFile(
+              field: 'photo',
+              bytes: photo.bytes,
+              filename: photo.filename,
+              mimeType: photo.mimeType,
+            ),
+          ]
+        : const <MultipartUploadFile>[];
+    final res = await ApiClient.putMultipart(
       Env.profilePath,
       includeAuth: true,
-      body: payload.toJson(),
+      fields: fields,
+      files: files,
     );
     return UserProfile.fromJson(res);
   }
 
-  static Future<UserProfile> create(UserProfileUpdatePayload payload) async {
-    final res = await ApiClient.post(
+  static Future<UserProfile> create(
+    UserProfileUpdatePayload payload, {
+    ProfilePhotoSelection? photo,
+    Map<String, dynamic>? preferences,
+  }) async {
+    final fields = buildProfileMultipartFieldsFromPayload(
+      payload,
+      preferences: preferences ?? payload.preferences,
+      hasSelectedPhoto: photo != null,
+    );
+    final files = photo != null
+        ? [
+            MultipartUploadFile(
+              field: 'photo',
+              bytes: photo.bytes,
+              filename: photo.filename,
+              mimeType: photo.mimeType,
+            ),
+          ]
+        : const <MultipartUploadFile>[];
+    final res = await ApiClient.postMultipart(
       Env.profilePath,
       includeAuth: true,
-      body: payload.toJson(),
+      fields: fields,
+      files: files,
     );
     return UserProfile.fromJson(res);
   }

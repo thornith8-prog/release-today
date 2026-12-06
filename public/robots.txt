@@ -81,6 +81,26 @@ Allow: /
 Disallow: /api/
 Disallow: /topics/
 
+User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /api/
+Disallow: /topics/
+
 User-agent: YouBot
 Allow: /
 Disallow: /api/

@@ -2,6 +2,26 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
 const MAX_BODY_BYTES = 1_048_576; // 1 MB
+const MAX_MULTIPART_BODY_BYTES = 10_485_760; // 10 MB for profile photo uploads
+
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
+
+function resolveForwardContentType(rawHeader: string | string[] | undefined): string {
+  const raw = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('multipart/form-data') && /boundary=/.test(lower)) {
+    return trimmed;
+  }
+  if (lower.startsWith('application/json') || lower.startsWith('application/x-www-form-urlencoded')) {
+    return trimmed;
+  }
+  return 'application/json';
+}
 
 const DEFAULT_ALLOWED_PREFIXES = [
   '/articles',
@@ -144,19 +164,19 @@ function resolveTimeoutMs(): number {
   return Math.min(Math.max(sec, 5), 55) * 1000;
 }
 
-async function readRequestBody(req: VercelRequest): Promise<Buffer | null> {
+async function readRequestBody(req: VercelRequest, maxBytes: number): Promise<Buffer | null> {
   if (req.body !== undefined && req.body !== null) {
     if (Buffer.isBuffer(req.body)) {
-      if (req.body.length > MAX_BODY_BYTES) throw new Error('PAYLOAD_TOO_LARGE');
+      if (req.body.length > maxBytes) throw new Error('PAYLOAD_TOO_LARGE');
       return req.body;
     }
     if (typeof req.body === 'string') {
       const buf = Buffer.from(req.body, 'utf8');
-      if (buf.length > MAX_BODY_BYTES) throw new Error('PAYLOAD_TOO_LARGE');
+      if (buf.length > maxBytes) throw new Error('PAYLOAD_TOO_LARGE');
       return buf;
     }
     const buf = Buffer.from(JSON.stringify(req.body), 'utf8');
-    if (buf.length > MAX_BODY_BYTES) throw new Error('PAYLOAD_TOO_LARGE');
+    if (buf.length > maxBytes) throw new Error('PAYLOAD_TOO_LARGE');
     return buf;
   }
 
@@ -165,7 +185,7 @@ async function readRequestBody(req: VercelRequest): Promise<Buffer | null> {
   for await (const chunk of req) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.length;
-    if (total > MAX_BODY_BYTES) {
+    if (total > maxBytes) {
       throw new Error('PAYLOAD_TOO_LARGE');
     }
     chunks.push(buf);
@@ -293,10 +313,14 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
   }
 
   const hasBodyMethod = method === 'POST' || method === 'PUT';
+  const requestContentType = resolveForwardContentType(req.headers['content-type']);
+  const maxAllowedBodyBytes = requestContentType.toLowerCase().startsWith('multipart/form-data')
+    ? MAX_MULTIPART_BODY_BYTES
+    : MAX_BODY_BYTES;
   let bodyBuffer: Buffer | null = null;
   if (hasBodyMethod) {
     try {
-      bodyBuffer = await readRequestBody(req);
+      bodyBuffer = await readRequestBody(req, maxAllowedBodyBytes);
     } catch (err) {
       if (err instanceof Error && err.message === 'PAYLOAD_TOO_LARGE') {
         sendJson(res, 413, { detail: 'Request payload too large.' });
@@ -306,7 +330,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
       return;
     }
     if (bodyBuffer && bodyBuffer.length > 0) {
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = requestContentType;
     }
   }
 
