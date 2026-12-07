@@ -284,9 +284,9 @@ export function MeetingRecorderVisualizer({
       const activePhase = phaseRef.current;
       const isRecording = activePhase === 'recording';
       const cx = width * 0.5;
-      const cy = height * 0.44;
-      const baseRadius = Math.min(width, height) * 0.335;
-      const scaleFactor = Math.max(0.8, Math.min(1.35, baseRadius / 145));
+      const cy = height * 0.455;
+      const baseRadius = Math.min(width, height) * 0.34;
+      const scaleFactor = Math.max(0.85, Math.min(1.65, baseRadius / 145));
       const focal = baseRadius * 3.8;
 
       // Pitch shifts visual hue temperature smoothly:

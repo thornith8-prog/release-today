@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Copy,
   Download,
   Loader2,
+  Maximize2,
   Mic,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
@@ -122,6 +125,7 @@ export function MeetingPage() {
   const [displayedTranscript, setDisplayedTranscript] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const meterBarRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const [micDialogOpen, setMicDialogOpen] = useState(false);
   const [micPermissionGranted, setMicPermissionGranted] = useState(false);
@@ -229,6 +233,18 @@ export function MeetingPage() {
     };
   }, [audioClip, revokeClip]);
 
+  // Allow Escape key to exit true full-screen visualizer mode
+  useEffect(() => {
+    if (!isFullscreen || micDialogOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreen, micDialogOpen]);
+
   // Check microphone permission on page load and open permission dialog + guide if not yet granted
   useEffect(() => {
     let cancelled = false;
@@ -295,6 +311,7 @@ export function MeetingPage() {
   const startStreamingReveal = useCallback(
     (text: string) => {
       stopStreamAnimation();
+      setIsFullscreen(false);
       setFullTranscript(text);
 
       if (!text.trim()) {
@@ -913,326 +930,485 @@ export function MeetingPage() {
 
   const isRecordingOrPaused = phase === 'recording' || phase === 'paused';
   const hasExtractedTranscript = Boolean(fullTranscript || displayedTranscript);
+  const isImmersiveFullScreen = isFullscreen || !hasExtractedTranscript;
 
-  return (
-    <div className="h-full w-full overflow-y-auto bg-[var(--color-surface)] text-[var(--color-ink)]">
-      <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Editorial Header */}
-        <header className="mb-6 sm:mb-7 pb-5 border-b border-[var(--color-line)]">
-          <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[var(--color-ink)] leading-tight">
-            {t('meeting_title')}
-          </h1>
-          <p className="mt-1.5 text-sm sm:text-[15px] text-[var(--color-muted)] max-w-2xl leading-relaxed">
-            {t('meeting_subtitle')}
-          </p>
-          <p className="mt-2.5 text-xs text-[var(--color-muted)] tracking-wide">
-            {t('meeting_meta_line')}
-          </p>
-        </header>
+  const renderVisualizerStage = (fullScreenMode: boolean) => (
+    <div
+      data-testid={fullScreenMode ? 'meeting-fullscreen-stage' : 'meeting-visualizer-stage'}
+      data-fullscreen={isFullscreen ? 'true' : 'false'}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[100] w-screen h-screen overflow-hidden bg-[#040424] text-white select-none'
+          : fullScreenMode
+            ? 'relative w-full h-full overflow-hidden bg-[#040424] text-white select-none'
+            : 'relative w-full h-[360px] sm:h-[450px] rounded-2xl overflow-hidden bg-[#040424] border border-[var(--color-line)] text-white select-none'
+      }
+    >
+      <MeetingRecorderVisualizer
+        phase={phase}
+        audioLevelRef={audioLevelRef}
+        frequencyBinsRef={frequencyBinsRef}
+        voiceTuneRef={voiceTuneRef}
+        frozen={micDialogOpen}
+        className="absolute inset-0 w-full h-full"
+      />
 
-        {/* Centered Recorder before extraction -> Two-column Studio after string is extracted */}
-        <div
-          className={
-            hasExtractedTranscript
-              ? 'grid grid-cols-1 lg:grid-cols-[minmax(380px,500px)_minmax(0,1fr)] gap-6 items-start'
-              : 'mx-auto w-full max-w-[760px]'
-          }
-        >
-          {/* Acoustic Stage & Controls */}
-          <section
-            aria-label={t('meeting_recorder_section')}
-            className="flex flex-col gap-4"
+      {/* Top Stage Header, Status, Live Timer & Full-Screen Toggle */}
+      <div
+        className={`absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 pointer-events-none bg-gradient-to-b from-[#040424]/75 via-[#040424]/20 to-transparent ${
+          fullScreenMode ? 'px-5 sm:px-8 pt-5 pb-10' : 'px-5 pt-4 pb-8'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          {fullScreenMode ? (
+            <>
+              <h1 className="text-sm sm:text-base font-semibold tracking-tight text-white/95 truncate">
+                {t('meeting_title')}
+              </h1>
+              <span aria-hidden="true" className="text-white/30 hidden sm:inline">
+                ·
+              </span>
+            </>
+          ) : null}
+
+          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-white/80 shrink-0">
+            {phase === 'recording' ? (
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]"
+              />
+            ) : phase === 'uploading' || phase === 'streaming' ? (
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]"
+              />
+            ) : null}
+            <span className="whitespace-nowrap">{phaseLabel}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0 pointer-events-auto">
+          <span
+            data-testid="meeting-timer"
+            className="font-mono tabular-nums text-sm sm:text-[15px] font-semibold tracking-wider text-white/95"
           >
-            {/* Dark Midnight Holographic Orb Stage */}
-            <div
-              className={`relative w-full rounded-2xl overflow-hidden bg-[#040424] border border-[var(--color-line)] select-none ${
-                hasExtractedTranscript
-                  ? 'h-[360px] sm:h-[450px]'
-                  : 'h-[380px] sm:h-[min(60vh,540px)] sm:min-h-[440px]'
-              }`}
-            >
-              <MeetingRecorderVisualizer
-                phase={phase}
-                audioLevelRef={audioLevelRef}
-                frequencyBinsRef={frequencyBinsRef}
-                voiceTuneRef={voiceTuneRef}
-                frozen={micDialogOpen}
-                className="absolute inset-0 w-full h-full"
-              />
+            {formatMeetingDuration(elapsedSeconds)}
+          </span>
 
-              {/* Top Stage Status & Live Timer Overlay */}
-              <div className="relative z-10 flex items-center justify-between px-5 pt-4 pointer-events-none">
-                <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-white/85">
-                  {phase === 'recording' ? (
-                    <span
-                      aria-hidden="true"
-                      className="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]"
-                    />
-                  ) : phase === 'uploading' || phase === 'streaming' ? (
-                    <span
-                      aria-hidden="true"
-                      className="w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]"
-                    />
-                  ) : null}
-                  <span>{phaseLabel}</span>
-                </div>
+          <button
+            type="button"
+            data-testid="meeting-fullscreen-btn"
+            onClick={() => setIsFullscreen((prev) => !prev)}
+            aria-label={
+              isFullscreen ? t('meeting_fullscreen_exit') : t('meeting_fullscreen_enter')
+            }
+            title={
+              isFullscreen ? t('meeting_fullscreen_exit') : t('meeting_fullscreen_enter')
+            }
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 hover:text-white active:scale-[0.96] transition-all cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <Maximize2 className="w-4 h-4 shrink-0" />
+            )}
+          </button>
+        </div>
+      </div>
 
+      {/* Bottom-Center Overlay: Live Voice-Tune Spectrum + Primary Visualizer Action Controls */}
+      <div
+        className={`absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3.5 bg-gradient-to-t from-[#040424]/95 via-[#040424]/55 to-transparent ${
+          fullScreenMode ? 'px-5 sm:px-8 pb-6 sm:pb-8 pt-14' : 'px-5 pb-5 pt-10'
+        }`}
+      >
+        {phase === 'recording' ? (
+          <div
+            aria-hidden="true"
+            data-testid="meeting-voice-spectrum"
+            className="flex items-center justify-center gap-1 h-8 pointer-events-none"
+          >
+            {Array.from({ length: 24 }, (_, index) => {
+              const distFromCenter = Math.abs(index - 11.5) / 12;
+              const barColor =
+                distFromCenter < 0.34
+                  ? 'rgba(232, 121, 249, 0.92)'
+                  : distFromCenter < 0.68
+                    ? 'rgba(139, 92, 246, 0.9)'
+                    : 'rgba(34, 211, 238, 0.92)';
+              return (
                 <span
-                  data-testid="meeting-timer"
-                  className="font-mono tabular-nums text-sm font-semibold tracking-wider text-white/95"
-                >
-                  {formatMeetingDuration(elapsedSeconds)}
-                </span>
-              </div>
+                  key={index}
+                  ref={(el) => {
+                    meterBarRefs.current[index] = el;
+                  }}
+                  data-level="14"
+                  className="w-1 h-full rounded-full origin-center will-change-transform"
+                  style={{
+                    transform: 'scaleY(0.14)',
+                    background: barColor,
+                  }}
+                />
+              );
+            })}
+          </div>
+        ) : null}
 
-              {/* Bottom-Center Overlay: Live Voice-Tune Spectrum + Primary Visualizer Action Controls */}
-              <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 px-5 pb-5 pt-10 bg-gradient-to-t from-[#040424]/95 via-[#040424]/45 to-transparent">
-                {phase === 'recording' ? (
-                  <div
-                    aria-hidden="true"
-                    data-testid="meeting-voice-spectrum"
-                    className="flex items-center justify-center gap-1 h-8 pointer-events-none"
-                  >
-                    {Array.from({ length: 24 }, (_, index) => {
-                      const distFromCenter = Math.abs(index - 11.5) / 12;
-                      const barColor =
-                        distFromCenter < 0.34
-                          ? 'rgba(232, 121, 249, 0.92)'
-                          : distFromCenter < 0.68
-                            ? 'rgba(139, 92, 246, 0.9)'
-                            : 'rgba(34, 211, 238, 0.92)';
-                      return (
-                        <span
-                          key={index}
-                          ref={(el) => {
-                            meterBarRefs.current[index] = el;
-                          }}
-                          data-level="14"
-                          className="w-1 h-full rounded-full origin-center will-change-transform"
-                          style={{
-                            transform: 'scaleY(0.14)',
-                            background: barColor,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                ) : null}
-
-                {/* Bottom-Center Visualizer Controls */}
-                <div className="flex items-center justify-center gap-3">
-                  {isRecordingOrPaused ? (
-                    <>
-                      <button
-                        type="button"
-                        data-testid="meeting-pause-btn"
-                        onClick={handleTogglePause}
-                        className="inline-flex items-center justify-center gap-2 h-11 min-w-[120px] px-5 rounded-full border border-white/25 bg-white/15 text-white text-sm font-semibold hover:bg-white/25 active:scale-[0.97] transition-all cursor-pointer"
-                      >
-                        {phase === 'paused' ? (
-                          <>
-                            <Play className="w-4 h-4 fill-current shrink-0" />
-                            <span>{t('meeting_resume_btn')}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Pause className="w-4 h-4 shrink-0" />
-                            <span>{t('meeting_pause_btn')}</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="meeting-stop-btn"
-                        onClick={handleFinishMeeting}
-                        className="inline-flex items-center justify-center gap-2 h-11 min-w-[120px] px-5 rounded-full bg-white text-[#040424] text-sm font-semibold shadow-[0_8px_28px_rgba(232,121,249,0.28)] hover:bg-white/92 active:scale-[0.97] transition-all cursor-pointer"
-                      >
-                        <Square className="w-3.5 h-3.5 fill-current shrink-0" />
-                        <span>{t('meeting_stop_btn')}</span>
-                      </button>
-                    </>
-                  ) : phase === 'uploading' ? (
-                    <>
-                      <div className="inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-full border border-white/20 bg-white/12 text-white text-sm font-medium backdrop-blur-md">
-                        <Loader2 className="w-4 h-4 animate-spin shrink-0 text-cyan-300" />
-                        <span>{t('meeting_uploading_btn')}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleCancelRecording}
-                        className="inline-flex items-center justify-center h-11 px-4 rounded-full border border-white/20 bg-white/8 text-white/85 text-sm font-medium backdrop-blur-md hover:bg-white/16 transition-colors cursor-pointer"
-                      >
-                        {t('cancel')}
-                      </button>
-                    </>
-                  ) : hasPendingRecording && audioClip ? (
-                    <button
-                      type="button"
-                      data-testid="meeting-upload-voice-btn"
-                      onClick={() => void uploadAudioForTranscript(audioClip)}
-                      className="inline-flex items-center justify-center gap-2.5 h-11 px-6 rounded-full bg-white text-[#040424] text-sm font-semibold shadow-[0_8px_28px_rgba(34,211,238,0.3)] hover:bg-white/92 active:scale-[0.97] transition-all cursor-pointer"
-                    >
-                      <Upload className="w-4 h-4 shrink-0" />
-                      <span>{t('meeting_upload_voice_btn')}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      data-testid="meeting-record-btn"
-                      onClick={() => void handleStartRecording()}
-                      className="inline-flex items-center justify-center gap-2.5 h-11 px-6 rounded-full bg-white text-[#040424] text-sm font-semibold shadow-[0_8px_28px_rgba(34,211,238,0.26)] hover:bg-white/92 active:scale-[0.97] transition-all cursor-pointer"
-                    >
-                      <Mic className="w-4 h-4 shrink-0" />
-                      <span>{t('meeting_record_btn')}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+        {/* Inline Error Alert on Full-Screen Stage */}
+        {fullScreenMode && errorMessage ? (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 w-full max-w-lg rounded-xl border border-rose-400/35 bg-rose-950/75 px-4 py-2.5 text-xs sm:text-sm text-rose-100"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
+              <span className="leading-relaxed">{errorMessage}</span>
             </div>
-
-            {/* Secondary Audio File Import & Format Hint */}
-            <div
-              className={`flex items-center justify-between gap-3 flex-wrap px-1 ${
-                hasExtractedTranscript ? 'w-full' : 'w-full max-w-[640px] mx-auto'
-              }`}
-            >
-              <input
-                ref={fileInputRef}
-                data-testid="meeting-file-input"
-                type="file"
-                accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac"
-                onChange={handleFileSelected}
-                className="sr-only"
-              />
-
-              <p className="text-xs text-[var(--color-muted)]">
-                {t('meeting_formats_hint')}
-              </p>
-
-              {!isRecordingOrPaused && phase !== 'uploading' ? (
-                <div className="flex items-center gap-4">
-                  {!micPermissionGranted ? (
-                    <button
-                      type="button"
-                      data-testid="meeting-mic-help-btn"
-                      onClick={() => {
-                        startAfterGrantRef.current = false;
-                        setMicDialogOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
-                    >
-                      <Mic className="w-3.5 h-3.5" />
-                      <span>{t('meeting_mic_dialog_reopen_btn')}</span>
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    data-testid="meeting-upload-btn"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-ink)] hover:opacity-75 transition-opacity cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-[var(--color-muted)]" />
-                    <span>{t('meeting_import_file_btn')}</span>
-                  </button>
-                </div>
-              ) : null}
-            </div>
-
-            {/* Captured / Uploaded Audio Playback Strip */}
-            {audioClip ? (
-              <div
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)] ${
-                  hasExtractedTranscript ? 'w-full' : 'w-full max-w-[640px] mx-auto'
-                }`}
+            {audioClip && phase !== 'uploading' ? (
+              <button
+                type="button"
+                onClick={() => void uploadAudioForTranscript(audioClip)}
+                className="shrink-0 text-xs font-semibold text-white underline underline-offset-2 hover:opacity-80 cursor-pointer"
               >
+                {t('retry')}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Bottom-Center Visualizer Controls */}
+        <div className="flex items-center justify-center gap-3">
+          {isRecordingOrPaused ? (
+            <>
+              <button
+                type="button"
+                data-testid="meeting-pause-btn"
+                onClick={handleTogglePause}
+                className="inline-flex items-center justify-center gap-2 h-11 min-w-[124px] px-5 rounded-full border border-white/25 bg-white/15 text-white text-sm font-semibold hover:bg-white/25 active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {phase === 'paused' ? (
+                  <>
+                    <Play className="w-4 h-4 fill-current shrink-0" />
+                    <span>{t('meeting_resume_btn')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-4 h-4 shrink-0" />
+                    <span>{t('meeting_pause_btn')}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="meeting-stop-btn"
+                onClick={handleFinishMeeting}
+                className="inline-flex items-center justify-center gap-2 h-11 min-w-[124px] px-5 rounded-full bg-white text-[#040424] text-sm font-semibold shadow-[0_8px_28px_rgba(232,121,249,0.28)] hover:bg-white/92 active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                <span>{t('meeting_stop_btn')}</span>
+              </button>
+            </>
+          ) : phase === 'uploading' ? (
+            <>
+              <div className="inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-full border border-white/20 bg-white/12 text-white text-sm font-medium whitespace-nowrap shrink-0">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0 text-cyan-300" />
+                <span>{t('meeting_uploading_btn')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCancelRecording}
+                className="inline-flex items-center justify-center h-11 px-4 rounded-full border border-white/20 bg-white/8 text-white/85 text-sm font-medium hover:bg-white/16 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {t('cancel')}
+              </button>
+            </>
+          ) : hasPendingRecording && audioClip ? (
+            <button
+              type="button"
+              data-testid="meeting-upload-voice-btn"
+              onClick={() => void uploadAudioForTranscript(audioClip)}
+              className="inline-flex items-center justify-center gap-2.5 h-11 px-6 rounded-full bg-white text-[#040424] text-sm font-semibold shadow-[0_8px_28px_rgba(34,211,238,0.3)] hover:bg-white/92 active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Upload className="w-4 h-4 shrink-0" />
+              <span>{t('meeting_upload_voice_btn')}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="meeting-record-btn"
+              onClick={() => void handleStartRecording()}
+              className="inline-flex items-center justify-center gap-2.5 h-11 px-6 rounded-full bg-white text-[#040424] text-sm font-semibold shadow-[0_8px_28px_rgba(34,211,238,0.26)] hover:bg-white/92 active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Mic className="w-4 h-4 shrink-0" />
+              <span>{t('meeting_record_btn')}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Compact Captured Clip Preview Strip on Full-Screen Stage */}
+        {fullScreenMode && audioClip && !isRecordingOrPaused ? (
+          <div className="flex items-center gap-3 w-full max-w-md px-3.5 py-2 rounded-xl border border-white/15 bg-white/10 text-white">
+            <button
+              type="button"
+              onClick={handleTogglePlayClip}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/15 border border-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer shrink-0"
+              aria-label={isPlayingClip ? t('fun_pause') : t('fun_play')}
+            >
+              {isPlayingClip ? (
+                <Pause className="w-3.5 h-3.5" />
+              ) : (
+                <Play className="w-3.5 h-3.5 ml-0.5" />
+              )}
+            </button>
+
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-white/95 truncate">
+                {audioClip.filename}
+              </p>
+              <p className="text-[11px] text-white/60 tabular-nums">
+                {formatAudioSize(audioClip.sizeBytes)}
+                {audioClip.durationSec > 0
+                  ? ` · ${formatMeetingDuration(audioClip.durationSec)}`
+                  : ''}
+              </p>
+            </div>
+
+            {phase !== 'uploading' ? (
+              hasPendingRecording ? (
                 <button
                   type="button"
-                  onClick={handleTogglePlayClip}
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer shrink-0"
-                  aria-label={isPlayingClip ? t('fun_pause') : t('fun_play')}
+                  data-testid="meeting-discard-btn"
+                  onClick={handleResetMeeting}
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 bg-white/10 text-white/75 hover:text-rose-300 hover:border-rose-400/40 transition-colors cursor-pointer shrink-0"
+                  title={t('meeting_discard_btn')}
+                  aria-label={t('meeting_discard_btn')}
                 >
-                  {isPlayingClip ? (
-                    <Pause className="w-4 h-4" />
-                  ) : (
-                    <Play className="w-4 h-4 ml-0.5" />
-                  )}
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void uploadAudioForTranscript(audioClip)}
+                  className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-white/15 bg-white/10 text-xs font-medium text-white hover:bg-white/20 transition-colors cursor-pointer shrink-0"
+                  title={t('meeting_retry_upload')}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t('retry')}</span>
+                </button>
+              )
+            ) : null}
+          </div>
+        ) : null}
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-[var(--color-ink)] truncate">
-                    {audioClip.filename}
-                  </p>
-                  <p className="text-[11px] text-[var(--color-muted)] tabular-nums">
-                    {formatAudioSize(audioClip.sizeBytes)}
-                    {audioClip.durationSec > 0
-                      ? ` · ${formatMeetingDuration(audioClip.durationSec)}`
-                      : ''}
-                  </p>
-                </div>
-
-                {phase !== 'uploading' && !isRecordingOrPaused ? (
-                  hasPendingRecording ? (
-                    <button
-                      type="button"
-                      data-testid="meeting-discard-btn"
-                      onClick={handleResetMeeting}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-muted)] hover:text-[var(--color-danger)] hover:border-[var(--color-danger)]/40 transition-colors cursor-pointer shrink-0"
-                      title={t('meeting_discard_btn')}
-                      aria-label={t('meeting_discard_btn')}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void uploadAudioForTranscript(audioClip)}
-                      className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer shrink-0"
-                      title={t('meeting_retry_upload')}
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{t('retry')}</span>
-                    </button>
-                  )
-                ) : null}
-
-                <audio
-                  ref={audioPlayerRef}
-                  src={audioClip.url}
-                  onPlay={() => setIsPlayingClip(true)}
-                  onPause={() => setIsPlayingClip(false)}
-                  onEnded={() => setIsPlayingClip(false)}
-                  className="hidden"
-                />
-              </div>
+        {/* Quiet Secondary Footer Links on Full-Screen Stage */}
+        {fullScreenMode && !isRecordingOrPaused && phase !== 'uploading' ? (
+          <div className="flex items-center justify-center gap-x-4 gap-y-1.5 flex-wrap text-xs text-white/65">
+            {!micPermissionGranted ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="meeting-mic-help-btn"
+                  onClick={() => {
+                    startAfterGrantRef.current = false;
+                    setMicDialogOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-medium text-white/70 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>{t('meeting_mic_dialog_reopen_btn')}</span>
+                </button>
+                <span aria-hidden="true" className="text-white/25">
+                  ·
+                </span>
+              </>
             ) : null}
 
-            {/* Inline Error Alert (shown under recorder when transcript panel is hidden) */}
-            {errorMessage && !hasExtractedTranscript ? (
-              <div
-                role="alert"
-                className="flex items-start justify-between gap-3 rounded-xl border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/5 px-4 py-3 text-sm text-[var(--color-danger)]"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{errorMessage}</span>
-                </div>
-                {audioClip && phase !== 'uploading' ? (
+            <button
+              type="button"
+              data-testid="meeting-upload-btn"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 font-medium text-white/85 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5 text-white/65" />
+              <span>{t('meeting_import_file_btn')}</span>
+            </button>
+
+            <span aria-hidden="true" className="hidden sm:inline text-white/25">
+              ·
+            </span>
+            <span className="hidden sm:inline text-white/50">
+              {t('meeting_formats_hint')}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className={
+        isImmersiveFullScreen && !isFullscreen
+          ? 'relative h-full w-full overflow-hidden bg-[#040424] text-white'
+          : 'h-full w-full overflow-y-auto bg-[var(--color-surface)] text-[var(--color-ink)]'
+      }
+    >
+      {/* Shared hidden file input & audio element */}
+      <input
+        ref={fileInputRef}
+        data-testid="meeting-file-input"
+        type="file"
+        accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac"
+        onChange={handleFileSelected}
+        className="sr-only"
+      />
+      {audioClip ? (
+        <audio
+          ref={audioPlayerRef}
+          src={audioClip.url}
+          onPlay={() => setIsPlayingClip(true)}
+          onPause={() => setIsPlayingClip(false)}
+          onEnded={() => setIsPlayingClip(false)}
+          className="hidden"
+        />
+      ) : null}
+
+      {/* Full-Screen Portal Overlay (covers sidebar & top bar cleanly) */}
+      {isFullscreen && typeof document !== 'undefined'
+        ? createPortal(renderVisualizerStage(true), document.body)
+        : null}
+
+      {/* Default Edge-to-Edge Full-Screen Visualizer before transcript is extracted */}
+      {!hasExtractedTranscript ? (
+        !isFullscreen ? (
+          <section
+            aria-label={t('meeting_recorder_section')}
+            className="h-full w-full"
+          >
+            {renderVisualizerStage(true)}
+          </section>
+        ) : null
+      ) : (
+        /* Two-Column Studio once extracted transcript is available */
+        <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <header className="mb-6 sm:mb-7 pb-5 border-b border-[var(--color-line)]">
+            <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[var(--color-ink)] leading-tight">
+              {t('meeting_title')}
+            </h1>
+            <p className="mt-1.5 text-sm sm:text-[15px] text-[var(--color-muted)] max-w-2xl leading-relaxed">
+              {t('meeting_subtitle')}
+            </p>
+            <p className="mt-2.5 text-xs text-[var(--color-muted)] tracking-wide">
+              {t('meeting_meta_line')}
+            </p>
+          </header>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(380px,500px)_minmax(0,1fr)] gap-6 items-start">
+            {/* Acoustic Stage & Controls */}
+            <section
+              aria-label={t('meeting_recorder_section')}
+              className="flex flex-col gap-4"
+            >
+              {!isFullscreen ? (
+                renderVisualizerStage(false)
+              ) : (
+                <div className="w-full h-[360px] sm:h-[450px] rounded-2xl bg-[#040424] border border-[var(--color-line)]" />
+              )}
+
+              {/* Secondary Audio File Import & Format Hint */}
+              <div className="flex items-center justify-between gap-3 flex-wrap px-1 w-full">
+                <p className="text-xs text-[var(--color-muted)]">
+                  {t('meeting_formats_hint')}
+                </p>
+
+                {!isRecordingOrPaused && phase !== 'uploading' ? (
+                  <div className="flex items-center gap-4">
+                    {!micPermissionGranted ? (
+                      <button
+                        type="button"
+                        data-testid="meeting-mic-help-btn"
+                        onClick={() => {
+                          startAfterGrantRef.current = false;
+                          setMicDialogOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+                      >
+                        <Mic className="w-3.5 h-3.5" />
+                        <span>{t('meeting_mic_dialog_reopen_btn')}</span>
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      data-testid="meeting-upload-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-ink)] hover:opacity-75 transition-opacity cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-[var(--color-muted)]" />
+                      <span>{t('meeting_import_file_btn')}</span>
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Captured / Uploaded Audio Playback Strip */}
+              {audioClip ? (
+                <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)] w-full">
                   <button
                     type="button"
-                    onClick={() => void uploadAudioForTranscript(audioClip)}
-                    className="shrink-0 text-xs font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                    onClick={handleTogglePlayClip}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer shrink-0"
+                    aria-label={isPlayingClip ? t('fun_pause') : t('fun_play')}
                   >
-                    {t('retry')}
+                    {isPlayingClip ? (
+                      <Pause className="w-4 h-4" />
+                    ) : (
+                      <Play className="w-4 h-4 ml-0.5" />
+                    )}
                   </button>
-                ) : null}
-              </div>
-            ) : null}
-          </section>
 
-          {/* Live Streaming Transcript Output — appears only after speech text is extracted */}
-          {hasExtractedTranscript ? (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-[var(--color-ink)] truncate">
+                      {audioClip.filename}
+                    </p>
+                    <p className="text-[11px] text-[var(--color-muted)] tabular-nums">
+                      {formatAudioSize(audioClip.sizeBytes)}
+                      {audioClip.durationSec > 0
+                        ? ` · ${formatMeetingDuration(audioClip.durationSec)}`
+                        : ''}
+                    </p>
+                  </div>
+
+                  {phase !== 'uploading' && !isRecordingOrPaused ? (
+                    hasPendingRecording ? (
+                      <button
+                        type="button"
+                        data-testid="meeting-discard-btn"
+                        onClick={handleResetMeeting}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-muted)] hover:text-[var(--color-danger)] hover:border-[var(--color-danger)]/40 transition-colors cursor-pointer shrink-0"
+                        title={t('meeting_discard_btn')}
+                        aria-label={t('meeting_discard_btn')}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void uploadAudioForTranscript(audioClip)}
+                        className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer shrink-0"
+                        title={t('meeting_retry_upload')}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{t('retry')}</span>
+                      </button>
+                    )
+                  ) : null}
+                </div>
+              ) : null}
+            </section>
+
+            {/* Live Streaming Transcript Output */}
             <section
               data-testid="meeting-transcript-panel"
               aria-label={t('meeting_transcript_title')}
@@ -1327,9 +1503,9 @@ export function MeetingPage() {
                 </article>
               </div>
             </section>
-          ) : null}
+          </div>
         </div>
-      </div>
+      )}
 
       <MicPermissionDialog
         open={micDialogOpen}
