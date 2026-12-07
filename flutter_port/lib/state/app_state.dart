@@ -17,6 +17,7 @@ enum AppRouteType {
   articleDetail,
   agent,
   forFun,
+  meeting,
   about,
   whatWeDo,
   terms,

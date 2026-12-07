@@ -1,5 +1,5 @@
 {
   "name": "Release Today",
   "description": "AI-powered news search and discovery platform with real-time recommendations, topic tracking, and multi-turn conversational search.",
-  "requestFramePermissions": []
+  "requestFramePermissions": ["microphone"]
 }

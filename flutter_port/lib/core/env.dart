@@ -138,6 +138,15 @@ class Env {
 
   static const Duration khmerTtsTimeout = Duration(seconds: 30);
 
+  static final String meetingApiUrl = _stripTrailingSlash(
+    _clean(
+      const String.fromEnvironment('MEETING_API_URL', defaultValue: ''),
+      '$shareBaseUrl/api/meeting',
+    ),
+  );
+
+  static const Duration meetingTimeout = Duration(seconds: 120);
+
   static final Duration timeout = Duration(
     seconds: _parseTimeoutSeconds(
       const String.fromEnvironment('NEWS_API_TIMEOUT', defaultValue: '30'),

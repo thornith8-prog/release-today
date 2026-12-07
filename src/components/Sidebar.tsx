@@ -11,6 +11,7 @@ import {
   ContactDispatchIcon,
   ForFunVoiceIcon,
   HomeFeedIcon,
+  MeetingWaveIcon,
   NewChatIcon,
   PrivacyShieldIcon,
   RecentClockIcon,
@@ -141,6 +142,7 @@ export function AppSidebar({
   const isHome = currentPath === '/';
   const isAgent = currentPath === '/agent';
   const isForFun = currentPath === '/for-fun';
+  const isMeeting = currentPath === '/meeting';
   const isAbout = currentPath === '/about';
   const isWhatWeDo = currentPath === '/what-we-do';
   const isTerms = currentPath === '/terms';
@@ -209,6 +211,20 @@ export function AppSidebar({
           {activeIndicator(isForFun)}
           <ForFunVoiceIcon active={isForFun} className={iconTone(isForFun)} />
           <span className="truncate text-[14px]">{t('for_fun')}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="sidebar-meeting-btn"
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/meeting');
+          }}
+          className={navItemClass(isMeeting, true)}
+        >
+          {activeIndicator(isMeeting)}
+          <MeetingWaveIcon active={isMeeting} className={iconTone(isMeeting)} />
+          <span className="truncate text-[14px]">{t('meeting')}</span>
         </button>
 
         {user !== null && (

@@ -115,6 +115,26 @@ export function ForFunVoiceIcon({ active, className }: SidebarIconProps) {
   );
 }
 
+/** Editorial orbital waveform disc — Meeting Voice Transcription */
+export function MeetingWaveIcon({ active, className }: SidebarIconProps) {
+  return (
+    <svg {...baseProps(className)}>
+      <circle
+        cx="12"
+        cy="12"
+        r="8.25"
+        fill="currentColor"
+        fillOpacity={active ? 0.26 : 0.12}
+      />
+      <path d="M7.5 12v0" />
+      <path d="M9.75 9.25v5.5" />
+      <path d="M12 7.5v9" />
+      <path d="M14.25 9.75v4.5" />
+      <path d="M16.5 11.25v1.5" />
+    </svg>
+  );
+}
+
 /** Editorial circular archive arc — Recent */
 export function RecentClockIcon({ active, className }: SidebarIconProps) {
   return (

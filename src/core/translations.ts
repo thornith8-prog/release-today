@@ -324,6 +324,95 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     fun_clip_ready_toast: 'Khmer voice clip is ready to play!',
     fun_share_fallback_toast:
       'Link copied! Download the audio file to attach it directly on desktop.',
+    meeting: 'Meeting',
+    meeting_title: 'Meeting Voice Notes',
+    meeting_subtitle:
+      'Record your meeting live or upload a voice clip, then finish to extract and stream the transcript.',
+    meeting_meta_line: 'Live microphone · Audio upload · Real-time transcript stream',
+    meeting_recorder_section: 'Meeting voice recorder',
+    meeting_state_ready: 'Ready',
+    meeting_state_recording: 'Listening',
+    meeting_state_paused: 'Paused',
+    meeting_state_stopped: 'Recording ready',
+    meeting_state_uploading: 'Extracting speech…',
+    meeting_state_streaming: 'Streaming transcript',
+    meeting_state_done: 'Transcript ready',
+    meeting_stage_idle_hint: 'Press Record Voice to capture your meeting',
+    meeting_stage_paused_hint: 'Recording paused — resume or stop',
+    meeting_stage_uploading_hint: 'Uploading audio and extracting speech…',
+    meeting_stage_streaming_hint: 'Streaming extracted meeting notes…',
+    meeting_record_btn: 'Record',
+    meeting_stop_btn: 'Stop',
+    meeting_upload_voice_btn: 'Upload Voice',
+    meeting_import_file_btn: 'Or upload an audio file',
+    meeting_upload_btn: 'Upload Audio',
+    meeting_finish_btn: 'Finish Meeting',
+    meeting_pause_btn: 'Pause',
+    meeting_resume_btn: 'Resume',
+    meeting_discard_btn: 'Discard recording',
+    meeting_uploading_btn: 'Uploading & extracting…',
+    meeting_formats_hint: 'WAV, MP3, M4A, WebM, OGG or FLAC · Max 25 MB',
+    meeting_retry_upload: 'Transcribe again',
+    meeting_transcript_title: 'Transcript',
+    meeting_stats_line: '{words} words · {chars} chars',
+    meeting_skip_stream: 'Show all',
+    meeting_copy_btn: 'Copy',
+    meeting_copied_btn: 'Copied',
+    meeting_download_btn: 'Download .txt',
+    meeting_new_btn: 'New Meeting',
+    meeting_copied_toast: 'Transcript copied to clipboard.',
+    meeting_downloaded_toast: 'Transcript downloaded as a text file.',
+    meeting_extracting_title: 'Uploading voice & extracting transcript…',
+    meeting_extracting_desc:
+      'Your meeting audio is being processed. Extracted text will begin streaming automatically.',
+    meeting_listening_title: 'Recording your meeting…',
+    meeting_listening_desc:
+      'Speak naturally. When you are done, click Finish Meeting to stop recording and extract the transcript.',
+    meeting_paused_title: 'Meeting paused',
+    meeting_empty_title: 'Ready for your meeting',
+    meeting_empty_desc:
+      'Click Record Voice to capture live audio or Upload Audio to import a voice clip. Click Finish Meeting to stream the extracted text here.',
+    meeting_error_mic_unsupported:
+      'Live microphone recording is not supported in this browser. You can still upload an audio file.',
+    meeting_error_mic_denied:
+      'Microphone access was denied. Please allow microphone permission in your browser settings or upload an audio file.',
+    meeting_error_mic_not_found:
+      'No microphone was detected on this device. Connect a microphone or upload an audio file.',
+    meeting_error_mic_failed:
+      'Could not start microphone recording. Please check your audio device and try again.',
+    meeting_error_empty_recording:
+      'The recorded audio clip was empty. Please record for a moment before finishing.',
+    meeting_error_too_large: 'Audio file exceeds the 25 MB upload limit.',
+    meeting_error_invalid_type:
+      'Please choose an audio file (WAV, MP3, M4A, WebM, OGG, or FLAC).',
+    meeting_error_upload:
+      'Could not transcribe the meeting audio right now. Your clip is saved below — click Retry to try again.',
+    meeting_error_waking:
+      'The meeting transcription service is waking up. Please click Retry in a few seconds.',
+    meeting_error_auth:
+      'The transcription service requires server configuration (HF_TOKEN). Please verify the server token and retry.',
+    meeting_error_no_speech:
+      'No speech text was detected in this recording. Try speaking closer to the microphone or uploading a clearer clip.',
+    meeting_mic_dialog_title: 'Allow Microphone Access',
+    meeting_mic_dialog_title_denied: 'Microphone Access Blocked',
+    meeting_mic_dialog_subtitle:
+      'To record live meeting audio and stream your transcript, please allow microphone access in your browser.',
+    meeting_mic_dialog_denied_banner:
+      'Your browser blocked microphone access. Follow the guide below to enable it, then click Try Again.',
+    meeting_mic_dialog_guide_heading: 'Where to allow microphone access',
+    meeting_mic_dialog_address_bar_hint: 'Click this icon next to the URL',
+    meeting_mic_dialog_step_1:
+      'Click "Allow Microphone" below and choose Allow in the browser popup.',
+    meeting_mic_dialog_step_2:
+      'If blocked or no popup appears, click the Lock / Site Settings icon on the left side of your browser address bar.',
+    meeting_mic_dialog_step_3:
+      'Set Microphone to Allow (on mobile, also check device Settings → Browser → Microphone), then tap Try Again.',
+    meeting_mic_dialog_allow_btn: 'Allow Microphone',
+    meeting_mic_dialog_retry_btn: 'Try Again',
+    meeting_mic_dialog_requesting_btn: 'Requesting permission…',
+    meeting_mic_dialog_later_btn: 'Not now',
+    meeting_mic_dialog_granted_toast: 'Microphone access enabled. You are ready to record!',
+    meeting_mic_dialog_reopen_btn: 'Microphone help',
   },
   km: {
     app_name: 'Release Today',
@@ -650,6 +739,95 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     fun_clip_ready_toast: 'សំឡេងខ្មែររួចរាល់សម្រាប់ស្ដាប់ហើយ!',
     fun_share_fallback_toast:
       'បានចម្លងតំណហើយ! សូមទាញយកសំឡេងដើម្បីបង្ហោះលើបណ្ដាញសង្គម។',
+    meeting: 'កិច្ចប្រជុំ',
+    meeting_title: 'កំណត់ត្រាសំឡេងកិច្ចប្រជុំ',
+    meeting_subtitle:
+      'ថតសំឡេងកិច្ចប្រជុំផ្ទាល់ ឬបង្ហោះឯកសារសំឡេង រួចចុចបញ្ចប់កិច្ចប្រជុំ ដើម្បីទាញយកអត្ថបទបង្ហាញបន្តបន្ទាប់។',
+    meeting_meta_line: 'ថតសំឡេងផ្ទាល់ · បង្ហោះឯកសារសំឡេង · បង្ហាញអត្ថបទជាបន្តបន្ទាប់',
+    meeting_recorder_section: 'ឧបករណ៍ថតសំឡេងកិច្ចប្រជុំ',
+    meeting_state_ready: 'ត្រៀមរួចរាល់',
+    meeting_state_recording: 'កំពុងស្ដាប់',
+    meeting_state_paused: 'បានផ្អាក',
+    meeting_state_stopped: 'បានថតសំឡេងរួចរាល់',
+    meeting_state_uploading: 'កំពុងដកស្រង់អត្ថបទ…',
+    meeting_state_streaming: 'កំពុងបង្ហាញអត្ថបទ',
+    meeting_state_done: 'អត្ថបទរួចរាល់',
+    meeting_stage_idle_hint: 'ចុច ថតសំឡេង ដើម្បីចាប់ផ្ដើមកិច្ចប្រជុំ',
+    meeting_stage_paused_hint: 'ការថតត្រូវបានផ្អាក — បន្តថត ឬឈប់ថត',
+    meeting_stage_uploading_hint: 'កំពុងបង្ហោះសំឡេង និងបំប្លែងជាអត្ថបទ…',
+    meeting_stage_streaming_hint: 'កំពុងបង្ហាញអត្ថបទកិច្ចប្រជុំ…',
+    meeting_record_btn: 'ថតសំឡេង',
+    meeting_stop_btn: 'ឈប់ថត',
+    meeting_upload_voice_btn: 'បង្ហោះសំឡេង',
+    meeting_import_file_btn: 'ឬជ្រើសរើសឯកសារសំឡេង',
+    meeting_upload_btn: 'បង្ហោះសំឡេង',
+    meeting_finish_btn: 'បញ្ចប់កិច្ចប្រជុំ',
+    meeting_pause_btn: 'ផ្អាក',
+    meeting_resume_btn: 'បន្តថត',
+    meeting_discard_btn: 'បោះបង់ការថត',
+    meeting_uploading_btn: 'កំពុងបង្ហោះ និងដកស្រង់…',
+    meeting_formats_hint: 'WAV, MP3, M4A, WebM, OGG ឬ FLAC · អតិបរមា 25 MB',
+    meeting_retry_upload: 'បំប្លែងម្ដងទៀត',
+    meeting_transcript_title: 'អត្ថបទកិច្ចប្រជុំ',
+    meeting_stats_line: '{words} ពាក្យ · {chars} តួអក្សរ',
+    meeting_skip_stream: 'បង្ហាញទាំងអស់',
+    meeting_copy_btn: 'ចម្លង',
+    meeting_copied_btn: 'បានចម្លង',
+    meeting_download_btn: 'ទាញយក .txt',
+    meeting_new_btn: 'កិច្ចប្រជុំថ្មី',
+    meeting_copied_toast: 'បានចម្លងអត្ថបទកិច្ចប្រជុំហើយ។',
+    meeting_downloaded_toast: 'បានទាញយកឯកសារអត្ថបទកិច្ចប្រជុំហើយ។',
+    meeting_extracting_title: 'កំពុងបង្ហោះសំឡេង និងដកស្រង់អត្ថបទ…',
+    meeting_extracting_desc:
+      'សំឡេងកិច្ចប្រជុំរបស់អ្នកកំពុងត្រូវបានដំណើរការ។ អត្ថបទនឹងចាប់ផ្ដើមបង្ហាញដោយស្វ័យប្រវត្តិ។',
+    meeting_listening_title: 'កំពុងថតសំឡេងកិច្ចប្រជុំ…',
+    meeting_listening_desc:
+      'សូមនិយាយតាមធម្មតា។ នៅពេលរួចរាល់ សូមចុច បញ្ចប់កិច្ចប្រជុំ ដើម្បីឈប់ថត និងដកស្រង់អត្ថបទ។',
+    meeting_paused_title: 'បានផ្អាកកិច្ចប្រជុំ',
+    meeting_empty_title: 'ត្រៀមសម្រាប់កិច្ចប្រជុំរបស់អ្នក',
+    meeting_empty_desc:
+      'ចុច ថតសំឡេង ដើម្បីថតផ្ទាល់ ឬ បង្ហោះសំឡេង ដើម្បីជ្រើសរើសឯកសារ។ ចុច បញ្ចប់កិច្ចប្រជុំ ដើម្បីមើលអត្ថបទបង្ហាញបន្តបន្ទាប់នៅទីនេះ។',
+    meeting_error_mic_unsupported:
+      'កម្មវិធីរុករកនេះមិនគាំទ្រការថតមីក្រូហ្វូនផ្ទាល់ទេ។ អ្នកនៅតែអាចបង្ហោះឯកសារសំឡេងបាន។',
+    meeting_error_mic_denied:
+      'សិទ្ធិប្រើមីក្រូហ្វូនត្រូវបានបដិសេធ។ សូមអនុញ្ញាតមីក្រូហ្វូនក្នុងការកំណត់កម្មវិធីរុករក ឬបង្ហោះឯកសារសំឡេង។',
+    meeting_error_mic_not_found:
+      'រកមិនឃើញមីក្រូហ្វូនលើឧបករណ៍នេះទេ។ សូមភ្ជាប់មីក្រូហ្វូន ឬបង្ហោះឯកសារសំឡេង។',
+    meeting_error_mic_failed:
+      'មិនអាចចាប់ផ្ដើមថតសំឡេងបានទេ។ សូមពិនិត្យឧបករណ៍សំឡេងរបស់អ្នក ហើយព្យាយាមម្ដងទៀត។',
+    meeting_error_empty_recording:
+      'សំឡេងដែលបានថតគឺទទេ។ សូមថតសំឡេងបន្តិចសិន មុនពេលបញ្ចប់។',
+    meeting_error_too_large: 'ឯកសារសំឡេងលើសទំហំអតិបរមា 25 MB ហើយ។',
+    meeting_error_invalid_type:
+      'សូមជ្រើសរើសឯកសារសំឡេងប្រភេទ WAV, MP3, M4A, WebM, OGG ឬ FLAC។',
+    meeting_error_upload:
+      'មិនអាចដកស្រង់អត្ថបទនៅពេលនេះបានទេ។ សំឡេងត្រូវបានរក្សាទុកខាងក្រោម — ចុច ព្យាយាមម្ដងទៀត។',
+    meeting_error_waking:
+      'សេវាបំប្លែងសំឡេងកំពុងចាប់ផ្ដើមដំណើរការ។ សូមចុច ព្យាយាមម្ដងទៀត ក្នុងពេលបន្តិចទៀត។',
+    meeting_error_auth:
+      'សេវាបំប្លែងសំឡេងត្រូវការការកំណត់ HF_TOKEN លើម៉ាស៊ីនមេ។ សូមពិនិត្យហើយព្យាយាមម្ដងទៀត។',
+    meeting_error_no_speech:
+      'រកមិនឃើញសំឡេងនិយាយក្នុងការថតនេះទេ។ សូមព្យាយាមនិយាយជិតមីក្រូហ្វូន ឬបង្ហោះសំឡេងដែលច្បាស់ជាងនេះ។',
+    meeting_mic_dialog_title: 'អនុញ្ញាតការប្រើប្រាស់មីក្រូហ្វូន',
+    meeting_mic_dialog_title_denied: 'មីក្រូហ្វូនត្រូវបានបិទសិទ្ធិ',
+    meeting_mic_dialog_subtitle:
+      'ដើម្បីថតសំឡេងកិច្ចប្រជុំផ្ទាល់ និងបង្ហាញអត្ថបទបន្តបន្ទាប់ សូមអនុញ្ញាតឱ្យកម្មវិធីប្រើមីក្រូហ្វូនរបស់អ្នក។',
+    meeting_mic_dialog_denied_banner:
+      'កម្មវិធីរុករកបានបិទសិទ្ធិមីក្រូហ្វូន។ សូមធ្វើតាមការណែនាំខាងក្រោមដើម្បីបើកសិទ្ធិ រួចចុច ព្យាយាមម្ដងទៀត។',
+    meeting_mic_dialog_guide_heading: 'កន្លែងដែលត្រូវអនុញ្ញាតមីក្រូហ្វូន',
+    meeting_mic_dialog_address_bar_hint: 'ចុចរូបតំណាងនេះក្បែរអាសយដ្ឋាន URL',
+    meeting_mic_dialog_step_1:
+      'ចុចប៊ូតុង "អនុញ្ញាតមីក្រូហ្វូន" ខាងក្រោម រួចជ្រើសរើស Allow លើផ្ទាំងស្នើសុំរបស់កម្មវិធីរុករក។',
+    meeting_mic_dialog_step_2:
+      'ប្រសិនបើត្រូវបានបិទ ឬមិនឃើញផ្ទាំងស្នើសុំ សូមចុចរូបតំណាង សោ (Lock) ឬ ការកំណត់គេហទំព័រ នៅខាងឆ្វេងរបារអាសយដ្ឋាន URL។',
+    meeting_mic_dialog_step_3:
+      'បើកជម្រើស Microphone ទៅជា Allow (លើទូរស័ព្ទ សូមពិនិត្យ Settings → Browser → Microphone ផងដែរ) រួចចុច ព្យាយាមម្ដងទៀត។',
+    meeting_mic_dialog_allow_btn: 'អនុញ្ញាតមីក្រូហ្វូន',
+    meeting_mic_dialog_retry_btn: 'ព្យាយាមម្ដងទៀត',
+    meeting_mic_dialog_requesting_btn: 'កំពុងស្នើសុំសិទ្ធិ…',
+    meeting_mic_dialog_later_btn: 'ពេលក្រោយ',
+    meeting_mic_dialog_granted_toast: 'បានអនុញ្ញាតមីក្រូហ្វូនរួចរាល់! អ្នកអាចចាប់ផ្ដើមថតបានហើយ។',
+    meeting_mic_dialog_reopen_btn: 'ជំនួយមីក្រូហ្វូន',
   },
 };
 

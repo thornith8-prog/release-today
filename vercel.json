@@ -18,6 +18,9 @@
     },
     "api/khmer-tts.ts": {
       "maxDuration": 30
+    },
+    "api/meeting.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [
@@ -99,6 +102,14 @@
     {
       "source": "/api/khmer-tts",
       "destination": "/api/khmer-tts"
+    },
+    {
+      "source": "/api/meeting/",
+      "destination": "/api/meeting"
+    },
+    {
+      "source": "/api/meeting",
+      "destination": "/api/meeting"
     },
     {
       "source": "/api/:path*/",

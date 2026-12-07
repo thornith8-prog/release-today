@@ -9,6 +9,7 @@ import 'screens/agent_screen.dart';
 import 'screens/article_detail_screen.dart';
 import 'screens/for_fun_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/meeting_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/not_found_screen.dart';
 import 'screens/results_screen.dart';
@@ -123,6 +124,9 @@ class _RootRouter extends StatelessWidget {
         break;
       case AppRouteType.forFun:
         page = const ForFunScreen();
+        break;
+      case AppRouteType.meeting:
+        page = const MeetingScreen();
         break;
       case AppRouteType.about:
         page = const AboutScreen();

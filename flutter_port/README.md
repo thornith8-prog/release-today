@@ -8,6 +8,7 @@ Complete Flutter port of the **Release Today** React web application, preserving
 - **Conversational AI Search & Saved Topics**: Multi-turn chat results, streaming typewriter headlines/summaries, rotating AI search shimmer phrases, topic history pagination, retry per turn, and jump-to-latest button.
 - **News Research Agent**: Three research modes (*Deep Briefing*, *Source Check*, *Trend Scan*), live step execution trace, suggested missions, tracked topics, and synthesized publisher briefings.
 - **For Fun — Khmer Voice Studio**: Ephemeral Khmer text-to-speech generator supporting **Woman** (`Girl`) and **Man** (`Boy`) voices up to **40 seconds** (360 characters), 4 Khmer starter presets, pure Dart PCM WAV waveform decoding and interactive drag/tap scrubber, playback speed (`0.75×`–`1.5×`), local WAV file download, native audio file sharing (`share_plus`), social share links, and zero saved history.
+- **Meeting Voice Notes**: Live microphone recording (`record`) and audio file upload (`WAV`, `MP3`, `M4A`, `WebM`, `OGG`, `FLAC` up to 25 MB) via `/api/meeting`, scaled 3D holographic particle-sphere + striated acoustic ribbon visualizer (`CustomPainter`), bottom-center controls (**Record** → **Pause / Stop** → **Upload Voice**), automatic bilingual microphone permission request dialog with platform-aware setup guide (`permission_handler`), and streaming transcript panel (**អត្ថបទកិច្ចប្រជុំ** / **Transcript**) that appears after text extraction with copy and `.txt` export.
 - **Article Detail & Sharing**: Full article reader with share menu (Copy Link, Telegram, Facebook, LinkedIn, X) and direct publisher launch.
 - **Editorial Pages**: Dynamic cache-first HTML pages (*About Us*, *What We Do*, *Terms & Conditions*, *Privacy Policy*) synced from `/settings`.
 - **Authentication & Forced Password Gate**: Email sign in, sign up, 6-digit OTP verification with resend cooldown, automatic token refresh, `401 TOKEN_EXPIRED` recovery, and non-dismissible `403 PASSWORD_CHANGE_REQUIRED` / `must_change_password` password change flow (`GET /auth/me`, `POST /auth/set-new-password`).
@@ -42,6 +43,12 @@ flutter run -d chrome
 flutter run \
   --dart-define=NEWS_API_URL=https://news-ai-d115c798.fastapicloud.dev \
   --dart-define=SHARE_BASE_URL=https://www.releasetoday.online \
-  --dart-define=KHMER_TTS_URL=https://www.releasetoday.online/api/khmer-tts
+  --dart-define=KHMER_TTS_URL=https://www.releasetoday.online/api/khmer-tts \
+  --dart-define=MEETING_API_URL=https://www.releasetoday.online/api/meeting
 ```
+
+### Native Microphone Permissions (Meeting Feature)
+- **Android** (`android/app/src/main/AndroidManifest.xml`): add `<uses-permission android:name="android.permission.RECORD_AUDIO" />`.
+- **iOS / macOS** (`ios/Runner/Info.plist`): add `NSMicrophoneUsageDescription` explaining live meeting voice recording.
+
 

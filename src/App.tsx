@@ -24,6 +24,9 @@ const AgentPage = lazy(() =>
 const ForFunPage = lazy(() =>
   import('./pages/ForFunPage').then((m) => ({ default: m.ForFunPage })),
 );
+const MeetingPage = lazy(() =>
+  import('./pages/MeetingPage').then((m) => ({ default: m.MeetingPage })),
+);
 const ResultsPage = lazy(() =>
   import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage })),
 );
@@ -179,6 +182,7 @@ export function App() {
               <Route path="/telegram-support" element={<TelegramSupportPage />} />
               <Route path="/agent" element={<AgentPage />} />
               <Route path="/for-fun" element={<ForFunPage />} />
+              <Route path="/meeting" element={<MeetingPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

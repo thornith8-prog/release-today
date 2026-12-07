@@ -186,6 +186,13 @@ class AppSidebar extends StatelessWidget {
                     isActive: route.type == AppRouteType.forFun,
                     onTap: () => state.openPage(AppRouteType.forFun),
                   ),
+                  const SizedBox(height: 2),
+                  AnimatedSidebarTile(
+                    label: state.t('meeting'),
+                    icon: Icons.mic_none_rounded,
+                    isActive: route.type == AppRouteType.meeting,
+                    onTap: () => state.openPage(AppRouteType.meeting),
+                  ),
 
                   // Recent topics (authenticated users)
                   if (state.isAuthenticated && !state.mustChangePassword) ...[

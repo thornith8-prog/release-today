@@ -392,6 +392,23 @@ export function SeoManager() {
           },
         ],
       };
+    } else if (pathname === '/meeting') {
+      meta = {
+        title: isKm
+          ? 'កំណត់ត្រាសំឡេងកិច្ចប្រជុំ – បំប្លែងសំឡេងជាអត្ថបទ | Release Today'
+          : 'Meeting Voice Notes – Record & Transcribe | Release Today',
+        description: isKm
+          ? 'ថតសំឡេងកិច្ចប្រជុំផ្ទាល់ ឬបង្ហោះឯកសារសំឡេង ដើម្បីបំប្លែងជាអត្ថបទបង្ហាញបន្តបន្ទាប់ដោយស្វ័យប្រវត្តិលើ Release Today។'
+          : 'Record live meeting voice or upload audio clips and watch the extracted transcript stream in real time on Release Today.',
+        keywords: isKm
+          ? 'ថតសំឡេងកិច្ចប្រជុំ, បំប្លែងសំឡេងខ្មែរជាអត្ថបទ, Khmer speech to text, meeting transcription, Release Today'
+          : 'meeting voice recorder, speech to text, Khmer speech to text, audio transcription, streaming transcript, Release Today',
+        robots: fullIndexRobots,
+        ogType: 'website',
+        canonicalPath: '/meeting',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'កិច្ចប្រជុំ' : 'Meeting',
+      };
     } else if (pathname === '/about') {
       const setting = settingsMap['about-us'];
       meta = {
