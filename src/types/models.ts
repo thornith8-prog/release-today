@@ -319,7 +319,7 @@ export function getAuthDisplayName(summary: AuthUserSummary): string {
 function parseArticle(raw: unknown): ArticleData {
   const json = asRecord(raw) ?? {};
   return {
-    id: toInt(json.id),
+    id: toInt(json.id ?? json.article_id ?? json.articleId),
     source: toStr(json.source),
     url: toStr(json.url),
     title: toStr(json.title),

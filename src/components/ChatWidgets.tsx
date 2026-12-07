@@ -171,7 +171,13 @@ export function ChatEmpty({ message }: { message: string }) {
   );
 }
 
-function ChatResultItems({ items }: { items: ArticleData[] }) {
+function ChatResultItems({
+  items,
+  searchQuery,
+}: {
+  items: ArticleData[];
+  searchQuery?: string;
+}) {
   return (
     <div className="flex flex-col divide-y divide-[var(--color-line)]/60 px-1 sm:px-2">
       {items.map((item, idx) => {
@@ -190,6 +196,7 @@ function ChatResultItems({ items }: { items: ArticleData[] }) {
                 streamText
                 streamDelayMs={120 * Math.min(idx, 8)}
                 priority={idx < 4}
+                searchQuery={searchQuery}
               />
             </div>
             {(idx + 1) % 3 === 0 && (
@@ -253,7 +260,7 @@ export function ChatTurnView({
               onRetry={() => onRetry(turn)}
             />
             <div className="py-1">
-              <ChatResultItems items={turn.articles} />
+              <ChatResultItems items={turn.articles} searchQuery={turn.prompt} />
             </div>
           </ChatBubble>
         )}

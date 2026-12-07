@@ -1,4 +1,5 @@
 import { trackOutboundArticle } from '../core/analytics';
+import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
 import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
@@ -31,6 +32,7 @@ export function NewsCard({
       const parsed = new URL(raw);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
         trackOutboundArticle(article.id, article.source, parsed.toString());
+        void NewsRepository.trackClick(article.id);
         window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
       }
     } catch {

@@ -4,6 +4,7 @@ import { Link2, Share2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { trackArticleShare } from '../core/analytics';
 import { ArticleShare, type ShareTarget } from '../core/articleShare';
+import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
 
 interface TelegramWebApp {
@@ -14,6 +15,36 @@ interface TelegramWebApp {
 const MENU_WIDTH = 176;
 const MENU_ESTIMATED_HEIGHT = 216;
 const VIEWPORT_PADDING = 8;
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to execCommand('copy') when Clipboard API is restricted (e.g. inside an iframe)
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
 
 export function ArticleShareButton({
   article,
@@ -95,11 +126,12 @@ export function ArticleShareButton({
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setOpen(false);
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    const copied = await copyTextToClipboard(shareUrl);
+    if (copied) {
       trackArticleShare('copy_link', article.id, article.source);
+      void NewsRepository.trackShare(article.id, 'copy_link');
       showToast(t('link_copied'));
-    } catch {
+    } else {
       showToast(t('failed_to_copy_link'));
     }
   };
@@ -110,6 +142,7 @@ export function ArticleShareButton({
     const url = ArticleShare.targetUrl(target, article);
     if (!url) return;
     trackArticleShare(target, article.id, article.source);
+    void NewsRepository.trackShare(article.id, target);
 
     const tgWebApp = (window as unknown as { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
     if (target === 'telegram' && tgWebApp?.openTelegramLink) {

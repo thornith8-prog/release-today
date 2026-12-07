@@ -544,6 +544,7 @@ export function AgentPage() {
                         article={article}
                         streamText
                         streamDelayMs={80 * Math.min(idx, 6)}
+                        searchQuery={result.query}
                       />
                     </div>
                   ))}

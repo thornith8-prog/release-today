@@ -189,6 +189,8 @@ class ApiClient {
       body?: unknown;
       skipAuthHeaders?: boolean;
       overrideBase?: string;
+      keepalive?: boolean;
+      silentNetworkError?: boolean;
     },
   ): Promise<ApiResponse<T>> {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -234,6 +236,7 @@ class ApiClient {
             ? (options?.body as FormData)
             : JSON.stringify(options?.body)
           : undefined,
+        keepalive: options?.keepalive,
         signal: controller.signal,
       });
 
@@ -268,7 +271,9 @@ class ApiClient {
         });
       }
 
-      this.networkStatusHandler?.(false);
+      if (!options?.silentNetworkError) {
+        this.networkStatusHandler?.(false);
+      }
 
       const message = isOfflineNow
         ? 'No internet connection. Waiting to reconnect…'
@@ -292,6 +297,8 @@ class ApiClient {
     options?: {
       query?: Record<string, string | number | boolean | undefined>;
       body?: unknown;
+      keepalive?: boolean;
+      silentNetworkError?: boolean;
     },
   ): Promise<ApiResponse<T>> {
     await this.ensureFreshTokenIfNeeded(path);
@@ -361,8 +368,14 @@ class ApiClient {
     path: string,
     body?: unknown,
     query?: Record<string, string | number | boolean | undefined>,
+    requestOptions?: { keepalive?: boolean; silentNetworkError?: boolean },
   ): Promise<ApiResponse<T>> {
-    return this.requestWithRetry<T>('POST', path, { body, query });
+    return this.requestWithRetry<T>('POST', path, {
+      body,
+      query,
+      keepalive: requestOptions?.keepalive,
+      silentNetworkError: requestOptions?.silentNetworkError,
+    });
   }
 
   put<T = unknown>(

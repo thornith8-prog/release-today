@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { trackOutboundArticle } from '../core/analytics';
+import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
 import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
@@ -96,11 +97,13 @@ export function ResultTile({
   streamText = false,
   streamDelayMs = 0,
   priority = false,
+  searchQuery,
 }: {
   article: ArticleData;
   streamText?: boolean;
   streamDelayMs?: number;
   priority?: boolean;
+  searchQuery?: string;
 }) {
   const title = article.title ?? '';
   const imageUrl = article.imageUrl ?? '';
@@ -116,6 +119,10 @@ export function ResultTile({
       const uri = new URL(raw);
       if (uri.protocol === 'http:' || uri.protocol === 'https:') {
         trackOutboundArticle(article.id, article.source, uri.toString());
+        void NewsRepository.trackClick(
+          article.id,
+          searchQuery ? { searchQuery } : undefined,
+        );
         window.open(uri.toString(), '_blank', 'noopener,noreferrer');
       }
     } catch {

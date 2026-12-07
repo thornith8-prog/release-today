@@ -156,6 +156,26 @@ export function getSlotsForPlacement(
     .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
 }
 
+export function getSlotByKey(
+  config: PublicAdsConfig | null | undefined,
+  slotKey: string,
+): PublicAdSlot | null {
+  if (
+    !config ||
+    !config.adsEnabled ||
+    !config.globalAdsEnabled ||
+    !config.userAdsEnabled ||
+    config.adminAdsDisabled
+  ) {
+    return null;
+  }
+  const target = slotKey.trim().toLowerCase();
+  if (!target) return null;
+  return (
+    config.slots.find((slot) => slot.slotKey.trim().toLowerCase() === target) ?? null
+  );
+}
+
 /**
  * Resolves strictly allowlisted AdSense <ins> attributes for a PublicAdSlot.
  * Falls back to safe allowlisted attributes in config.headScriptCode when a slot

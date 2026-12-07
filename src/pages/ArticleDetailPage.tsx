@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FileText } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Env } from '../core/env';
+import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
 import { ArticleImage } from '../components/ArticleImage';
 import { ArticleShareButton } from '../components/ArticleShareButton';
@@ -201,6 +202,7 @@ export function ArticleDetailPage() {
     try {
       const uri = new URL(rawUrl);
       if (uri.protocol === 'http:' || uri.protocol === 'https:') {
+        void NewsRepository.trackClick(article?.id ?? id);
         window.open(uri.toString(), '_blank', 'noopener,noreferrer');
       }
     } catch {

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -63,15 +64,33 @@ export function HomePage() {
                 onRetry={loadHomeArticles}
               />
             ) : (
-              <div className="flex h-[172px] sm:h-[204px] gap-3.5 overflow-x-auto pb-4 snap-x snap-mandatory">
-                {homeArticles.map((article, idx) => (
-                  <div
-                    key={`${article.id ?? article.url ?? 'home-art'}-${idx}`}
-                    className="h-full w-[220px] sm:w-[260px] lg:w-[290px] shrink-0 snap-start"
-                  >
-                    <NewsCard article={article} priority={idx < 4} />
-                  </div>
-                ))}
+              <div
+                data-testid="home-latest-news-carousel"
+                className="flex h-[172px] sm:h-[204px] gap-3.5 overflow-x-auto pb-4 snap-x snap-mandatory"
+              >
+                {homeArticles.map((article, idx) => {
+                  const itemKey = `${article.id ?? article.url ?? 'home-art'}-${idx}`;
+                  return (
+                    <Fragment key={itemKey}>
+                      <div
+                        data-testid="home-latest-news-item"
+                        className="h-full w-[220px] sm:w-[260px] lg:w-[290px] shrink-0 snap-start"
+                      >
+                        <NewsCard article={article} priority={idx < 4} />
+                      </div>
+                      {(idx + 1) % 2 === 0 && (
+                        <AdPlacementArea
+                          key={`home-latest-ad-${idx + 1}`}
+                          placement="sidebar"
+                          occurrenceIndex={Math.floor(idx / 2)}
+                          fullWidth={false}
+                          className="contents"
+                          slotClassName="flex h-full w-[220px] sm:w-[260px] lg:w-[290px] shrink-0 snap-start flex-col justify-center rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)]/50 p-2"
+                        />
+                      )}
+                    </Fragment>
+                  );
+                })}
               </div>
             )}
           </div>

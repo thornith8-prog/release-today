@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePublicAdsConfig } from '../types/models';
-import { getSlotsForPlacement, resolveSlotRenderSpec } from './adsUtils';
+import { getSlotByKey, getSlotsForPlacement, resolveSlotRenderSpec } from './adsUtils';
 
 const LIVE_ADS_PAYLOAD = {
   code: 0,
@@ -24,7 +24,7 @@ const LIVE_ADS_PAYLOAD = {
         slot_key: 'feed_inline',
         name: 'News Feed Inline',
         placement: 'feed',
-        ad_unit_id: null,
+        ad_unit_id: null as string | null,
         ad_format: 'fluid',
         ad_code:
           '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3094525193493279" crossorigin="anonymous"></script>',
@@ -66,4 +66,30 @@ test('returns no slots when ads are disabled globally, by user, or by admin', ()
   assert.equal(getSlotsForPlacement({ ...base, adsEnabled: false }, 'feed').length, 0);
   assert.equal(getSlotsForPlacement({ ...base, userAdsEnabled: false }, 'feed').length, 0);
   assert.equal(getSlotsForPlacement({ ...base, adminAdsDisabled: true }, 'feed').length, 0);
+  assert.equal(getSlotByKey({ ...base, adsEnabled: false }, 'feed_inline'), null);
+});
+
+test('getSlotByKey strictly selects feed_inline even when other feed slots exist', () => {
+  const multiPayload = structuredClone(LIVE_ADS_PAYLOAD);
+  multiPayload.data.slots.unshift({
+    id: 1,
+    slot_key: 'home_feed_other',
+    name: 'Other Feed Slot',
+    placement: 'feed',
+    ad_unit_id: '1111111111',
+    ad_format: 'auto',
+    ad_code: '',
+    display_order: 1,
+  });
+
+  const config = parsePublicAdsConfig(multiPayload);
+  const exact = getSlotByKey(config, 'feed_inline');
+  assert.ok(exact);
+  assert.equal(exact.slotKey, 'feed_inline');
+  assert.equal(exact.id, 2);
+
+  const spec = resolveSlotRenderSpec(config, exact);
+  assert.equal(spec.slotId, '2744518067');
+  assert.equal(spec.format, 'fluid');
+  assert.equal(spec.layoutKey, '-fb+5w+4e-db+86');
 });

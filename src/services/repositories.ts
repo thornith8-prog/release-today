@@ -303,6 +303,48 @@ export const AuthRepository = {
   },
 };
 
+export interface ArticleClickOptions {
+  searchQuery?: string;
+  dwellSeconds?: number;
+  feedback?: 'thumbs_up' | 'thumbs_down' | 'not_relevant';
+}
+
+const ALLOWED_SHARE_PLATFORMS = new Set([
+  'facebook',
+  'telegram',
+  'whatsapp',
+  'twitter',
+  'linkedin',
+  'copy_link',
+  'email',
+  'other',
+]);
+
+const ALLOWED_CLICK_FEEDBACK = new Set([
+  'thumbs_up',
+  'thumbs_down',
+  'not_relevant',
+]);
+
+function parsePositiveArticleId(articleId: number | string | undefined | null): number | null {
+  if (typeof articleId === 'number') {
+    return Number.isSafeInteger(articleId) && articleId > 0 ? articleId : null;
+  }
+  if (typeof articleId === 'string') {
+    const trimmed = articleId.trim();
+    if (!/^\d+$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+}
+
+function normalizeSharePlatform(platform?: string): string {
+  const normalized = platform?.trim().toLowerCase() ?? '';
+  if (normalized === 'x') return 'twitter';
+  return ALLOWED_SHARE_PLATFORMS.has(normalized) ? normalized : 'other';
+}
+
 export const NewsRepository = {
   async latest(page = 1, limit = 10, explain = false): Promise<ArticlesResponse> {
     const safePage = Number.isFinite(page) && page >= 1 ? Math.trunc(page) : 1;
@@ -333,6 +375,61 @@ export const NewsRepository = {
     const res = await apiClient.get(Env.partnersPath, { page, limit });
     const json = ensureOkJson(res, 'Failed to load partners');
     return parsePartnerResponse(json);
+  },
+
+  async trackClick(
+    articleId: number | string | undefined | null,
+    options?: ArticleClickOptions,
+  ): Promise<void> {
+    const id = parsePositiveArticleId(articleId);
+    if (id === null) return;
+
+    const query: Record<string, string | number | undefined> = {};
+    const trimmedSearch = options?.searchQuery?.trim();
+    if (trimmedSearch) {
+      query.search_query = trimmedSearch.slice(0, 200);
+    }
+    if (
+      typeof options?.dwellSeconds === 'number' &&
+      Number.isFinite(options.dwellSeconds) &&
+      options.dwellSeconds >= 0
+    ) {
+      query.dwell_seconds = Math.trunc(options.dwellSeconds);
+    }
+    if (options?.feedback && ALLOWED_CLICK_FEEDBACK.has(options.feedback)) {
+      query.feedback = options.feedback;
+    }
+
+    try {
+      await apiClient.post(
+        `${Env.articlesPath}/${id}/click`,
+        undefined,
+        Object.keys(query).length > 0 ? query : undefined,
+        { keepalive: true, silentNetworkError: true },
+      );
+    } catch {
+      // Non-blocking telemetry trigger
+    }
+  },
+
+  async trackShare(
+    articleId: number | string | undefined | null,
+    platform?: string,
+  ): Promise<void> {
+    const id = parsePositiveArticleId(articleId);
+    if (id === null) return;
+
+    const normalizedPlatform = normalizeSharePlatform(platform);
+    try {
+      await apiClient.post(
+        `${Env.articlesPath}/${id}/share`,
+        undefined,
+        { platform: normalizedPlatform },
+        { keepalive: true, silentNetworkError: true },
+      );
+    } catch {
+      // Non-blocking telemetry trigger
+    }
   },
 
   async syncSettings(): Promise<Record<string, SettingItem>> {

@@ -71,6 +71,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_ADS_PATH',
   'NEWS_API_MEMORY_PATH',
   'VITE_NEWS_API_MEMORY_PATH',
+  'NEWS_API_ARTICLES_PATH',
+  'VITE_NEWS_API_ARTICLES_PATH',
 ];
 
 type VercelRequest = IncomingMessage & {

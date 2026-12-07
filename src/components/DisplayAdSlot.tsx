@@ -4,6 +4,7 @@ import type { PublicAdSlot } from '../types/models';
 import {
   type AdPlacementArea,
   ensureAdSenseScriptLoaded,
+  getSlotByKey,
   getSlotsForPlacement,
   resolveSlotRenderSpec,
 } from '../utils/adsUtils';
@@ -17,9 +18,11 @@ declare global {
 export function DisplayAdSlot({
   slot,
   className = '',
+  fullWidth = true,
 }: {
   slot: PublicAdSlot;
   className?: string;
+  fullWidth?: boolean;
 }) {
   const { adsConfig, t } = useApp();
   const insRef = useRef<HTMLModElement | null>(null);
@@ -104,7 +107,7 @@ export function DisplayAdSlot({
             schedulePush();
           }
         },
-        { rootMargin: '300px 0px' },
+        { rootMargin: '300px 240px' },
       );
       intersectionObserver.observe(ins);
     } else {
@@ -128,7 +131,11 @@ export function DisplayAdSlot({
       data-ad-slot-container={slot.slotKey}
       data-ad-placement={slot.placement}
       aria-label={slot.name || t('advertisement')}
-      className={adStatus === 'unfilled' ? 'hidden' : `min-w-0 w-full overflow-hidden ${className}`.trim()}
+      className={
+        adStatus === 'unfilled'
+          ? 'hidden'
+          : `min-w-0 ${fullWidth ? 'w-full' : ''} overflow-hidden ${className}`.trim()
+      }
     >
       {adStatus === 'filled' && (
         <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--color-muted)]">
@@ -153,23 +160,30 @@ export function DisplayAdSlot({
 
 export function AdPlacementArea({
   placement,
+  slotKey,
   occurrenceIndex,
   maxSlots,
   className = '',
   slotClassName = '',
+  fullWidth = true,
 }: {
   placement: AdPlacementArea;
+  slotKey?: string;
   occurrenceIndex?: number;
   maxSlots?: number;
   className?: string;
   slotClassName?: string;
+  fullWidth?: boolean;
 }) {
   const { adsConfig } = useApp();
 
-  const slots = useMemo(
-    () => getSlotsForPlacement(adsConfig, placement),
-    [adsConfig, placement],
-  );
+  const slots = useMemo(() => {
+    if (slotKey) {
+      const matched = getSlotByKey(adsConfig, slotKey);
+      return matched ? [matched] : [];
+    }
+    return getSlotsForPlacement(adsConfig, placement);
+  }, [adsConfig, placement, slotKey]);
 
   if (!adsConfig?.adsEnabled || slots.length === 0) {
     return null;
@@ -197,6 +211,7 @@ export function AdPlacementArea({
           key={`${placement}-${slot.id}-${slot.slotKey}-${occurrenceIndex ?? 0}`}
           slot={slot}
           className={slotClassName}
+          fullWidth={fullWidth}
         />
       ))}
     </div>
