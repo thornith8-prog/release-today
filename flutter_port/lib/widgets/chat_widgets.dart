@@ -260,6 +260,7 @@ class ChatTurnView extends StatelessWidget {
                         streamKey:
                             '${turn.id}:${turn.articles[i].id ?? i}:${turn.articles[i].title ?? ''}',
                         animateStream: animateStream,
+                        searchQuery: turn.prompt,
                       ),
                     ),
                   ),

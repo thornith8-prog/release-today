@@ -655,6 +655,7 @@ class _AgentScreenState extends State<AgentScreen> {
                             article: _articles[i],
                             streamKey: 'agent:${_activeQuery ?? ''}:$i',
                             animateStream: true,
+                            searchQuery: _activeQuery,
                           ),
                         ),
                       ),

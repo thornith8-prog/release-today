@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../services/repositories.dart';
 import '../state/app_state.dart';
 import 'animations.dart';
 import 'article_image.dart';
@@ -13,11 +16,13 @@ class ResultTile extends StatefulWidget {
     required this.article,
     required this.streamKey,
     this.animateStream = true,
+    this.searchQuery,
   });
 
   final ArticleData article;
   final String streamKey;
   final bool animateStream;
+  final String? searchQuery;
 
   @override
   State<ResultTile> createState() => _ResultTileState();
@@ -42,7 +47,15 @@ class _ResultTileState extends State<ResultTile> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: () => state.openArticle(a),
+        onTap: () {
+          unawaited(
+            NewsRepository.trackClick(
+              a.id,
+              searchQuery: widget.searchQuery,
+            ),
+          );
+          state.openArticle(a);
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(14),

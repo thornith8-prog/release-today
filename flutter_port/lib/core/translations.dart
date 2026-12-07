@@ -426,6 +426,112 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'meeting_mic_dialog_granted_toast':
         'Microphone access enabled. You are ready to record!',
     'meeting_mic_dialog_reopen_btn': 'Microphone help',
+    'meeting_fullscreen_enter': 'Full screen',
+    'meeting_fullscreen_exit': 'Exit full screen',
+    'meeting_summarize_btn': 'Summarize',
+    'meeting_summarizing_btn': 'Summarizing…',
+    'meeting_summary_title': 'Summary',
+    'meeting_summary_regenerate_btn': 'Regenerate',
+    'meeting_summary_copied_toast': 'Summary copied to clipboard.',
+    'meeting_summary_downloaded_toast': 'Summary saved as a text file.',
+    'meeting_summary_saved_file_toast': 'Saved summary: {file}',
+    'meeting_summary_error':
+        'Could not summarize this transcript right now. Please try again.',
+    'meeting_summary_empty':
+        'No summary was returned for this transcript. Please try again.',
+    'meeting_signin_title': 'Sign in to use Meeting',
+    'meeting_signin_desc':
+        'Live meeting voice recording, transcription, and summaries are available for signed-in users.',
+    'meeting_signin_cta': 'Sign in to continue',
+    'memory_nav': 'Memory',
+    'memory_page_title': 'Memory & Personalization',
+    'memory_page_subtitle':
+        'Control how Release Today remembers your reading interests, inspect your learned profile, or start fresh anytime.',
+    'memory_refresh': 'Refresh',
+    'memory_signin_title': 'Sign in to manage your memory',
+    'memory_signin_desc':
+        'Personalization settings, learned reading interests, and 30-day activity summaries are private to your account.',
+    'memory_signin_cta': 'Sign in to continue',
+    'memory_load_error': 'Unable to load your memory settings right now.',
+    'memory_stats_clicks': 'Clicks (30d)',
+    'memory_stats_searches': 'Searches (30d)',
+    'memory_stats_keywords': 'Learned keywords',
+    'memory_stats_profile': 'Learned profile',
+    'memory_stats_profile_active': 'Active · v{version}',
+    'memory_stats_profile_none': 'Not built yet',
+    'memory_settings_heading': 'Personalization settings',
+    'memory_settings_desc':
+        'Tune how strongly your feed adapts to your reading history and define explicit topics.',
+    'memory_enabled_label': 'Enable personalization memory',
+    'memory_enabled_desc':
+        'Learn from your clicks and searches to surface more relevant stories.',
+    'memory_strength_label': 'Personalization strength',
+    'memory_strength_desc':
+        '0% keeps your feed general; 100% strongly prioritizes your learned interests.',
+    'memory_strength_low': 'General',
+    'memory_strength_balanced': 'Balanced',
+    'memory_strength_high': 'Strong',
+    'memory_retain_label': 'History retention',
+    'memory_retain_desc':
+        'Automatically forget activity older than this window (1–365 days).',
+    'memory_retain_days_unit': 'days',
+    'memory_retain_preset': '{days}d',
+    'memory_cross_session_label': 'Allow cross-session memory',
+    'memory_cross_session_desc':
+        'Keep your reading preferences consistent across sessions and devices.',
+    'memory_interests_label': 'Explicit interests',
+    'memory_interests_desc':
+        'Topics you want prioritized even if you have not searched for them recently.',
+    'memory_interests_placeholder': 'e.g. AI policy, Cambodia startups…',
+    'memory_blocked_label': 'Blocked topics',
+    'memory_blocked_desc':
+        'Subjects to exclude or down-rank in your personalized recommendations.',
+    'memory_blocked_placeholder': 'e.g. Celebrity gossip, spoilers…',
+    'memory_add_btn': 'Add',
+    'memory_remove_tag': 'Remove {tag}',
+    'memory_tag_duplicate': '"{tag}" is already in the list.',
+    'memory_tag_limit': 'You can add up to 30 items.',
+    'memory_discard_btn': 'Discard',
+    'memory_save_btn': 'Save preferences',
+    'memory_saving_btn': 'Saving…',
+    'memory_saved_toast': 'Personalization preferences saved.',
+    'memory_save_error': 'Could not save personalization preferences.',
+    'memory_profile_heading': 'Learned profile',
+    'memory_profile_desc':
+        'Signals inferred from your clicks and searches in UserActivity.',
+    'memory_profile_empty_title': 'No learned profile yet',
+    'memory_profile_empty_desc':
+        'As you search and read articles while memory is on, your learned keywords, favorite publishers, and reading times will appear here.',
+    'memory_profile_keywords': 'Interest keywords',
+    'memory_profile_sources': 'Source affinity',
+    'memory_profile_categories': 'Category weights',
+    'memory_profile_time': 'Time preference',
+    'memory_profile_section_empty': 'No signals learned yet.',
+    'memory_forget_heading': 'Start fresh',
+    'memory_forget_desc':
+        'Wipes your learned interest vector so recommendations reset immediately. Your explicit preferences above stay intact.',
+    'memory_forget_btn': 'Forget me',
+    'memory_forget_confirm_title': 'Reset learned profile?',
+    'memory_forget_confirm_desc':
+        'This will permanently clear your learned keywords, publisher affinity, category weights, and reading-time signals. Recommendations will start fresh.',
+    'memory_forget_confirm_action': 'Yes, forget my profile',
+    'memory_forgetting_btn': 'Resetting…',
+    'memory_forget_success': 'Your learned memory profile has been reset.',
+    'memory_forget_error': 'Could not reset your learned profile.',
+    'profile_manage_memory': 'Memory & Personalization',
+    'profile_manage_memory_desc':
+        'Interests, blocked topics, and learned profile',
+    'profile_menu_label': 'Account menu',
+    'profile_menu_user_profile': 'User profile',
+    'profile_menu_memory': 'Memory',
+    'profile_menu_setting': 'Setting',
+    'setting_page_title': 'Setting',
+    'setting_page_subtitle':
+        'Manage your workspace, notification, and reading preferences.',
+    'setting_coming_soon_title': 'Coming soon',
+    'setting_coming_soon_desc':
+        'Workspace preferences and notification controls are on the way. In the meantime, you can customize your feed in Memory or update your details in User profile.',
+    'setting_open_memory': 'Open Memory',
   },
   LanguageCode.km: {
     'app_name': 'Release Today',
@@ -842,6 +948,112 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'meeting_mic_dialog_granted_toast':
         'បានអនុញ្ញាតមីក្រូហ្វូនរួចរាល់! អ្នកអាចចាប់ផ្ដើមថតបានហើយ។',
     'meeting_mic_dialog_reopen_btn': 'ជំនួយមីក្រូហ្វូន',
+    'meeting_fullscreen_enter': 'ពេញអេក្រង់',
+    'meeting_fullscreen_exit': 'ចាកចេញពីពេញអេក្រង់',
+    'meeting_summarize_btn': 'សង្ខេបអត្ថបទ',
+    'meeting_summarizing_btn': 'កំពុងសង្ខេប…',
+    'meeting_summary_title': 'សេចក្ដីសង្ខេប',
+    'meeting_summary_regenerate_btn': 'សង្ខេបម្ដងទៀត',
+    'meeting_summary_copied_toast': 'បានចម្លងសេចក្ដីសង្ខេបហើយ។',
+    'meeting_summary_downloaded_toast': 'បានរក្សាទុកឯកសារសេចក្ដីសង្ខេបហើយ។',
+    'meeting_summary_saved_file_toast': 'បានរក្សាទុកសេចក្ដីសង្ខេប: {file}',
+    'meeting_summary_error':
+        'មិនអាចសង្ខេបអត្ថបទកិច្ចប្រជុំនៅពេលនេះបានទេ។ សូមព្យាយាមម្ដងទៀត។',
+    'meeting_summary_empty':
+        'មិនទទួលបានសេចក្ដីសង្ខេបសម្រាប់អត្ថបទនេះទេ។ សូមព្យាយាមម្ដងទៀត។',
+    'meeting_signin_title': 'ចូលគណនីដើម្បីប្រើប្រាស់កិច្ចប្រជុំ',
+    'meeting_signin_desc':
+        'ការថតសំឡេងកិច្ចប្រជុំផ្ទាល់ ការបំប្លែងជាអត្ថបទ និងការសង្ខេប មានសម្រាប់តែអ្នកប្រើប្រាស់ដែលបានចូលគណនីប៉ុណ្ណោះ។',
+    'meeting_signin_cta': 'ចូលគណនីដើម្បីបន្ត',
+    'memory_nav': 'ការចងចាំ',
+    'memory_page_title': 'ការចងចាំ និងការកំណត់ផ្ទាល់ខ្លួន',
+    'memory_page_subtitle':
+        'គ្រប់គ្រងរបៀបដែល Release Today ចងចាំចំណាប់អារម្មណ៍អានរបស់អ្នក ពិនិត្យទម្រង់ដែលបានរៀន ឬកំណត់ឡើងវិញគ្រប់ពេល។',
+    'memory_refresh': 'ផ្ទុកឡើងវិញ',
+    'memory_signin_title': 'សូមចូលគណនីដើម្បីគ្រប់គ្រងការចងចាំ',
+    'memory_signin_desc':
+        'ការកំណត់ផ្ទាល់ខ្លួន ទម្រង់ចំណាប់អារម្មណ៍ដែលបានរៀន និងសង្ខេបសកម្មភាព ៣០ ថ្ងៃ គឺឯកជនសម្រាប់គណនីរបស់អ្នក។',
+    'memory_signin_cta': 'ចូលគណនីដើម្បីបន្ត',
+    'memory_load_error': 'មិនអាចផ្ទុកការកំណត់ការចងចាំនៅពេលនេះបានទេ។',
+    'memory_stats_clicks': 'ការចុចអាន (៣០ ថ្ងៃ)',
+    'memory_stats_searches': 'ការស្វែងរក (៣០ ថ្ងៃ)',
+    'memory_stats_keywords': 'ពាក្យគន្លឹះដែលបានរៀន',
+    'memory_stats_profile': 'ទម្រង់ដែលបានរៀន',
+    'memory_stats_profile_active': 'សកម្ម · v{version}',
+    'memory_stats_profile_none': 'មិនទាន់មាននៅឡើយ',
+    'memory_settings_heading': 'ការកំណត់ផ្ទាល់ខ្លួន',
+    'memory_settings_desc':
+        'កែសម្រួលកម្រិតការណែនាំតាមប្រវត្តិអាន និងកំណត់ប្រធានបទដែលចូលចិត្ត ឬចង់ទប់ស្កាត់។',
+    'memory_enabled_label': 'បើកការចងចាំផ្ទាល់ខ្លួន',
+    'memory_enabled_desc':
+        'រៀនពីការចុចអាន និងការស្វែងរករបស់អ្នក ដើម្បីណែនាំព័ត៌មានដែលត្រូវចិត្តជាងមុន។',
+    'memory_strength_label': 'កម្រិតការណែនាំផ្ទាល់ខ្លួន',
+    'memory_strength_desc':
+        '0% បង្ហាញព័ត៌មានទូទៅ; 100% ផ្តល់អាទិភាពខ្ពស់លើចំណាប់អារម្មណ៍ដែលបានរៀន។',
+    'memory_strength_low': 'ទូទៅ',
+    'memory_strength_balanced': 'តុល្យភាព',
+    'memory_strength_high': 'ខ្ពស់',
+    'memory_retain_label': 'រយៈពេលរក្សាទុកប្រវត្តិ',
+    'memory_retain_desc':
+        'លុបប្រវត្តិសកម្មភាពដែលចាស់ជាងចំនួនថ្ងៃនេះដោយស្វ័យប្រវត្តិ (១–៣៦៥ ថ្ងៃ)។',
+    'memory_retain_days_unit': 'ថ្ងៃ',
+    'memory_retain_preset': '{days} ថ្ងៃ',
+    'memory_cross_session_label': 'អនុញ្ញាតការចងចាំឆ្លងវគ្គ',
+    'memory_cross_session_desc':
+        'រក្សាចំណង់ចំណូលចិត្តអានរបស់អ្នកឱ្យស៊ីសង្វាក់គ្នាឆ្លងកាត់វគ្គ និងឧបករណ៍។',
+    'memory_interests_label': 'ប្រធានបទដែលចាប់អារម្មណ៍',
+    'memory_interests_desc':
+        'ប្រធានបទដែលអ្នកចង់ផ្តល់អាទិភាព ទោះបីមិនទាន់បានស្វែងរកថ្មីៗនេះក៏ដោយ។',
+    'memory_interests_placeholder': 'ឧ. បច្ចេកវិទ្យា AI, សេដ្ឋកិច្ចកម្ពុជា…',
+    'memory_blocked_label': 'ប្រធានបទដែលបានទប់ស្កាត់',
+    'memory_blocked_desc':
+        'ប្រធានបទដែលអ្នកមិនចង់ឃើញ ឬចង់បន្ថយការណែនាំក្នុងព័ត៌មានរបស់អ្នក។',
+    'memory_blocked_placeholder': 'ឧ. ព័ត៌មានពាក្យចចាមអារ៉ាម…',
+    'memory_add_btn': 'បន្ថែម',
+    'memory_remove_tag': 'លុប {tag}',
+    'memory_tag_duplicate': '"{tag}" មានក្នុងបញ្ជីរួចហើយ។',
+    'memory_tag_limit': 'អ្នកអាចបន្ថែមបានអតិបរមា ៣០ ចំណុច។',
+    'memory_discard_btn': 'បោះបង់ការកែប្រែ',
+    'memory_save_btn': 'រក្សាទុកការកំណត់',
+    'memory_saving_btn': 'កំពុងរក្សាទុក…',
+    'memory_saved_toast': 'បានរក្សាទុកការកំណត់ការចងចាំរួចរាល់។',
+    'memory_save_error': 'មិនអាចរក្សាទុកការកំណត់ការចងចាំបានទេ។',
+    'memory_profile_heading': 'ទម្រង់ដែលបានរៀន',
+    'memory_profile_desc':
+        'សញ្ញាដែលប្រព័ន្ធបានរៀនពីការចុចអាន និងការស្វែងរករបស់អ្នក។',
+    'memory_profile_empty_title': 'មិនទាន់មានទម្រង់ដែលបានរៀននៅឡើយទេ',
+    'memory_profile_empty_desc':
+        'នៅពេលអ្នកស្វែងរក និងអានអត្ថបទខណៈពេលបើកការចងចាំ ពាក្យគន្លឹះ ស្ថាប័នព័ត៌មាន និងពេលវេលាអានរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
+    'memory_profile_keywords': 'ពាក្យគន្លឹះចំណាប់អារម្មណ៍',
+    'memory_profile_sources': 'ភាពនិយមប្រភពព័ត៌មាន',
+    'memory_profile_categories': 'ទម្ងន់ប្រភេទព័ត៌មាន',
+    'memory_profile_time': 'ពេលវេលាអានដែលនិយម',
+    'memory_profile_section_empty': 'មិនទាន់មានទិន្នន័យនៅឡើយទេ។',
+    'memory_forget_heading': 'ចាប់ផ្ដើមឡើងវិញ',
+    'memory_forget_desc':
+        'លុបវ៉ិចទ័រចំណាប់អារម្មណ៍ដែលបានរៀន ដើម្បីឱ្យការណែនាំចាប់ផ្ដើមថ្មីភ្លាមៗ។ ការកំណត់ផ្ទាល់ខ្លួនខាងលើនៅតែរក្សាទុក។',
+    'memory_forget_btn': 'បំភ្លេចទិន្នន័យខ្ញុំ',
+    'memory_forget_confirm_title': 'លុបទម្រង់ដែលបានរៀន?',
+    'memory_forget_confirm_desc':
+        'សកម្មភាពនេះនឹងលុបពាក្យគន្លឹះ ប្រភពព័ត៌មាន ទម្ងន់ប្រភេទ និងពេលវេលាអានដែលបានរៀនទាំងអស់ជាអចិន្ត្រៃយ៍។ ការណែនាំនឹងចាប់ផ្ដើមថ្មី។',
+    'memory_forget_confirm_action': 'បាទ/ចាស លុបទម្រង់ខ្ញុំ',
+    'memory_forgetting_btn': 'កំពុងលុប…',
+    'memory_forget_success': 'បានលុបទម្រង់ការចងចាំរបស់អ្នករួចរាល់។',
+    'memory_forget_error': 'មិនអាចលុបទម្រង់ការចងចាំបានទេ។',
+    'profile_manage_memory': 'ការចងចាំ និងការកំណត់ផ្ទាល់ខ្លួន',
+    'profile_manage_memory_desc':
+        'ចំណាប់អារម្មណ៍ ប្រធានបទទប់ស្កាត់ និងទម្រង់ដែលបានរៀន',
+    'profile_menu_label': 'ម៉ឺនុយគណនី',
+    'profile_menu_user_profile': 'ប្រវត្តិរូបអ្នកប្រើប្រាស់',
+    'profile_menu_memory': 'ការចងចាំ',
+    'profile_menu_setting': 'ការកំណត់',
+    'setting_page_title': 'ការកំណត់',
+    'setting_page_subtitle':
+        'គ្រប់គ្រងការកំណត់កម្មវិធី ការជូនដំណឹង និងចំណង់ចំណូលចិត្តអានរបស់អ្នក។',
+    'setting_coming_soon_title': 'នឹងមកដល់ឆាប់ៗនេះ',
+    'setting_coming_soon_desc':
+        'ការកំណត់កម្មវិធី និងការគ្រប់គ្រងការជូនដំណឹងបន្ថែម កំពុងត្រូវបានអភិវឌ្ឍ។ ក្នុងអំឡុងពេលនេះ អ្នកអាចកែសម្រួលការណែនាំផ្ទាល់ខ្លួននៅក្នុង ការចងចាំ ឬកែប្រែព័ត៌មាននៅក្នុង ប្រវត្តិរូបអ្នកប្រើប្រាស់។',
+    'setting_open_memory': 'បើកការចងចាំ',
   },
 };
 

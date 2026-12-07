@@ -10,9 +10,11 @@ import 'screens/article_detail_screen.dart';
 import 'screens/for_fun_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
+import 'screens/memory_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/not_found_screen.dart';
 import 'screens/results_screen.dart';
+import 'screens/setting_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/telegram_support_screen.dart';
 import 'state/app_state.dart';
@@ -127,6 +129,12 @@ class _RootRouter extends StatelessWidget {
         break;
       case AppRouteType.meeting:
         page = const MeetingScreen();
+        break;
+      case AppRouteType.memory:
+        page = const MemoryScreen();
+        break;
+      case AppRouteType.settings:
+        page = const SettingScreen();
         break;
       case AppRouteType.about:
         page = const AboutScreen();

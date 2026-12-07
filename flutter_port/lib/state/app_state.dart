@@ -18,6 +18,8 @@ enum AppRouteType {
   agent,
   forFun,
   meeting,
+  memory,
+  settings,
   about,
   whatWeDo,
   terms,

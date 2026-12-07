@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/app_theme.dart';
 import '../core/article_share.dart';
 import '../models/models.dart';
+import '../services/repositories.dart';
 import '../state/app_state.dart';
 
 class ArticleShareButton extends StatelessWidget {
@@ -29,6 +32,9 @@ class ArticleShareButton extends StatelessWidget {
       }
       try {
         await Clipboard.setData(ClipboardData(text: shareUrl));
+        unawaited(
+          NewsRepository.trackShare(article.id, platform: 'copy_link'),
+        );
         state.showToast(state.t('link_copied'), type: ToastType.success);
       } catch (_) {
         state.showToast(state.t('failed_to_copy_link'), type: ToastType.error);
@@ -63,6 +69,9 @@ class ArticleShareButton extends StatelessWidget {
     }
     final uri = Uri.tryParse(targetUrl);
     if (uri == null) return;
+    unawaited(
+      NewsRepository.trackShare(article.id, platform: value),
+    );
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok) {
       state.showToast(

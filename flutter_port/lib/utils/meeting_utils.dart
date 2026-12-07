@@ -168,6 +168,40 @@ String extractTranscriptText(Object? payload) {
   return '';
 }
 
+/// Recursively extracts summary text from common summarization JSON payloads.
+String extractSummaryText(Object? payload) {
+  if (payload is String) {
+    return payload.trim();
+  }
+  if (payload is List) {
+    final parts = payload
+        .map(extractSummaryText)
+        .where((s) => s.isNotEmpty)
+        .toList();
+    return parts.join('\n').trim();
+  }
+  if (payload is Map) {
+    const keys = [
+      'summary',
+      'summary_text',
+      'summarized_text',
+      'result',
+      'output',
+      'text',
+      'content',
+      'message',
+      'data',
+    ];
+    for (final key in keys) {
+      if (payload.containsKey(key) && payload[key] != null) {
+        final extracted = extractSummaryText(payload[key]);
+        if (extracted.isNotEmpty) return extracted;
+      }
+    }
+  }
+  return '';
+}
+
 /// Splits English, Khmer, or mixed-language transcripts into natural streaming chunks
 /// while keeping Khmer dependent vowels and coeng subscripts attached cleanly.
 List<String> tokenizeForStream(String text) {
@@ -255,4 +289,12 @@ String buildMeetingTranscriptFilename([DateTime? now]) {
   final stamp =
       '${dt.year}${pad(dt.month)}${pad(dt.day)}-${pad(dt.hour)}${pad(dt.minute)}';
   return 'meeting-transcript-$stamp.txt';
+}
+
+String buildMeetingSummaryFilename([DateTime? now]) {
+  final dt = now ?? DateTime.now();
+  String pad(int n) => n.toString().padLeft(2, '0');
+  final stamp =
+      '${dt.year}${pad(dt.month)}${pad(dt.day)}-${pad(dt.hour)}${pad(dt.minute)}';
+  return 'meeting-summary-$stamp.txt';
 }

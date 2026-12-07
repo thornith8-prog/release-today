@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../services/repositories.dart';
 import '../state/app_state.dart';
 import 'article_image.dart';
 import 'article_share_button.dart';
@@ -42,7 +44,10 @@ class _NewsCardState extends State<NewsCard> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: () => state.openArticle(a),
+        onTap: () {
+          unawaited(NewsRepository.trackClick(a.id));
+          state.openArticle(a);
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           width: widget.width,

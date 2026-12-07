@@ -2,6 +2,7 @@ import '../core/env.dart';
 import '../core/storage.dart';
 import '../models/models.dart';
 import '../utils/auth_flow_utils.dart';
+import '../utils/memory_utils.dart';
 import '../utils/profile_utils.dart';
 import 'api_client.dart';
 
@@ -232,6 +233,82 @@ class NewsRepository {
     return SettingsStorage.getBySlug(cleanSlug);
   }
 
+  static const Set<String> _allowedSharePlatforms = {
+    'facebook',
+    'telegram',
+    'whatsapp',
+    'twitter',
+    'linkedin',
+    'copy_link',
+    'email',
+    'other',
+  };
+
+  static const Set<String> _allowedClickFeedback = {
+    'thumbs_up',
+    'thumbs_down',
+    'not_relevant',
+  };
+
+  static String _normalizeSharePlatform(String? platform) {
+    final normalized = (platform ?? '').trim().toLowerCase();
+    if (normalized == 'x') return 'twitter';
+    return _allowedSharePlatforms.contains(normalized) ? normalized : 'other';
+  }
+
+  static Future<void> trackClick(
+    int? articleId, {
+    String? searchQuery,
+    int? dwellSeconds,
+    String? feedback,
+  }) async {
+    if (articleId == null || articleId <= 0) return;
+
+    final query = <String, Object?>{};
+    final trimmedSearch = searchQuery?.trim();
+    if (trimmedSearch != null && trimmedSearch.isNotEmpty) {
+      query['search_query'] = trimmedSearch.length > 200
+          ? trimmedSearch.substring(0, 200)
+          : trimmedSearch;
+    }
+    if (dwellSeconds != null && dwellSeconds >= 0) {
+      query['dwell_seconds'] = dwellSeconds;
+    }
+    if (feedback != null && _allowedClickFeedback.contains(feedback)) {
+      query['feedback'] = feedback;
+    }
+
+    try {
+      await ApiClient.post(
+        '${Env.articlesPath}/$articleId/click',
+        query: query.isNotEmpty ? query : null,
+        includeAuth: true,
+        silentNetworkError: true,
+      );
+    } catch (_) {
+      // Non-blocking telemetry trigger
+    }
+  }
+
+  static Future<void> trackShare(
+    int? articleId, {
+    String? platform,
+  }) async {
+    if (articleId == null || articleId <= 0) return;
+
+    final normalizedPlatform = _normalizeSharePlatform(platform);
+    try {
+      await ApiClient.post(
+        '${Env.articlesPath}/$articleId/share',
+        query: {'platform': normalizedPlatform},
+        includeAuth: true,
+        silentNetworkError: true,
+      );
+    } catch (_) {
+      // Non-blocking telemetry trigger
+    }
+  }
+
   static Future<void> syncAllSettings() async {
     const slugs = ['about-us', 'what-we-do', 'terms-conditions', 'privacy-policy'];
     await Future.wait(slugs.map((slug) async {
@@ -405,5 +482,101 @@ class AdsRepository {
       body: {'user_ads_enabled': userAdsEnabled},
     );
     return UserAdPreference.fromJson(res);
+  }
+}
+
+class MemoryRepository {
+  MemoryRepository._();
+
+  static Object? _ensureMemoryOk(Object? raw, String fallbackPrefix) {
+    final map = asMap(raw);
+    final statusStr = (toStr(map?['status']) ?? '').trim().toLowerCase();
+    final codeNum = toInt(map?['code']) ?? 0;
+    if (statusStr == 'error' || (codeNum != 0 && codeNum != 200)) {
+      final msg = toStr(map?['message'] ?? map?['detail'])?.trim();
+      final resolved =
+          (msg != null && msg.isNotEmpty) ? msg : fallbackPrefix;
+      final isAuthErr = RegExp(
+        r'auth|sign in|login|token|unauthori',
+        caseSensitive: false,
+      ).hasMatch(resolved);
+      throw ApiException(
+        message: resolved,
+        statusCode: isAuthErr ? 401 : (codeNum != 0 ? codeNum : null),
+      );
+    }
+    return raw;
+  }
+
+  static Future<MemorySettings> getSettings() async {
+    final res = await ApiClient.get(
+      '${Env.memoryPath}/settings',
+      includeAuth: true,
+      deduplicate: false,
+    );
+    final ok = _ensureMemoryOk(res, 'Failed to load personalization settings');
+    return MemorySettings.fromJson(ok);
+  }
+
+  static Future<MemorySettings> updateSettings(MemorySettings settings) async {
+    final req = buildMemorySettingsRequest(settings);
+    final res = await ApiClient.put(
+      '${Env.memoryPath}/settings',
+      query: req.query,
+      body: req.body,
+      includeAuth: true,
+    );
+    final ok = _ensureMemoryOk(res, 'Failed to update personalization settings');
+    final map = asMap(ok);
+    final dataMap = asMap(map?['data']);
+    if (dataMap != null &&
+        (dataMap.containsKey('memory_enabled') ||
+            dataMap.containsKey('retain_days'))) {
+      return MemorySettings.fromJson(ok);
+    }
+    return settings.copyWith(
+      personalizationStrength:
+          req.query['personalization_strength'] as double,
+      retainDays: req.query['retain_days'] as int,
+      explicitInterests: List<String>.from(
+        req.body['explicit_interests'] as List,
+      ),
+      blockedTopics: List<String>.from(
+        req.body['blocked_topics'] as List,
+      ),
+    );
+  }
+
+  static Future<MemoryProfile> getProfile() async {
+    final res = await ApiClient.get(
+      '${Env.memoryPath}/profile',
+      includeAuth: true,
+      deduplicate: false,
+    );
+    final ok = _ensureMemoryOk(res, 'Failed to load learned profile');
+    return MemoryProfile.fromJson(ok);
+  }
+
+  static Future<String> resetProfile() async {
+    final res = await ApiClient.delete(
+      '${Env.memoryPath}/profile',
+      includeAuth: true,
+    );
+    final ok = _ensureMemoryOk(res, 'Failed to reset learned profile');
+    final map = asMap(ok);
+    final dataMap = asMap(map?['data']);
+    final msg = toStr(dataMap?['message'] ?? map?['message'])?.trim();
+    if (msg != null && msg.isNotEmpty) return msg;
+    return 'Memory profile reset successfully';
+  }
+
+  static Future<MemoryStats> getStats() async {
+    final res = await ApiClient.get(
+      '${Env.memoryPath}/stats',
+      includeAuth: true,
+      deduplicate: false,
+    );
+    final ok = _ensureMemoryOk(res, 'Failed to load memory statistics');
+    return MemoryStats.fromJson(ok);
   }
 }

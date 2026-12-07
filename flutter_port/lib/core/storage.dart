@@ -181,6 +181,7 @@ class AppPrefsStorage {
   static const _kLanguage = 'app_language';
   static const _kTheme = 'app_theme_preference';
   static const _kSidebarOpen = 'app_sidebar_open';
+  static const _kMeetingMicAllowed = 'meeting_mic_allowed';
 
   static LanguageCode get language =>
       LanguageCodeX.fromCode(AppStorage.prefs.getString(_kLanguage));
@@ -199,6 +200,12 @@ class AppPrefsStorage {
 
   static Future<void> setSidebarOpen(bool value) =>
       AppStorage.prefs.setBool(_kSidebarOpen, value);
+
+  static bool get meetingMicAllowed =>
+      AppStorage.prefs.getBool(_kMeetingMicAllowed) ?? false;
+
+  static Future<void> setMeetingMicAllowed(bool value) =>
+      AppStorage.prefs.setBool(_kMeetingMicAllowed, value);
 }
 
 class SettingsStorage {

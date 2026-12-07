@@ -114,6 +114,16 @@ class Env {
     '/ads',
   );
 
+  static final String articlesPath = _clean(
+    const String.fromEnvironment('NEWS_API_ARTICLES_PATH', defaultValue: ''),
+    '/articles',
+  );
+
+  static final String memoryPath = _clean(
+    const String.fromEnvironment('NEWS_API_MEMORY_PATH', defaultValue: ''),
+    '/memory',
+  );
+
   static final String telegramUrl = _clean(
     const String.fromEnvironment('CONTACT_TELEGRAM_URL', defaultValue: ''),
     'https://t.me/releasetodays',
@@ -145,7 +155,15 @@ class Env {
     ),
   );
 
+  static final String meetingSummaryApiUrl = _stripTrailingSlash(
+    _clean(
+      const String.fromEnvironment('MEETING_SUMMARY_API_URL', defaultValue: ''),
+      '$shareBaseUrl/api/meeting-summary',
+    ),
+  );
+
   static const Duration meetingTimeout = Duration(seconds: 120);
+  static const Duration meetingSummaryTimeout = Duration(seconds: 60);
 
   static final Duration timeout = Duration(
     seconds: _parseTimeoutSeconds(

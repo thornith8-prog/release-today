@@ -160,7 +160,7 @@ String? _extractClientFromSnippet(String snippet) {
   final attr = normalizeAdClientId(_extractAttr(snippet, 'data-ad-client'));
   if (attr != null) return attr;
   final queryMatch = RegExp(
-    r'adsbygoogle\.js\?[^"\']*client=(ca-pub-\d{8,24})',
+    'adsbygoogle\\.js\\?[^"\']*client=(ca-pub-\\d{8,24})',
     caseSensitive: false,
   ).firstMatch(snippet);
   return normalizeAdClientId(queryMatch?.group(1));
@@ -210,6 +210,27 @@ List<PublicAdSlot> getSlotsForPlacement(
     return cmp != 0 ? cmp : a.id.compareTo(b.id);
   });
   return matched;
+}
+
+PublicAdSlot? getSlotByKey(
+  PublicAdsConfig? config,
+  String slotKey,
+) {
+  if (config == null ||
+      !config.adsEnabled ||
+      !config.globalAdsEnabled ||
+      !config.userAdsEnabled ||
+      config.adminAdsDisabled) {
+    return null;
+  }
+  final target = slotKey.trim().toLowerCase();
+  if (target.isEmpty) return null;
+  for (final slot in config.slots) {
+    if (slot.slotKey.trim().toLowerCase() == target) {
+      return slot;
+    }
+  }
+  return null;
 }
 
 SafeAdSlotRenderSpec? resolveSlotRenderSpec(

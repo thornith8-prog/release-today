@@ -14,6 +14,7 @@ import 'package:permission_handler/permission_handler.dart' as perm;
 import 'package:record/record.dart';
 
 import '../core/app_theme.dart';
+import '../core/storage.dart';
 import '../dialogs/mic_permission_dialog.dart';
 import '../services/meeting_service.dart';
 import '../state/app_state.dart';
@@ -83,7 +84,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
   StreamSubscription<void>? _playerCompleteSub;
   Timer? _elapsedTimer;
   Timer? _streamTimer;
+  Timer? _summaryStreamTimer;
   Timer? _copiedResetTimer;
+  Timer? _summaryCopiedResetTimer;
 
   VisualizerPhase _phase = VisualizerPhase.idle;
   int _elapsedSeconds = 0;
@@ -96,14 +99,25 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   String _fullTranscript = '';
   String _displayedTranscript = '';
+  String _summaryText = '';
+  String _displayedSummary = '';
+  bool _isSummarizing = false;
+  String? _summaryError;
+  bool _summaryCopied = false;
+  bool _savingSummary = false;
+  int _summarySeq = 0;
+
   String? _errorMessage;
   bool _copied = false;
   bool _savingTranscript = false;
+  bool _isFullscreen = false;
   int _uploadSeq = 0;
 
-  bool _micPermissionGranted = false;
+  bool _micPermissionGranted = AppPrefsStorage.meetingMicAllowed;
   bool _micDialogOpen = false;
   bool _startAfterGrant = false;
+  bool _wasSignedIn = false;
+  bool _didCheckMicForSignedIn = false;
 
   bool get _isRecordingOrPaused =>
       _phase == VisualizerPhase.recording || _phase == VisualizerPhase.paused;
@@ -128,18 +142,55 @@ class _MeetingScreenState extends State<MeetingScreen> {
       if (!mounted) return;
       setState(() => _isPlayingClip = false);
     });
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_checkInitialMicPermission());
-    });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = context.appState;
+    final signedIn = state.isAuthenticated && !state.mustChangePassword;
+
+    if (signedIn && !_didCheckMicForSignedIn) {
+      _didCheckMicForSignedIn = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_checkInitialMicPermission());
+        }
+      });
+    } else if (!signedIn && _wasSignedIn) {
+      _didCheckMicForSignedIn = false;
+      _closeMicPermissionDialogIfOpen();
+      _uploadSeq += 1;
+      _summarySeq += 1;
+      _stopStreamAnimation();
+      _stopSummaryStreamAnimation();
+      _stopTimer();
+      _stopAmplitudeMeter();
+      unawaited(_stopRecorderSilently());
+      if (_isFullscreen) {
+        setState(() => _isFullscreen = false);
+      }
+    }
+    _wasSignedIn = signedIn;
+  }
+
+  Future<void> _stopRecorderSilently() async {
+    try {
+      if (await _recorder.isRecording()) {
+        await _recorder.stop();
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _uploadSeq += 1;
+    _summarySeq += 1;
     _elapsedTimer?.cancel();
     _streamTimer?.cancel();
+    _summaryStreamTimer?.cancel();
     _copiedResetTimer?.cancel();
+    _summaryCopiedResetTimer?.cancel();
     _ampSub?.cancel();
     _playerStateSub?.cancel();
     _playerCompleteSub?.cancel();
@@ -155,7 +206,14 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   Future<void> _checkInitialMicPermission() async {
     if (!mounted) return;
+    final state = context.appState;
+    if (!state.isAuthenticated || state.mustChangePassword) return;
+
     if (kIsWeb) {
+      if (AppPrefsStorage.meetingMicAllowed) {
+        setState(() => _micPermissionGranted = true);
+        return;
+      }
       _micDialogCtrl.update(
         permissionState: MicPermissionDialogState.prompt,
         clearError: true,
@@ -168,9 +226,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
       final status = await perm.Permission.microphone.status;
       if (!mounted) return;
       if (status.isGranted) {
+        unawaited(AppPrefsStorage.setMeetingMicAllowed(true));
         setState(() => _micPermissionGranted = true);
         return;
       }
+      unawaited(AppPrefsStorage.setMeetingMicAllowed(false));
       if (status.isPermanentlyDenied || status.isRestricted) {
         _micDialogCtrl.update(
           permissionState: MicPermissionDialogState.permanentlyDenied,
@@ -185,10 +245,15 @@ class _MeetingScreenState extends State<MeetingScreen> {
       _showMicPermissionDialog();
     } catch (_) {
       // Fallback for desktop platforms without permission_handler implementation
+      if (AppPrefsStorage.meetingMicAllowed) {
+        setState(() => _micPermissionGranted = true);
+        return;
+      }
       try {
         final hasPerm = await _recorder.hasPermission();
         if (!mounted) return;
         if (hasPerm) {
+          unawaited(AppPrefsStorage.setMeetingMicAllowed(true));
           setState(() => _micPermissionGranted = true);
           return;
         }
@@ -287,6 +352,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (!mounted) return;
 
     if (granted) {
+      unawaited(AppPrefsStorage.setMeetingMicAllowed(true));
       setState(() {
         _micPermissionGranted = true;
         _errorMessage = null;
@@ -307,6 +373,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       return;
     }
 
+    unawaited(AppPrefsStorage.setMeetingMicAllowed(false));
     _micDialogCtrl.update(
       requesting: false,
       permissionState: permanentlyDenied
@@ -326,6 +393,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
     _streamTimer = null;
   }
 
+  void _stopSummaryStreamAnimation() {
+    _summaryStreamTimer?.cancel();
+    _summaryStreamTimer = null;
+  }
+
   void _stopAmplitudeMeter() {
     _ampSub?.cancel();
     _ampSub = null;
@@ -343,6 +415,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final tokens = tokenizeForStream(text);
     if (tokens.isEmpty) {
       setState(() {
+        _isFullscreen = false;
         _fullTranscript = text;
         _displayedTranscript = text;
         _phase = VisualizerPhase.done;
@@ -351,6 +424,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
     }
 
     setState(() {
+      _isFullscreen = false;
       _fullTranscript = text;
       _displayedTranscript = '';
       _phase = VisualizerPhase.streaming;
@@ -387,6 +461,156 @@ class _MeetingScreenState extends State<MeetingScreen> {
     });
   }
 
+  void _startSummaryReveal(String text) {
+    _stopSummaryStreamAnimation();
+    final tokens = tokenizeForStream(text);
+    if (tokens.isEmpty) {
+      setState(() {
+        _summaryText = text;
+        _displayedSummary = text;
+      });
+      return;
+    }
+
+    setState(() {
+      _summaryText = text;
+      _displayedSummary = '';
+    });
+
+    var index = 0;
+    final batchSize = tokens.length > 300 ? 3 : 2;
+    final intervalMs = tokens.length > 200 ? 16 : 24;
+    final buf = StringBuffer();
+
+    _summaryStreamTimer =
+        Timer.periodic(Duration(milliseconds: intervalMs), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final end = math.min(tokens.length, index + batchSize);
+      for (var i = index; i < end; i += 1) {
+        buf.write(tokens[i]);
+      }
+      index = end;
+
+      if (index >= tokens.length) {
+        timer.cancel();
+        _summaryStreamTimer = null;
+        setState(() {
+          _displayedSummary = _summaryText;
+        });
+      } else {
+        setState(() {
+          _displayedSummary = buf.toString();
+        });
+      }
+    });
+  }
+
+  Future<void> _handleSummarizeTranscript() async {
+    final state = context.appState;
+    final sourceText =
+        (_fullTranscript.isNotEmpty ? _fullTranscript : _displayedTranscript)
+            .trim();
+    if (sourceText.isEmpty || _isSummarizing) return;
+
+    final seq = ++_summarySeq;
+    _stopSummaryStreamAnimation();
+    setState(() {
+      _summaryError = null;
+      _summaryText = '';
+      _displayedSummary = '';
+      _isSummarizing = true;
+    });
+
+    try {
+      final result = await MeetingService.summarizeTranscript(text: sourceText);
+      if (!mounted || seq != _summarySeq) return;
+      setState(() => _isSummarizing = false);
+      _startSummaryReveal(result.text);
+    } on MeetingTranscriptionException catch (err) {
+      if (!mounted || seq != _summarySeq) return;
+      String friendly;
+      if (err.code == 'SERVICE_WAKING_UP') {
+        friendly = state.t('meeting_error_waking');
+      } else if (err.code == 'MEETING_AUTH_REQUIRED' ||
+          err.code == 'UPSTREAM_AUTH_ERROR' ||
+          err.code == 'HF_TOKEN_REQUIRED') {
+        friendly = state.t('meeting_error_auth');
+      } else if (err.code == 'EMPTY_SUMMARY') {
+        friendly = state.t('meeting_summary_empty');
+      } else if (err.message.trim().isNotEmpty) {
+        friendly = err.message.trim();
+      } else {
+        friendly = state.t('meeting_summary_error');
+      }
+      setState(() {
+        _summaryError = friendly;
+        _isSummarizing = false;
+      });
+    } catch (_) {
+      if (!mounted || seq != _summarySeq) return;
+      setState(() {
+        _summaryError = state.t('meeting_summary_error');
+        _isSummarizing = false;
+      });
+    }
+  }
+
+  Future<void> _handleCopySummary() async {
+    final state = context.appState;
+    final text = _summaryText.isNotEmpty ? _summaryText : _displayedSummary;
+    if (text.isEmpty) return;
+
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    setState(() => _summaryCopied = true);
+    state.showToast(
+      state.t('meeting_summary_copied_toast'),
+      type: ToastType.success,
+    );
+    _summaryCopiedResetTimer?.cancel();
+    _summaryCopiedResetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _summaryCopied = false);
+    });
+  }
+
+  Future<void> _handleDownloadSummary() async {
+    final state = context.appState;
+    final text = _summaryText.isNotEmpty ? _summaryText : _displayedSummary;
+    if (text.isEmpty || _savingSummary) return;
+
+    setState(() => _savingSummary = true);
+    try {
+      final filename = buildMeetingSummaryFilename();
+      final bytes = Uint8List.fromList(utf8.encode(text));
+      final savedPath = await saveAudioFileToDevice(
+        bytes: bytes,
+        filename: filename,
+        mimeType: 'text/plain',
+      );
+      if (!mounted) return;
+      if (savedPath != null && savedPath.isNotEmpty) {
+        state.showToast(
+          state.t('meeting_summary_saved_file_toast', {'file': filename}),
+          type: ToastType.success,
+        );
+      } else {
+        state.showToast(
+          state.t('meeting_summary_downloaded_toast'),
+          type: ToastType.success,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        state.showToast(state.t('failed_to_copy_link'), type: ToastType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _savingSummary = false);
+    }
+  }
+
   Future<void> _uploadAudioForTranscription(_CapturedAudioClip clip) async {
     final state = context.appState;
     final validation = validateMeetingAudioFile(
@@ -407,11 +631,17 @@ class _MeetingScreenState extends State<MeetingScreen> {
     }
 
     final seq = ++_uploadSeq;
+    _summarySeq += 1;
     _stopStreamAnimation();
+    _stopSummaryStreamAnimation();
     setState(() {
       _errorMessage = null;
       _fullTranscript = '';
       _displayedTranscript = '';
+      _summaryText = '';
+      _displayedSummary = '';
+      _summaryError = null;
+      _isSummarizing = false;
       _hasPendingRecording = false;
       _phase = VisualizerPhase.uploading;
     });
@@ -468,6 +698,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
     if (!mounted) return;
     if (!hasPerm) {
+      unawaited(AppPrefsStorage.setMeetingMicAllowed(false));
       _startAfterGrant = true;
       _showMicPermissionDialog(
         initialState: MicPermissionDialogState.denied,
@@ -478,6 +709,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
     try {
       _stopStreamAnimation();
+      _stopSummaryStreamAnimation();
+      _summarySeq += 1;
       _stopTimer();
       await _player.stop();
       await deleteTempMeetingRecordingPath(_audioClip?.tempPath);
@@ -565,12 +798,17 @@ class _MeetingScreenState extends State<MeetingScreen> {
         setState(() => _meterBars = nextBars);
       });
 
+      unawaited(AppPrefsStorage.setMeetingMicAllowed(true));
       setState(() {
         _micPermissionGranted = true;
         _hasPendingRecording = false;
         _audioClip = null;
         _fullTranscript = '';
         _displayedTranscript = '';
+        _summaryText = '';
+        _displayedSummary = '';
+        _summaryError = null;
+        _isSummarizing = false;
         _isPlayingClip = false;
         _elapsedSeconds = 0;
         _phase = VisualizerPhase.recording;
@@ -841,7 +1079,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   Future<void> _handleResetMeeting() async {
     _uploadSeq += 1;
+    _summarySeq += 1;
     _stopStreamAnimation();
+    _stopSummaryStreamAnimation();
     _stopTimer();
     _stopAmplitudeMeter();
     try {
@@ -864,6 +1104,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
       _elapsedSeconds = 0;
       _fullTranscript = '';
       _displayedTranscript = '';
+      _summaryText = '';
+      _displayedSummary = '';
+      _summaryError = null;
+      _isSummarizing = false;
       _errorMessage = null;
       _phase = VisualizerPhase.idle;
     });
@@ -892,8 +1136,148 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
+    final isSignedIn = state.isAuthenticated && !state.mustChangePassword;
     final size = MediaQuery.sizeOf(context);
     final isWide = size.width >= 960;
+
+    if (!isSignedIn) {
+      return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          isWide ? 32 : 16,
+          isWide ? 28 : 20,
+          isWide ? 32 : 16,
+          36,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1140),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: c.line)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.t('meeting_title'),
+                        style: TextStyle(
+                          fontSize: isWide ? 28 : 23,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                          color: c.ink,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: Text(
+                          state.t('meeting_subtitle'),
+                          style: TextStyle(
+                            fontSize: isWide ? 14.5 : 13.5,
+                            color: c.muted,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 36),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Container(
+                      padding: const EdgeInsets.all(28),
+                      decoration: BoxDecoration(
+                        color: c.field.withAlpha(150),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: c.line),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: c.line),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: 22,
+                              color: c.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            state.t('meeting_signin_title'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: c.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            state.t('meeting_signin_desc'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: c.muted,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          FilledButton(
+                            onPressed: () => state.openAuthDialog(
+                              mode: AuthDialogMode.signIn,
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: c.ink,
+                              foregroundColor: c.surface,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                            ),
+                            child: Text(
+                              state.t('meeting_signin_cta'),
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_isFullscreen) {
+      return _buildVisualizerStage(
+        c: c,
+        state: state,
+        fullScreenMode: true,
+        stageHeight: size.height,
+      );
+    }
 
     final stageHeight = _hasExtractedTranscript
         ? (isWide ? 450.0 : 370.0)
@@ -1003,6 +1387,275 @@ class _MeetingScreenState extends State<MeetingScreen> {
     );
   }
 
+  Widget _buildVisualizerStage({
+    required AppColors c,
+    required AppState state,
+    required bool fullScreenMode,
+    required double stageHeight,
+  }) {
+    return Container(
+      height: fullScreenMode ? double.infinity : stageHeight,
+      decoration: BoxDecoration(
+        color: const Color(0xFF040424),
+        borderRadius: fullScreenMode ? BorderRadius.zero : BorderRadius.circular(18),
+        border: fullScreenMode ? null : Border.all(color: c.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: MeetingRecorderVisualizer(
+              phase: _phase,
+              audioLevel: _audioLevel,
+              voiceTune: _voiceTune,
+              frozen: _micDialogOpen,
+            ),
+          ),
+
+          // Top Stage Status, Live Timer & Full-Screen Toggle
+          Positioned(
+            top: fullScreenMode ? 18 : 14,
+            left: fullScreenMode ? 22 : 18,
+            right: fullScreenMode ? 22 : 18,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (fullScreenMode) ...[
+                        Flexible(
+                          child: Text(
+                            state.t('meeting_title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xF2FFFFFF),
+                            ),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            '·',
+                            style: TextStyle(color: Color(0x55FFFFFF)),
+                          ),
+                        ),
+                      ],
+                      if (_phase == VisualizerPhase.recording) ...[
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFE879F9),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0xE6E879F9),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ] else if (_phase == VisualizerPhase.uploading ||
+                          _phase == VisualizerPhase.streaming) ...[
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFF67E8F9),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0xE667E8F9),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        _phaseLabel(state),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xD9FFFFFF),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatMeetingDuration(_elapsedSeconds),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xF2FFFFFF),
+                        fontFeatures: [FontFeature.tabularFigures()],
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Tooltip(
+                      message: _isFullscreen
+                          ? state.t('meeting_fullscreen_exit')
+                          : state.t('meeting_fullscreen_enter'),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () =>
+                            setState(() => _isFullscreen = !_isFullscreen),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(28),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withAlpha(48),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            _isFullscreen
+                                ? Icons.fullscreen_exit_rounded
+                                : Icons.fullscreen_rounded,
+                            size: 19,
+                            color: Colors.white.withAlpha(235),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Bottom-Center Live Spectrum + Inline Error (Fullscreen) + Controls
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                fullScreenMode ? 24 : 18,
+                fullScreenMode ? 48 : 36,
+                fullScreenMode ? 24 : 18,
+                fullScreenMode ? 28 : 18,
+              ),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Color(0xF2040424),
+                    Color(0x73040424),
+                    Color(0x00040424),
+                  ],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_phase == VisualizerPhase.recording) ...[
+                    SizedBox(
+                      height: 30,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children:
+                            List<Widget>.generate(_meterBars.length, (idx) {
+                          final lvl = _meterBars[idx];
+                          final dist =
+                              (idx - (_meterBars.length - 1) / 2.0).abs() /
+                                  (_meterBars.length / 2.0);
+                          final barColor = dist < 0.34
+                              ? const Color(0xEBE879F9)
+                              : dist < 0.68
+                                  ? const Color(0xE68B5CF6)
+                                  : const Color(0xEB22D3EE);
+                          return Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 2.0),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 65),
+                              width: 4,
+                              height: (30 * lvl).clamp(4.0, 30.0),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: barColor,
+                                boxShadow: lvl > 0.45
+                                    ? [
+                                        BoxShadow(
+                                          color: barColor.withAlpha(150),
+                                          blurRadius: 7,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (fullScreenMode &&
+                      _errorMessage != null &&
+                      _errorMessage!.isNotEmpty) ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xBF4C0519),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0x66FB7185)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 16,
+                              color: Color(0xFFFDA4AF),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFFFFE4E6),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  _buildStageControls(state),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRecorderSection({
     required BuildContext context,
     required AppColors c,
@@ -1013,167 +1666,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Dark Midnight Holographic Orb Stage
-        Container(
-          height: stageHeight,
-          decoration: BoxDecoration(
-            color: const Color(0xFF040424),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: c.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: MeetingRecorderVisualizer(
-                  phase: _phase,
-                  audioLevel: _audioLevel,
-                  voiceTune: _voiceTune,
-                  frozen: _micDialogOpen,
-                ),
-              ),
-
-              // Top Stage Status & Live Timer
-              Positioned(
-                top: 14,
-                left: 18,
-                right: 18,
-                child: IgnorePointer(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_phase == VisualizerPhase.recording) ...[
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFFE879F9),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0xE6E879F9),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                          ] else if (_phase == VisualizerPhase.uploading ||
-                              _phase == VisualizerPhase.streaming) ...[
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFF67E8F9),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0xE667E8F9),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          Text(
-                            _phaseLabel(state),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xD9FFFFFF),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        formatMeetingDuration(_elapsedSeconds),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xF2FFFFFF),
-                          fontFeatures: [FontFeature.tabularFigures()],
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Bottom-Center Live Spectrum + Controls directly on the Visualizer
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(18, 36, 18, 18),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Color(0xF2040424),
-                        Color(0x73040424),
-                        Color(0x00040424),
-                      ],
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_phase == VisualizerPhase.recording) ...[
-                        SizedBox(
-                          height: 30,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: List<Widget>.generate(_meterBars.length,
-                                (idx) {
-                              final lvl = _meterBars[idx];
-                              final dist =
-                                  (idx - (_meterBars.length - 1) / 2.0).abs() /
-                                      (_meterBars.length / 2.0);
-                              final barColor = dist < 0.34
-                                  ? const Color(0xEBE879F9)
-                                  : dist < 0.68
-                                      ? const Color(0xE68B5CF6)
-                                      : const Color(0xEB22D3EE);
-                              return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 2.0),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 65),
-                                  width: 4,
-                                  height: (30 * lvl).clamp(4.0, 30.0),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(999),
-                                    color: barColor,
-                                    boxShadow: lvl > 0.45
-                                        ? [
-                                            BoxShadow(
-                                              color: barColor.withAlpha(150),
-                                              blurRadius: 7,
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      _buildStageControls(state),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _buildVisualizerStage(
+          c: c,
+          state: state,
+          fullScreenMode: false,
+          stageHeight: stageHeight,
         ),
 
         const SizedBox(height: 12),
@@ -1556,189 +2053,414 @@ class _MeetingScreenState extends State<MeetingScreen> {
         ? _displayedTranscript
         : _fullTranscript;
     final stats = countTranscriptStats(activeText);
+    final activeSummary =
+        _displayedSummary.isNotEmpty ? _displayedSummary : _summaryText;
+    final hasSummary = activeSummary.isNotEmpty;
+    final summaryStats = countTranscriptStats(activeSummary);
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 360),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Transcript Header Toolbar
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: c.line)),
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          constraints: const BoxConstraints(minHeight: 320),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: c.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Transcript Header Toolbar
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.line)),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
-                    Text(
-                      state.t('meeting_transcript_title'),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: c.ink,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.t('meeting_transcript_title'),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: c.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          state.t('meeting_stats_line', {
+                            'words': stats.words,
+                            'chars': stats.characters,
+                          }),
+                          style: TextStyle(fontSize: 11.5, color: c.muted),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      state.t('meeting_stats_line', {
-                        'words': stats.words,
-                        'chars': stats.characters,
-                      }),
-                      style: TextStyle(fontSize: 11.5, color: c.muted),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (_phase == VisualizerPhase.streaming)
+                          OutlinedButton(
+                            onPressed: _handleSkipStream,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: c.ink,
+                              side: BorderSide(color: c.line),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              minimumSize: Size.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: Text(
+                              state.t('meeting_skip_stream'),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        FilledButton.icon(
+                          onPressed: _isSummarizing
+                              ? null
+                              : _handleSummarizeTranscript,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: c.ink,
+                            foregroundColor: c.surface,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: _isSummarizing
+                              ? SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.8,
+                                    color: c.surface,
+                                  ),
+                                )
+                              : const Icon(Icons.summarize_outlined, size: 14),
+                          label: Text(
+                            _isSummarizing
+                                ? state.t('meeting_summarizing_btn')
+                                : hasSummary
+                                    ? state.t('meeting_summary_regenerate_btn')
+                                    : state.t('meeting_summarize_btn'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _handleCopyTranscript,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: c.ink,
+                            side: BorderSide(color: c.line),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: Icon(
+                            _copied ? Icons.check_rounded : Icons.copy_rounded,
+                            size: 14,
+                          ),
+                          label: Text(
+                            _copied
+                                ? state.t('meeting_copied_btn')
+                                : state.t('meeting_copy_btn'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _savingTranscript
+                              ? null
+                              : _handleDownloadTranscript,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: c.ink,
+                            side: BorderSide(color: c.line),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.download_rounded, size: 14),
+                          label: Text(
+                            state.t('meeting_download_btn'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _handleResetMeeting,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: c.ink,
+                            side: BorderSide(color: c.line),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 14),
+                          label: Text(
+                            state.t('meeting_new_btn'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    if (_phase == VisualizerPhase.streaming)
-                      OutlinedButton(
-                        onPressed: _handleSkipStream,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: c.ink,
-                          side: BorderSide(color: c.line),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          minimumSize: Size.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          state.t('meeting_skip_stream'),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    OutlinedButton.icon(
-                      onPressed: _handleCopyTranscript,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: c.ink,
-                        side: BorderSide(color: c.line),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        minimumSize: Size.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: Icon(
-                        _copied ? Icons.check_rounded : Icons.copy_rounded,
-                        size: 14,
-                      ),
-                      label: Text(
-                        _copied
-                            ? state.t('meeting_copied_btn')
-                            : state.t('meeting_copy_btn'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+              ),
+
+              // Streaming Transcript Body
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: SelectableText.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      height: 1.75,
+                      color: c.ink,
                     ),
-                    OutlinedButton.icon(
-                      onPressed:
-                          _savingTranscript ? null : _handleDownloadTranscript,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: c.ink,
-                        side: BorderSide(color: c.line),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
+                    children: [
+                      TextSpan(text: _displayedTranscript),
+                      if (_phase == VisualizerPhase.streaming)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Container(
+                            width: 2.5,
+                            height: 18,
+                            margin: const EdgeInsets.only(left: 3),
+                            decoration: BoxDecoration(
+                              color: c.ink,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
                         ),
-                        minimumSize: Size.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.download_rounded, size: 14),
-                      label: Text(
-                        state.t('meeting_download_btn'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Summary Error Banner
+        if (_summaryError != null && _summaryError!.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: c.danger.withAlpha(15),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: c.danger.withAlpha(76)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.error_outline_rounded, size: 17, color: c.danger),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _summaryError!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: c.danger,
+                      height: 1.45,
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _handleResetMeeting,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: c.ink,
-                        side: BorderSide(color: c.line),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        minimumSize: Size.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.refresh_rounded, size: 14),
-                      label: Text(
-                        state.t('meeting_new_btn'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
+        ],
 
-          // Streaming Transcript Body
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: SelectableText.rich(
-              TextSpan(
-                style: TextStyle(
-                  fontSize: 15.5,
-                  height: 1.75,
-                  color: c.ink,
-                ),
-                children: [
-                  TextSpan(text: _displayedTranscript),
-                  if (_phase == VisualizerPhase.streaming)
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Container(
-                        width: 2.5,
-                        height: 18,
-                        margin: const EdgeInsets.only(left: 3),
-                        decoration: BoxDecoration(
-                          color: c.ink,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+        // Extracted Summary Card
+        if (_isSummarizing || hasSummary) ...[
+          const SizedBox(height: 16),
+          Container(
+            decoration: BoxDecoration(
+              color: c.field.withAlpha(140),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: c.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 13, 14, 13),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: c.line)),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.t('meeting_summary_title'),
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: c.ink,
+                            ),
+                          ),
+                          if (hasSummary) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              state.t('meeting_stats_line', {
+                                'words': summaryStats.words,
+                                'chars': summaryStats.characters,
+                              }),
+                              style: TextStyle(fontSize: 11.5, color: c.muted),
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                ],
-              ),
+                      if (hasSummary)
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _handleCopySummary,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: c.ink,
+                                backgroundColor: c.surface,
+                                side: BorderSide(color: c.line),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 7,
+                                ),
+                                minimumSize: Size.zero,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: Icon(
+                                _summaryCopied
+                                    ? Icons.check_rounded
+                                    : Icons.copy_rounded,
+                                size: 14,
+                              ),
+                              label: Text(
+                                _summaryCopied
+                                    ? state.t('meeting_copied_btn')
+                                    : state.t('meeting_copy_btn'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _savingSummary
+                                  ? null
+                                  : _handleDownloadSummary,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: c.ink,
+                                backgroundColor: c.surface,
+                                side: BorderSide(color: c.line),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 7,
+                                ),
+                                minimumSize: Size.zero,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: const Icon(Icons.download_rounded, size: 14),
+                              label: Text(
+                                state.t('meeting_download_btn'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: _isSummarizing
+                      ? Row(
+                          children: [
+                            SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: c.muted,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              state.t('meeting_summarizing_btn'),
+                              style: TextStyle(fontSize: 13.5, color: c.muted),
+                            ),
+                          ],
+                        )
+                      : SelectableText(
+                          activeSummary,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            height: 1.7,
+                            color: c.ink,
+                          ),
+                        ),
+                ),
+              ],
             ),
           ),
         ],
-      ),
+      ],
     );
   }
 }

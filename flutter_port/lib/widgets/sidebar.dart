@@ -8,15 +8,23 @@ import '../utils/ads_utils.dart';
 import 'animations.dart';
 import 'brand_logo.dart';
 import 'display_ad_slot.dart';
+import 'profile_menu_popover.dart';
 import 'theme_menu.dart';
 
-class AppSidebar extends StatelessWidget {
+class AppSidebar extends StatefulWidget {
   const AppSidebar({
     super.key,
     this.isDrawer = false,
   });
 
   final bool isDrawer;
+
+  @override
+  State<AppSidebar> createState() => _AppSidebarState();
+}
+
+class _AppSidebarState extends State<AppSidebar> {
+  final GlobalKey _profileAnchorKey = GlobalKey();
 
   Future<void> _confirmDeleteTopic(
     BuildContext context,
@@ -71,12 +79,30 @@ class AppSidebar extends StatelessWidget {
     }
   }
 
+  void _openProfileMenu(BuildContext context, AppState state, AppUser user) {
+    showProfileMenuPopover(
+      context: context,
+      anchorKey: _profileAnchorKey,
+      user: user,
+      currentRouteType: state.currentRoute.type,
+      t: state.t,
+      onSelectUserProfile: state.openProfileDialog,
+      onSelectMemory: () => state.openPage(AppRouteType.memory),
+      onSelectSetting: () => state.openPage(AppRouteType.settings),
+      onSignOut: () {
+        state.signOut();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
     final route = state.currentRoute;
     final user = state.user;
+    final isUnlockedSignedIn =
+        state.isAuthenticated && !state.mustChangePassword;
 
     return Container(
       width: 280,
@@ -144,7 +170,7 @@ class AppSidebar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (isDrawer) ...[
+                  if (widget.isDrawer) ...[
                     const SizedBox(width: 6),
                     InkWell(
                       borderRadius: BorderRadius.circular(10),
@@ -153,7 +179,8 @@ class AppSidebar extends StatelessWidget {
                         width: 32,
                         height: 32,
                         alignment: Alignment.center,
-                        child: Icon(Icons.close_rounded, size: 19, color: c.muted),
+                        child:
+                            Icon(Icons.close_rounded, size: 19, color: c.muted),
                       ),
                     ),
                   ],
@@ -186,16 +213,19 @@ class AppSidebar extends StatelessWidget {
                     isActive: route.type == AppRouteType.forFun,
                     onTap: () => state.openPage(AppRouteType.forFun),
                   ),
-                  const SizedBox(height: 2),
-                  AnimatedSidebarTile(
-                    label: state.t('meeting'),
-                    icon: Icons.mic_none_rounded,
-                    isActive: route.type == AppRouteType.meeting,
-                    onTap: () => state.openPage(AppRouteType.meeting),
-                  ),
+                  // Meeting is only available for signed-in users (Memory stays inside profile popover)
+                  if (isUnlockedSignedIn) ...[
+                    const SizedBox(height: 2),
+                    AnimatedSidebarTile(
+                      label: state.t('meeting'),
+                      icon: Icons.mic_none_rounded,
+                      isActive: route.type == AppRouteType.meeting,
+                      onTap: () => state.openPage(AppRouteType.meeting),
+                    ),
+                  ],
 
                   // Recent topics (authenticated users)
-                  if (state.isAuthenticated && !state.mustChangePassword) ...[
+                  if (isUnlockedSignedIn) ...[
                     const SizedBox(height: 16),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -406,8 +436,9 @@ class AppSidebar extends StatelessWidget {
                     )
                   else
                     InkWell(
+                      key: _profileAnchorKey,
                       borderRadius: BorderRadius.circular(12),
-                      onTap: state.openProfileDialog,
+                      onTap: () => _openProfileMenu(context, state, user),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -454,7 +485,7 @@ class AppSidebar extends StatelessWidget {
                               ),
                             ),
                             Icon(
-                              Icons.chevron_right_rounded,
+                              Icons.unfold_more_rounded,
                               size: 18,
                               color: c.muted,
                             ),

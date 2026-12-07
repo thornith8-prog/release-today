@@ -262,6 +262,7 @@ class ApiClient {
     Map<String, Object?>? query,
     bool includeAuth = true,
     Map<String, String>? headers,
+    bool silentNetworkError = false,
   }) {
     return _send(
       method: 'POST',
@@ -270,6 +271,7 @@ class ApiClient {
       body: body,
       includeAuth: includeAuth,
       headers: headers,
+      silentNetworkError: silentNetworkError,
     );
   }
 
@@ -353,6 +355,7 @@ class ApiClient {
     required bool includeAuth,
     Map<String, String>? headers,
     bool isRetry = false,
+    bool silentNetworkError = false,
   }) async {
     final reqHeaders = _buildHeaders(
       includeAuth: includeAuth,
@@ -389,7 +392,7 @@ class ApiClient {
       }
     } catch (err) {
       final networkErr = isLikelyNetworkError(err);
-      if (networkErr) {
+      if (networkErr && !silentNetworkError) {
         onNetworkStatus?.call(false);
       }
       throw ApiException(
@@ -400,7 +403,9 @@ class ApiClient {
       );
     }
 
-    onNetworkStatus?.call(true);
+    if (!silentNetworkError) {
+      onNetworkStatus?.call(true);
+    }
     final decoded = _decodeBody(response.body);
     final status = response.statusCode;
 
@@ -439,6 +444,7 @@ class ApiClient {
             includeAuth: includeAuth,
             headers: headers,
             isRetry: true,
+            silentNetworkError: silentNetworkError,
           );
         }
       }

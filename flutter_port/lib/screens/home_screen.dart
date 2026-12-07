@@ -153,22 +153,58 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRetry: () => state.refreshHomeData(silent: false),
                     )
                   else
-                    SizedBox(
-                      height: isWide ? 216 : 186,
-                      child: ListView.separated(
-                        controller: _carouselCtrl,
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.only(bottom: 6),
-                        itemCount: state.homeArticles.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 14),
-                        itemBuilder: (context, index) {
-                          return NewsCard(
-                            article: state.homeArticles[index],
-                            width: isWide ? 286 : 228,
-                            height: isWide ? 210 : 180,
-                          );
-                        },
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final hasExactSidebarKey = hasRenderableAdSlot(
+                          state.adsConfig,
+                          placement: AdPlacementArea.sidebar,
+                          slotKey: 'sidebar',
+                        );
+                        final showSidebarAds = hasExactSidebarKey ||
+                            hasRenderableAdSlot(
+                              state.adsConfig,
+                              placement: AdPlacementArea.sidebar,
+                            );
+                        final articles = state.homeArticles;
+                        final totalCount = showSidebarAds
+                            ? articles.length + (articles.length ~/ 2)
+                            : articles.length;
+                        final cardWidth = isWide ? 286.0 : 228.0;
+                        final cardHeight = isWide ? 210.0 : 180.0;
+
+                        return SizedBox(
+                          height: isWide ? 216 : 186,
+                          child: ListView.separated(
+                            controller: _carouselCtrl,
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.only(bottom: 6),
+                            itemCount: totalCount,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 14),
+                            itemBuilder: (context, index) {
+                              if (showSidebarAds && index % 3 == 2) {
+                                return DisplayAdSlot(
+                                  placement: AdPlacementArea.sidebar,
+                                  slotKey:
+                                      hasExactSidebarKey ? 'sidebar' : null,
+                                  occurrenceIndex: index ~/ 3,
+                                  compact: true,
+                                  width: cardWidth,
+                                  height: cardHeight,
+                                );
+                              }
+                              final articleIndex = showSidebarAds
+                                  ? index - (index ~/ 3)
+                                  : index;
+                              return NewsCard(
+                                article: articles[articleIndex],
+                                width: cardWidth,
+                                height: cardHeight,
+                              );
+                            },
+                          ),
+                        );
+                      },
                     ),
 
                   const SizedBox(height: 14),

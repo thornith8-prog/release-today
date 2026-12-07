@@ -156,4 +156,115 @@ class MeetingService {
       rawPayload: decoded,
     );
   }
+
+  /// Summarizes extracted meeting transcript text via the Release Today server
+  /// proxy (`/api/meeting-summary`), which forwards to
+  /// `https://huggingface.co/spaces/thornith/khmer-to-speech/api/summary`.
+  static Future<MeetingTranscriptionResult> summarizeTranscript({
+    required String text,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      throw const MeetingTranscriptionException(
+        code: 'EMPTY_SUMMARY_INPUT',
+        message: 'Transcript text is empty.',
+        canRetry: false,
+      );
+    }
+
+    final uri = Uri.parse(Env.meetingSummaryApiUrl);
+    http.Response response;
+    try {
+      response = await http
+          .post(
+            uri,
+            headers: const {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json, text/plain',
+            },
+            body: jsonEncode({'text': trimmed}),
+          )
+          .timeout(Env.meetingSummaryTimeout);
+    } on TimeoutException {
+      throw const MeetingTranscriptionException(
+        code: 'UPSTREAM_TIMEOUT',
+        message: 'Summary request timed out. Please try again.',
+        canRetry: true,
+      );
+    } catch (err) {
+      if (isLikelyNetworkError(err)) {
+        ApiClient.onNetworkStatus?.call(false);
+      }
+      throw MeetingTranscriptionException(
+        code: 'NETWORK_ERROR',
+        message: isLikelyNetworkError(err)
+            ? 'Network error. Please check your internet connection.'
+            : err.toString(),
+        canRetry: true,
+      );
+    }
+
+    ApiClient.onNetworkStatus?.call(true);
+    final contentType = (response.headers['content-type'] ?? '').toLowerCase();
+    final rawBody = utf8.decode(response.bodyBytes, allowMalformed: true);
+
+    Object? decoded;
+    if (contentType.contains('application/json') ||
+        rawBody.trimLeft().startsWith('{') ||
+        rawBody.trimLeft().startsWith('[')) {
+      try {
+        decoded = jsonDecode(rawBody);
+      } catch (_) {
+        decoded = rawBody;
+      }
+    } else {
+      decoded = rawBody;
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final map = asMap(decoded);
+      final code = toStr(map?['code']);
+      final detail = toStr(
+        map?['detail'] ?? map?['error'] ?? map?['message'],
+      );
+
+      final isWaking = code == 'SERVICE_WAKING_UP' ||
+          response.statusCode == 502 ||
+          response.statusCode == 503 ||
+          response.statusCode == 504;
+      final isAuth = code == 'HF_TOKEN_REQUIRED' ||
+          code == 'MEETING_AUTH_REQUIRED' ||
+          code == 'UPSTREAM_AUTH_ERROR' ||
+          response.statusCode == 401 ||
+          response.statusCode == 403;
+
+      throw MeetingTranscriptionException(
+        code: isWaking
+            ? 'SERVICE_WAKING_UP'
+            : isAuth
+                ? 'MEETING_AUTH_REQUIRED'
+                : code,
+        statusCode: response.statusCode,
+        message: (detail != null && detail.trim().isNotEmpty)
+            ? detail.trim()
+            : 'Meeting summary failed (${response.statusCode}).',
+        canRetry:
+            isWaking || response.statusCode >= 500 || response.statusCode == 429,
+      );
+    }
+
+    final extracted = extractSummaryText(decoded);
+    if (extracted.isEmpty) {
+      throw const MeetingTranscriptionException(
+        code: 'EMPTY_SUMMARY',
+        message: 'No summary was returned for this transcript.',
+        canRetry: true,
+      );
+    }
+
+    return MeetingTranscriptionResult(
+      text: extracted,
+      rawPayload: decoded,
+    );
+  }
 }

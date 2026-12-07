@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../widgets/article_image.dart';
@@ -22,6 +25,7 @@ class ArticleDetailScreen extends StatelessWidget {
   Future<void> _openOriginal(BuildContext context) async {
     final safe = toSafeHttpUrl(article.url);
     if (safe == null) return;
+    unawaited(NewsRepository.trackClick(article.id));
     final ok = await launchUrl(
       Uri.parse(safe),
       mode: LaunchMode.externalApplication,

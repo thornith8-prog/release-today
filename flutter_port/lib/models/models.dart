@@ -65,7 +65,7 @@ class ArticleData {
   factory ArticleData.fromJson(Object? raw) {
     final json = asMap(raw) ?? const <String, dynamic>{};
     return ArticleData(
-      id: toInt(json['id']),
+      id: toInt(json['id'] ?? json['article_id'] ?? json['articleId']),
       source: toStr(json['source']),
       url: toStr(json['url']),
       title: toStr(json['title']),
@@ -1121,6 +1121,280 @@ class UserAdPreference {
               true,
       note: rawNote != null && rawNote.isNotEmpty ? rawNote : null,
       updatedAt: toStr(json['updated_at'] ?? json['updatedAt']),
+    );
+  }
+}
+
+double? _toFiniteDouble(Object? val) {
+  if (val is num && val.isFinite) return val.toDouble();
+  if (val is String) {
+    final parsed = double.tryParse(val.trim());
+    if (parsed != null && parsed.isFinite) return parsed;
+  }
+  return null;
+}
+
+List<String> _toStringList(Object? val) {
+  if (val is! List) return const [];
+  final seen = <String>{};
+  final out = <String>[];
+  for (final item in val) {
+    if (item is! String) continue;
+    final cleaned = item.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleaned.isEmpty) continue;
+    final key = cleaned.toLowerCase();
+    if (seen.contains(key)) continue;
+    seen.add(key);
+    out.add(cleaned);
+  }
+  return out;
+}
+
+Map<String, double> _toWeightMap(Object? val) {
+  final out = <String, double>{};
+  if (val is List) {
+    for (final item in val) {
+      if (item is String && item.trim().isNotEmpty) {
+        out[item.trim()] = 1.0;
+        continue;
+      }
+      final rec = asMap(item);
+      if (rec == null) continue;
+      final label = toStr(
+        rec['keyword'] ??
+            rec['name'] ??
+            rec['label'] ??
+            rec['source'] ??
+            rec['category'] ??
+            rec['key'],
+      )?.trim();
+      final score = _toFiniteDouble(
+        rec['weight'] ??
+            rec['score'] ??
+            rec['affinity'] ??
+            rec['value'] ??
+            rec['count'],
+      );
+      if (label != null && label.isNotEmpty && score != null) {
+        out[label] = score;
+      }
+    }
+    return out;
+  }
+
+  final obj = asMap(val);
+  if (obj == null) return out;
+  obj.forEach((k, v) {
+    final label = k.trim();
+    if (label.isEmpty) return;
+    final numVal = _toFiniteDouble(v);
+    if (numVal != null) {
+      out[label] = numVal;
+    }
+  });
+  return out;
+}
+
+class MemorySettings {
+  const MemorySettings({
+    this.memoryEnabled = true,
+    this.personalizationStrength = 0.5,
+    this.retainDays = 90,
+    this.allowCrossSession = true,
+    this.explicitInterests = const [],
+    this.blockedTopics = const [],
+    this.updatedAt,
+  });
+
+  final bool memoryEnabled;
+  final double personalizationStrength;
+  final int retainDays;
+  final bool allowCrossSession;
+  final List<String> explicitInterests;
+  final List<String> blockedTopics;
+  final String? updatedAt;
+
+  MemorySettings copyWith({
+    bool? memoryEnabled,
+    double? personalizationStrength,
+    int? retainDays,
+    bool? allowCrossSession,
+    List<String>? explicitInterests,
+    List<String>? blockedTopics,
+    String? updatedAt,
+  }) {
+    return MemorySettings(
+      memoryEnabled: memoryEnabled ?? this.memoryEnabled,
+      personalizationStrength:
+          personalizationStrength ?? this.personalizationStrength,
+      retainDays: retainDays ?? this.retainDays,
+      allowCrossSession: allowCrossSession ?? this.allowCrossSession,
+      explicitInterests: explicitInterests ?? this.explicitInterests,
+      blockedTopics: blockedTopics ?? this.blockedTopics,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  factory MemorySettings.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    final rawStrength = _toFiniteDouble(
+      json['personalization_strength'] ?? json['personalizationStrength'],
+    );
+    final clampedStrength = rawStrength != null
+        ? (rawStrength.clamp(0.0, 1.0) * 100).round() / 100.0
+        : 0.5;
+
+    final rawRetain = toInt(json['retain_days'] ?? json['retainDays']);
+    final retainDays = rawRetain != null ? rawRetain.clamp(1, 365) : 90;
+
+    final rawEnabled = json['memory_enabled'] ?? json['memoryEnabled'];
+    final rawCross =
+        json['allow_cross_session'] ?? json['allowCrossSession'];
+
+    return MemorySettings(
+      memoryEnabled: rawEnabled is bool ? rawEnabled : true,
+      personalizationStrength: clampedStrength,
+      retainDays: retainDays,
+      allowCrossSession: rawCross is bool ? rawCross : true,
+      explicitInterests: _toStringList(
+        json['explicit_interests'] ?? json['explicitInterests'],
+      ),
+      blockedTopics: _toStringList(
+        json['blocked_topics'] ?? json['blockedTopics'],
+      ),
+      updatedAt: toStr(json['updated_at'] ?? json['updatedAt']),
+    );
+  }
+}
+
+class MemoryProfile {
+  const MemoryProfile({
+    this.hasProfile = false,
+    this.interestKeywords = const {},
+    this.sourceAffinity = const {},
+    this.categoryWeights = const {},
+    this.timePreference = const {},
+    this.version = 0,
+    this.updatedAt,
+  });
+
+  final bool hasProfile;
+  final Map<String, double> interestKeywords;
+  final Map<String, double> sourceAffinity;
+  final Map<String, double> categoryWeights;
+  final Map<String, double> timePreference;
+  final int version;
+  final String? updatedAt;
+
+  factory MemoryProfile.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    final interestKeywords = _toWeightMap(
+      json['interest_keywords'] ?? json['interestKeywords'],
+    );
+    final sourceAffinity = _toWeightMap(
+      json['source_affinity'] ?? json['sourceAffinity'],
+    );
+    final categoryWeights = _toWeightMap(
+      json['category_weights'] ?? json['categoryWeights'],
+    );
+    final timePreference = _toWeightMap(
+      json['time_preference'] ?? json['timePreference'],
+    );
+
+    final hasAnySignal = interestKeywords.isNotEmpty ||
+        sourceAffinity.isNotEmpty ||
+        categoryWeights.isNotEmpty ||
+        timePreference.isNotEmpty;
+
+    final rawHas = json['has_profile'] ?? json['hasProfile'];
+
+    return MemoryProfile(
+      hasProfile: rawHas is bool ? rawHas : hasAnySignal,
+      interestKeywords: interestKeywords,
+      sourceAffinity: sourceAffinity,
+      categoryWeights: categoryWeights,
+      timePreference: timePreference,
+      version: toInt(
+            json['version'] ??
+                json['profile_version'] ??
+                json['profileVersion'],
+          ) ??
+          0,
+      updatedAt: toStr(json['updated_at'] ?? json['updatedAt']),
+    );
+  }
+}
+
+class MemoryStats {
+  const MemoryStats({
+    this.clicksLast30Days = 0,
+    this.searchesLast30Days = 0,
+    this.hasLongTermProfile = false,
+    this.learnedKeywordsCount = 0,
+    this.profileVersion = 0,
+  });
+
+  final int clicksLast30Days;
+  final int searchesLast30Days;
+  final bool hasLongTermProfile;
+  final int learnedKeywordsCount;
+  final int profileVersion;
+
+  MemoryStats copyWith({
+    int? clicksLast30Days,
+    int? searchesLast30Days,
+    bool? hasLongTermProfile,
+    int? learnedKeywordsCount,
+    int? profileVersion,
+  }) {
+    return MemoryStats(
+      clicksLast30Days: clicksLast30Days ?? this.clicksLast30Days,
+      searchesLast30Days: searchesLast30Days ?? this.searchesLast30Days,
+      hasLongTermProfile: hasLongTermProfile ?? this.hasLongTermProfile,
+      learnedKeywordsCount: learnedKeywordsCount ?? this.learnedKeywordsCount,
+      profileVersion: profileVersion ?? this.profileVersion,
+    );
+  }
+
+  factory MemoryStats.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    int nonNegInt(Object? val) {
+      final parsed = toInt(val) ?? 0;
+      return parsed < 0 ? 0 : parsed;
+    }
+
+    return MemoryStats(
+      clicksLast30Days: nonNegInt(
+        json['clicks_last_30_days'] ??
+            json['clicksLast30Days'] ??
+            json['clicks'],
+      ),
+      searchesLast30Days: nonNegInt(
+        json['searches_last_30_days'] ??
+            json['searchesLast30Days'] ??
+            json['searches'],
+      ),
+      hasLongTermProfile: (json['has_long_term_profile'] ??
+              json['hasLongTermProfile'] ??
+              json['has_profile']) ==
+          true,
+      learnedKeywordsCount: nonNegInt(
+        json['learned_keywords_count'] ??
+            json['learnedKeywordsCount'] ??
+            json['keywords_count'],
+      ),
+      profileVersion: nonNegInt(
+        json['profile_version'] ?? json['profileVersion'] ?? json['version'],
+      ),
     );
   }
 }
