@@ -112,6 +112,40 @@ export function extractTranscriptText(payload: unknown): string {
   return '';
 }
 
+export function extractSummaryText(payload: unknown): string {
+  if (typeof payload === 'string') {
+    return payload.trim();
+  }
+  if (Array.isArray(payload)) {
+    return payload
+      .map((item) => extractSummaryText(item))
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+  }
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    const keys = [
+      'summary',
+      'summary_text',
+      'summarized_text',
+      'result',
+      'output',
+      'text',
+      'content',
+      'message',
+      'data',
+    ];
+    for (const key of keys) {
+      if (key in record && record[key] !== undefined && record[key] !== null) {
+        const extracted = extractSummaryText(record[key]);
+        if (extracted) return extracted;
+      }
+    }
+  }
+  return '';
+}
+
 /**
  * Splits English, Khmer, or mixed-language transcripts into natural streaming chunks
  * so both space-delimited Latin text and continuous Khmer script reveal fluidly.
@@ -199,6 +233,45 @@ export function buildMeetingTranscriptFilename(now: Date = new Date()): string {
     pad(now.getMinutes()),
   ].join('');
   return `meeting-transcript-${stamp}.txt`;
+}
+
+export function buildMeetingSummaryFilename(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = [
+    now.getFullYear(),
+    pad(now.getMonth() + 1),
+    pad(now.getDate()),
+    '-',
+    pad(now.getHours()),
+    pad(now.getMinutes()),
+  ].join('');
+  return `meeting-summary-${stamp}.txt`;
+}
+
+export interface MicPermissionCheckContext {
+  permissionState: 'granted' | 'denied' | 'prompt' | 'unknown';
+  hasLabeledAudioInput: boolean;
+  previouslyAllowed: boolean;
+}
+
+/**
+ * Determines whether the microphone permission dialog should auto-open on Meeting page load.
+ * Never re-prompts once the microphone has already been allowed (via Permissions API,
+ * labeled audioinput devices, or remembered user grant), unless permission is explicitly denied.
+ */
+export function shouldAutoOpenMicPermissionDialog(
+  ctx: MicPermissionCheckContext,
+): boolean {
+  if (ctx.permissionState === 'granted') {
+    return false;
+  }
+  if (ctx.permissionState === 'denied') {
+    return true;
+  }
+  if (ctx.hasLabeledAudioInput || ctx.previouslyAllowed) {
+    return false;
+  }
+  return true;
 }
 
 /**

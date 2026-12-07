@@ -409,6 +409,32 @@ export function SeoManager() {
         pageType: 'WebPage',
         breadcrumbName: isKm ? 'កិច្ចប្រជុំ' : 'Meeting',
       };
+    } else if (pathname === '/memory') {
+      meta = {
+        title: isKm
+          ? 'ការចងចាំ និងការកំណត់ផ្ទាល់ខ្លួន | Release Today'
+          : 'Memory & Personalization | Release Today',
+        description: isKm
+          ? 'គ្រប់គ្រងការកំណត់ផ្ទាល់ខ្លួន ប្រធានបទដែលចាប់អារម្មណ៍ និងទម្រង់ដែលបានរៀនរបស់អ្នកលើ Release Today។'
+          : 'Manage your personalization settings, explicit interests, blocked topics, and learned reading profile on Release Today.',
+        robots: 'noindex, nofollow',
+        ogType: 'website',
+        canonicalPath: '/memory',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'ការចងចាំ' : 'Memory',
+      };
+    } else if (pathname === '/settings') {
+      meta = {
+        title: isKm ? 'ការកំណត់ | Release Today' : 'Setting | Release Today',
+        description: isKm
+          ? 'គ្រប់គ្រងការកំណត់កម្មវិធី ការជូនដំណឹង និងចំណង់ចំណូលចិត្តអានរបស់អ្នកលើ Release Today។'
+          : 'Manage your workspace, notification, and reading preferences on Release Today.',
+        robots: 'noindex, nofollow',
+        ogType: 'website',
+        canonicalPath: '/settings',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'ការកំណត់' : 'Setting',
+      };
     } else if (pathname === '/about') {
       const setting = settingsMap['about-us'];
       meta = {

@@ -27,6 +27,12 @@ const ForFunPage = lazy(() =>
 const MeetingPage = lazy(() =>
   import('./pages/MeetingPage').then((m) => ({ default: m.MeetingPage })),
 );
+const MemoryPage = lazy(() =>
+  import('./pages/MemoryPage').then((m) => ({ default: m.MemoryPage })),
+);
+const SettingPage = lazy(() =>
+  import('./pages/SettingPage').then((m) => ({ default: m.SettingPage })),
+);
 const ResultsPage = lazy(() =>
   import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage })),
 );
@@ -183,6 +189,8 @@ export function App() {
               <Route path="/agent" element={<AgentPage />} />
               <Route path="/for-fun" element={<ForFunPage />} />
               <Route path="/meeting" element={<MeetingPage />} />
+              <Route path="/memory" element={<MemoryPage />} />
+              <Route path="/settings" element={<SettingPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

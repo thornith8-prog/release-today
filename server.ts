@@ -72,6 +72,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/profile',
   '/contact-us',
   '/ads',
+  '/memory',
 ];
 
 const PATH_ENV_KEYS = [
@@ -105,6 +106,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_CONTACT_US_PATH',
   'NEWS_API_ADS_PATH',
   'VITE_NEWS_API_ADS_PATH',
+  'NEWS_API_MEMORY_PATH',
+  'VITE_NEWS_API_MEMORY_PATH',
 ];
 
 function getAllowedPrefixes(): string[] {
@@ -416,6 +419,10 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
           });
         }
 
+        if (resolvedRelPath === '/memory' || resolvedRelPath.startsWith('/memory/')) {
+          res.setHeader('Cache-Control', 'no-store');
+        }
+
         upstreamRes.pipe(res);
       },
     );
@@ -451,12 +458,14 @@ async function startServer(): Promise<void> {
     { default: imageHandler },
     { default: khmerTtsHandler },
     { default: meetingHandler },
+    { default: meetingSummaryHandler },
   ] = await Promise.all([
     import('./api/share.ts'),
     import('./api/sitemap.ts'),
     import('./api/image.ts'),
     import('./api/khmer-tts.ts'),
     import('./api/meeting.ts'),
+    import('./api/meeting-summary.ts'),
   ]);
 
   app.get('/sitemap.xml', (req, res) => {
@@ -481,6 +490,10 @@ async function startServer(): Promise<void> {
 
   app.all('/api/meeting', (req, res) => {
     void meetingHandler(req, res);
+  });
+
+  app.all(['/api/meeting-summary', '/api/meeting/summary'], (req, res) => {
+    void meetingSummaryHandler(req, res);
   });
 
   app.use('/api', (req, res) => {

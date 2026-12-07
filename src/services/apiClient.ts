@@ -70,6 +70,8 @@ class ApiClient {
       path === Env.profilePath ||
       path.startsWith(`${Env.profilePath}/`) ||
       path === `${Env.adsPath}/preference` ||
+      path === Env.memoryPath ||
+      path.startsWith(`${Env.memoryPath}/`) ||
       path.startsWith(Env.topicsPath) ||
       path.startsWith('/admin')
     );

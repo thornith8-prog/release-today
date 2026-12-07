@@ -264,6 +264,22 @@ body,
   animation: drawer-panel-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
+@keyframes profile-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.profile-menu-in {
+  transform-origin: bottom left;
+  animation: profile-menu-in 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shimmer-bg,
   .typing-dot-1,
@@ -277,7 +293,8 @@ body,
   .sidebar-active-indicator,
   .sidebar-icon-active,
   .drawer-backdrop-in,
-  .drawer-panel-in {
+  .drawer-panel-in,
+  .profile-menu-in {
     animation: none !important;
   }
   .ai-text-shimmer {

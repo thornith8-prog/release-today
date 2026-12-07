@@ -135,6 +135,30 @@ export function MeetingWaveIcon({ active, className }: SidebarIconProps) {
   );
 }
 
+/** Editorial neural memory sliders — Personalization & Memory */
+export function MemoryNodesIcon({ active, className }: SidebarIconProps) {
+  return (
+    <svg {...baseProps(className)}>
+      <rect
+        x="4"
+        y="4.5"
+        width="16"
+        height="15"
+        rx="3.5"
+        fill="currentColor"
+        fillOpacity={active ? 0.24 : 0.11}
+        stroke="none"
+      />
+      <path d="M5 8h4.5" />
+      <path d="M14.5 8H19" />
+      <circle cx="12" cy="8" r="2.25" fill="currentColor" fillOpacity={active ? 0.45 : 0.2} />
+      <path d="M5 16h7.5" />
+      <path d="M17.5 16H19" />
+      <circle cx="15" cy="16" r="2.25" fill="currentColor" fillOpacity={active ? 0.45 : 0.2} />
+    </svg>
+  );
+}
+
 /** Editorial circular archive arc — Recent */
 export function RecentClockIcon({ active, className }: SidebarIconProps) {
   return (

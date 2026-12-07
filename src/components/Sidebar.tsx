@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronUp, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
 import { AdPlacementArea } from './DisplayAdSlot';
+import { ProfileMenuPopover } from './ProfileMenuPopover';
 import {
   AboutCompassIcon,
   AgentOrbitIcon,
@@ -63,6 +64,7 @@ export function AppSidebar({
     openAuthDialog,
     openContactDialog,
     openProfileDialog,
+    logout,
     topics,
     topicsLoadingMore,
     topicsError,
@@ -80,10 +82,22 @@ export function AppSidebar({
   const [topicToDelete, setTopicToDelete] = useState<TopicItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [user?.avatarUrl]);
+
+  useEffect(() => {
+    if (!user) {
+      setProfileMenuOpen(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    setProfileMenuOpen(false);
+  }, [currentPath]);
 
   const go = (to: string, clearTopic = true) => {
     if (clearTopic) {
@@ -213,19 +227,21 @@ export function AppSidebar({
           <span className="truncate text-[14px]">{t('for_fun')}</span>
         </button>
 
-        <button
-          type="button"
-          data-testid="sidebar-meeting-btn"
-          onClick={(e) => {
-            spawnSidebarRipple(e);
-            go('/meeting');
-          }}
-          className={navItemClass(isMeeting, true)}
-        >
-          {activeIndicator(isMeeting)}
-          <MeetingWaveIcon active={isMeeting} className={iconTone(isMeeting)} />
-          <span className="truncate text-[14px]">{t('meeting')}</span>
-        </button>
+        {user !== null && (
+          <button
+            type="button"
+            data-testid="sidebar-meeting-btn"
+            onClick={(e) => {
+              spawnSidebarRipple(e);
+              go('/meeting');
+            }}
+            className={navItemClass(isMeeting, true)}
+          >
+            {activeIndicator(isMeeting)}
+            <MeetingWaveIcon active={isMeeting} className={iconTone(isMeeting)} />
+            <span className="truncate text-[14px]">{t('meeting')}</span>
+          </button>
+        )}
 
         {user !== null && (
           <div className="mt-2 pt-2 border-t border-[var(--color-line)]/50">
@@ -441,42 +457,80 @@ export function AppSidebar({
               </span>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                spawnSidebarRipple(e);
-                onNavigate?.();
-                openProfileDialog();
-              }}
-              title={t('profile_open')}
-              aria-label={t('profile_open')}
-              className="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-ink)]/[0.05] active:scale-[0.97] cursor-pointer"
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-lg font-medium text-white">
-                {user.avatarUrl && !avatarFailed ? (
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.name}
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarFailed(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span>{(user.name.trim()[0] ?? 'U').toUpperCase()}</span>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-[var(--color-ink)]">
-                  {user.name}
+            <>
+              <button
+                ref={profileTriggerRef}
+                type="button"
+                data-testid="sidebar-profile-btn"
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                onClick={(e) => {
+                  spawnSidebarRipple(e);
+                  setProfileMenuOpen((v) => !v);
+                }}
+                title={t('profile_menu_label')}
+                aria-label={t('profile_menu_label')}
+                className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 active:scale-[0.97] cursor-pointer ${
+                  profileMenuOpen
+                    ? 'bg-[var(--color-ink)]/[0.08]'
+                    : 'hover:bg-[var(--color-ink)]/[0.05]'
+                }`}
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-lg font-medium text-white">
+                  {user.avatarUrl && !avatarFailed ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>{(user.name.trim()[0] ?? 'U').toUpperCase()}</span>
+                  )}
                 </div>
-                {user.email && (
-                  <div className="truncate text-xs text-[var(--color-muted)]">
-                    {user.email}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold text-[var(--color-ink)]">
+                    {user.name}
                   </div>
-                )}
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--color-ink)]" />
-            </button>
+                  {user.email && (
+                    <div className="truncate text-xs text-[var(--color-muted)]">
+                      {user.email}
+                    </div>
+                  )}
+                </div>
+                <ChevronUp
+                  className={`h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform duration-150 group-hover:text-[var(--color-ink)] ${
+                    profileMenuOpen ? 'rotate-180 text-[var(--color-ink)]' : ''
+                  }`}
+                />
+              </button>
+
+              <ProfileMenuPopover
+                open={profileMenuOpen}
+                anchorRef={profileTriggerRef}
+                currentPath={currentPath}
+                onClose={() => setProfileMenuOpen(false)}
+                onSelectUserProfile={() => {
+                  setProfileMenuOpen(false);
+                  onNavigate?.();
+                  openProfileDialog();
+                }}
+                onSelectMemory={() => {
+                  setProfileMenuOpen(false);
+                  go('/memory');
+                }}
+                onSelectSetting={() => {
+                  setProfileMenuOpen(false);
+                  go('/settings');
+                }}
+                onSignOut={() => {
+                  setProfileMenuOpen(false);
+                  onNavigate?.();
+                  logout();
+                }}
+              />
+            </>
           )}
         </div>
 

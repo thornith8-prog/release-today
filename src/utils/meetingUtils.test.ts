@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {
   MEETING_MAX_UPLOAD_BYTES,
   analyzeVoiceTune,
+  buildMeetingSummaryFilename,
   buildMeetingTranscriptFilename,
   countTranscriptStats,
   encodeMonoPcmToWav,
+  extractSummaryText,
   extractTranscriptText,
   formatAudioSize,
   formatMeetingDuration,
+  shouldAutoOpenMicPermissionDialog,
   tokenizeForStream,
   validateMeetingAudioFile,
 } from './meetingUtils.ts';
@@ -165,4 +168,70 @@ test('analyzeVoiceTune distinguishes silence, deep bass voice, bright high voice
     'high voice tune should map significantly higher than deep voice tune',
   );
 });
+
+test('extractSummaryText parses summary strings, nested JSON payloads, and arrays', () => {
+  assert.equal(extractSummaryText('  Key takeaway  '), 'Key takeaway');
+  assert.equal(extractSummaryText({ summary: 'សង្ខេបកិច្ចប្រជុំ' }), 'សង្ខេបកិច្ចប្រជុំ');
+  assert.equal(
+    extractSummaryText({ data: { summary_text: 'Nested summary text' } }),
+    'Nested summary text',
+  );
+  assert.equal(
+    extractSummaryText(['Point 1', 'Point 2']),
+    'Point 1\nPoint 2',
+  );
+  assert.equal(extractSummaryText({}), '');
+});
+
+test('buildMeetingSummaryFilename creates deterministic timestamped .txt filename', () => {
+  const fixedDate = new Date(2026, 4, 9, 14, 7);
+  assert.equal(
+    buildMeetingSummaryFilename(fixedDate),
+    'meeting-summary-20260509-1407.txt',
+  );
+});
+
+test('shouldAutoOpenMicPermissionDialog suppresses dialog once microphone is allowed', () => {
+  assert.equal(
+    shouldAutoOpenMicPermissionDialog({
+      permissionState: 'granted',
+      hasLabeledAudioInput: false,
+      previouslyAllowed: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldAutoOpenMicPermissionDialog({
+      permissionState: 'prompt',
+      hasLabeledAudioInput: false,
+      previouslyAllowed: true,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldAutoOpenMicPermissionDialog({
+      permissionState: 'unknown',
+      hasLabeledAudioInput: true,
+      previouslyAllowed: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldAutoOpenMicPermissionDialog({
+      permissionState: 'prompt',
+      hasLabeledAudioInput: false,
+      previouslyAllowed: false,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldAutoOpenMicPermissionDialog({
+      permissionState: 'denied',
+      hasLabeledAudioInput: true,
+      previouslyAllowed: true,
+    }),
+    true,
+  );
+});
+
 

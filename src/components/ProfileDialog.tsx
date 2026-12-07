@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Image as ImageIcon,
   Loader2,
   Mail,
@@ -10,6 +12,7 @@ import {
   RefreshCw,
   Save,
   Shield,
+  SlidersHorizontal,
   Trash2,
   Upload,
   User,
@@ -37,6 +40,7 @@ import {
 import { SignOutIcon } from './SidebarIcons';
 
 export function ProfileDialog() {
+  const navigate = useNavigate();
   const {
     user,
     language,
@@ -695,6 +699,32 @@ export function ProfileDialog() {
                   </button>
                 </div>
               )}
+
+              <div className="border-t border-[var(--color-line)] pt-3.5">
+                <button
+                  type="button"
+                  data-testid="profile-open-memory-btn"
+                  disabled={saving}
+                  onClick={() => {
+                    closeProfileDialog();
+                    navigate('/memory');
+                  }}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <SlidersHorizontal className="h-4 w-4 shrink-0 text-[var(--color-muted)]" />
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-semibold text-[var(--color-ink)]">
+                        {t('profile_manage_memory')}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-[var(--color-muted)]">
+                        {t('profile_manage_memory_desc')}
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[var(--color-muted)]" />
+                </button>
+              </div>
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">

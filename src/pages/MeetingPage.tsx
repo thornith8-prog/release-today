@@ -4,7 +4,9 @@ import {
   Check,
   Copy,
   Download,
+  FileText,
   Loader2,
+  Lock,
   Maximize2,
   Mic,
   Minimize2,
@@ -28,17 +30,43 @@ import {
 } from '../components/MicPermissionDialog';
 import {
   analyzeVoiceTune,
+  buildMeetingSummaryFilename,
   buildMeetingTranscriptFilename,
   countTranscriptStats,
   createIdleVoiceTune,
   encodeMonoPcmToWav,
+  extractSummaryText,
   extractTranscriptText,
   formatAudioSize,
   formatMeetingDuration,
+  shouldAutoOpenMicPermissionDialog,
   tokenizeForStream,
   validateMeetingAudioFile,
   type VoiceTuneMetrics,
 } from '../utils/meetingUtils';
+
+const MIC_ALLOWED_STORAGE_KEY = 'meeting_mic_allowed';
+
+function readRememberedMicAllowed(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(MIC_ALLOWED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeRememberedMicAllowed(allowed: boolean): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (allowed) {
+      window.localStorage.setItem(MIC_ALLOWED_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(MIC_ALLOWED_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted browsing modes
+  }
+}
 
 interface CapturedAudioClip {
   blob: Blob;
@@ -114,7 +142,8 @@ async function convertBlobToCompactWav(blob: Blob): Promise<Blob | null> {
 }
 
 export function MeetingPage() {
-  const { t, showToast } = useApp();
+  const { user, openAuthDialog, t, showToast } = useApp();
+  const isSignedIn = user !== null;
 
   const [phase, setPhase] = useState<VisualizerPhase>('idle');
   const [hasPendingRecording, setHasPendingRecording] = useState(false);
@@ -123,12 +152,19 @@ export function MeetingPage() {
   const [isPlayingClip, setIsPlayingClip] = useState(false);
   const [fullTranscript, setFullTranscript] = useState('');
   const [displayedTranscript, setDisplayedTranscript] = useState('');
+  const [summaryText, setSummaryText] = useState('');
+  const [displayedSummary, setDisplayedSummary] = useState('');
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryCopied, setSummaryCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const meterBarRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const [micDialogOpen, setMicDialogOpen] = useState(false);
-  const [micPermissionGranted, setMicPermissionGranted] = useState(false);
+  const [micPermissionGranted, setMicPermissionGranted] = useState<boolean>(() =>
+    readRememberedMicAllowed(),
+  );
   const [micDialogState, setMicDialogState] =
     useState<MicPermissionDialogState>('prompt');
   const [micRequesting, setMicRequesting] = useState(false);
@@ -153,9 +189,11 @@ export function MeetingPage() {
   const elapsedRef = useRef<number>(0);
   const discardOnStopRef = useRef<boolean>(false);
 
-  // Upload & streaming refs
+  // Upload, summary & streaming refs
   const uploadAbortRef = useRef<AbortController | null>(null);
+  const summaryAbortRef = useRef<AbortController | null>(null);
   const streamTimerRef = useRef<number | null>(null);
+  const summaryStreamTimerRef = useRef<number | null>(null);
   const streamTokensRef = useRef<string[]>([]);
   const streamIndexRef = useRef<number>(0);
 
@@ -169,6 +207,13 @@ export function MeetingPage() {
     if (streamTimerRef.current !== null) {
       window.clearTimeout(streamTimerRef.current);
       streamTimerRef.current = null;
+    }
+  }, []);
+
+  const stopSummaryStreamAnimation = useCallback(() => {
+    if (summaryStreamTimerRef.current !== null) {
+      window.clearTimeout(summaryStreamTimerRef.current);
+      summaryStreamTimerRef.current = null;
     }
   }, []);
 
@@ -220,11 +265,13 @@ export function MeetingPage() {
   useEffect(() => {
     return () => {
       stopStreamAnimation();
+      stopSummaryStreamAnimation();
       stopTimer();
       stopAudioMeterAndTracks();
       uploadAbortRef.current?.abort();
+      summaryAbortRef.current?.abort();
     };
-  }, [stopStreamAnimation, stopTimer, stopAudioMeterAndTracks]);
+  }, [stopStreamAnimation, stopSummaryStreamAnimation, stopTimer, stopAudioMeterAndTracks]);
 
   // Revoke object URL whenever audioClip changes or unmounts
   useEffect(() => {
@@ -245,8 +292,20 @@ export function MeetingPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isFullscreen, micDialogOpen]);
 
-  // Check microphone permission on page load and open permission dialog + guide if not yet granted
+  // Check microphone permission on page load (signed-in users only) — never re-open once allowed
   useEffect(() => {
+    if (!isSignedIn) {
+      setMicDialogOpen(false);
+      setIsFullscreen(false);
+      stopStreamAnimation();
+      stopSummaryStreamAnimation();
+      stopTimer();
+      stopAudioMeterAndTracks();
+      uploadAbortRef.current?.abort();
+      summaryAbortRef.current?.abort();
+      return undefined;
+    }
+
     let cancelled = false;
     let statusObj: PermissionStatus | null = null;
 
@@ -261,21 +320,56 @@ export function MeetingPage() {
       return undefined;
     }
 
-    const applyStatus = (state: PermissionState) => {
+    const detectLabeledAudioInput = async (): Promise<boolean> => {
+      try {
+        if (typeof navigator.mediaDevices.enumerateDevices !== 'function') {
+          return false;
+        }
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        return devices.some(
+          (device) => device.kind === 'audioinput' && Boolean(device.label?.trim()),
+        );
+      } catch {
+        return false;
+      }
+    };
+
+    const evaluatePermission = async (
+      permissionState: 'granted' | 'denied' | 'prompt' | 'unknown',
+    ) => {
       if (cancelled) return;
-      if (state === 'granted') {
+      const hasLabeledAudioInput =
+        permissionState === 'granted' ? true : await detectLabeledAudioInput();
+      if (cancelled) return;
+
+      const previouslyAllowed = readRememberedMicAllowed();
+      const shouldOpen = shouldAutoOpenMicPermissionDialog({
+        permissionState,
+        hasLabeledAudioInput,
+        previouslyAllowed,
+      });
+
+      if (permissionState === 'denied') {
+        writeRememberedMicAllowed(false);
+        setMicPermissionGranted(false);
+        setMicDialogState('denied');
+        setMicDialogOpen(shouldOpen);
+        return;
+      }
+
+      if (!shouldOpen) {
+        if (permissionState === 'granted' || hasLabeledAudioInput) {
+          writeRememberedMicAllowed(true);
+        }
         setMicPermissionGranted(true);
         setMicDialogError(null);
         setMicDialogOpen(false);
-      } else if (state === 'denied') {
-        setMicPermissionGranted(false);
-        setMicDialogState('denied');
-        setMicDialogOpen(true);
-      } else {
-        setMicPermissionGranted(false);
-        setMicDialogState('prompt');
-        setMicDialogOpen(true);
+        return;
       }
+
+      setMicPermissionGranted(false);
+      setMicDialogState('prompt');
+      setMicDialogOpen(true);
     };
 
     if (navigator.permissions && typeof navigator.permissions.query === 'function') {
@@ -284,20 +378,16 @@ export function MeetingPage() {
         .then((status) => {
           if (cancelled) return;
           statusObj = status;
-          applyStatus(status.state);
+          void evaluatePermission(status.state);
           status.onchange = () => {
-            applyStatus(status.state);
+            void evaluatePermission(status.state);
           };
         })
         .catch(() => {
-          if (!cancelled) {
-            setMicDialogState('prompt');
-            setMicDialogOpen(true);
-          }
+          void evaluatePermission('unknown');
         });
     } else {
-      setMicDialogState('prompt');
-      setMicDialogOpen(true);
+      void evaluatePermission('unknown');
     }
 
     return () => {
@@ -306,7 +396,13 @@ export function MeetingPage() {
         statusObj.onchange = null;
       }
     };
-  }, []);
+  }, [
+    isSignedIn,
+    stopAudioMeterAndTracks,
+    stopStreamAnimation,
+    stopSummaryStreamAnimation,
+    stopTimer,
+  ]);
 
   const startStreamingReveal = useCallback(
     (text: string) => {
@@ -383,11 +479,17 @@ export function MeetingPage() {
   const uploadAudioForTranscript = useCallback(
     async (clip: CapturedAudioClip) => {
       uploadAbortRef.current?.abort();
+      summaryAbortRef.current?.abort();
       stopStreamAnimation();
+      stopSummaryStreamAnimation();
       setErrorMessage(null);
       setHasPendingRecording(false);
       setFullTranscript('');
       setDisplayedTranscript('');
+      setSummaryText('');
+      setDisplayedSummary('');
+      setSummaryError(null);
+      setIsSummarizing(false);
       setPhase('uploading');
 
       const controller = new AbortController();
@@ -458,8 +560,132 @@ export function MeetingPage() {
         }
       }
     },
-    [startStreamingReveal, stopStreamAnimation, t],
+    [startStreamingReveal, stopStreamAnimation, stopSummaryStreamAnimation, t],
   );
+
+  const startSummaryReveal = useCallback(
+    (text: string) => {
+      stopSummaryStreamAnimation();
+      setSummaryText(text);
+
+      if (!text.trim()) {
+        setDisplayedSummary('');
+        return;
+      }
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReducedMotion) {
+        setDisplayedSummary(text);
+        return;
+      }
+
+      const tokens = tokenizeForStream(text);
+      let idx = 0;
+      setDisplayedSummary('');
+      const baseDelayMs = tokens.length > 200 ? 12 : 22;
+
+      const step = () => {
+        if (idx >= tokens.length) {
+          summaryStreamTimerRef.current = null;
+          setDisplayedSummary(text);
+          return;
+        }
+        const chunkSize = tokens.length > 300 ? 3 : 2;
+        const nextIdx = Math.min(tokens.length, idx + chunkSize);
+        const slice = tokens.slice(idx, nextIdx).join('');
+        idx = nextIdx;
+        setDisplayedSummary((prev) => prev + slice);
+        summaryStreamTimerRef.current = window.setTimeout(step, baseDelayMs);
+      };
+
+      summaryStreamTimerRef.current = window.setTimeout(step, 40);
+    },
+    [stopSummaryStreamAnimation],
+  );
+
+  const handleSummarizeTranscript = useCallback(async () => {
+    const sourceText = (fullTranscript || displayedTranscript).trim();
+    if (!sourceText || isSummarizing) return;
+
+    summaryAbortRef.current?.abort();
+    stopSummaryStreamAnimation();
+    setSummaryError(null);
+    setSummaryText('');
+    setDisplayedSummary('');
+    setIsSummarizing(true);
+
+    const controller = new AbortController();
+    summaryAbortRef.current = controller;
+
+    try {
+      const response = await fetch('/api/meeting-summary', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text: sourceText }),
+        signal: controller.signal,
+      });
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      let data: unknown = null;
+      if (contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        data = await response.text();
+      }
+
+      if (!response.ok) {
+        const errObj = (data && typeof data === 'object' ? data : {}) as {
+          code?: string;
+          error?: string;
+          detail?: string;
+        };
+        if (errObj.code === 'SERVICE_WAKING_UP') {
+          throw new Error(t('meeting_error_waking'));
+        }
+        if (errObj.code === 'MEETING_AUTH_REQUIRED') {
+          throw new Error(t('meeting_error_auth'));
+        }
+        throw new Error(
+          (typeof errObj.error === 'string' && errObj.error) ||
+            (typeof errObj.detail === 'string' && errObj.detail) ||
+            t('meeting_summary_error'),
+        );
+      }
+
+      const extractedSummary = extractSummaryText(data);
+      if (!extractedSummary) {
+        setSummaryError(t('meeting_summary_empty'));
+        return;
+      }
+
+      startSummaryReveal(extractedSummary);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      const message =
+        err instanceof Error && err.message ? err.message : t('meeting_summary_error');
+      setSummaryError(message);
+    } finally {
+      if (summaryAbortRef.current === controller) {
+        summaryAbortRef.current = null;
+      }
+      setIsSummarizing(false);
+    }
+  }, [
+    displayedTranscript,
+    fullTranscript,
+    isSummarizing,
+    startSummaryReveal,
+    stopSummaryStreamAnimation,
+    t,
+  ]);
 
   const startLiveAudioMeter = useCallback((stream: MediaStream) => {
     const AudioCtx =
@@ -580,11 +806,17 @@ export function MeetingPage() {
       });
 
       stopStreamAnimation();
+      stopSummaryStreamAnimation();
+      summaryAbortRef.current?.abort();
       stopTimer();
       setHasPendingRecording(false);
       setAudioClip(null);
       setFullTranscript('');
       setDisplayedTranscript('');
+      setSummaryText('');
+      setDisplayedSummary('');
+      setSummaryError(null);
+      setIsSummarizing(false);
       setIsPlayingClip(false);
       if (audioPlayerRef.current) {
         audioPlayerRef.current.pause();
@@ -676,6 +908,7 @@ export function MeetingPage() {
       recorder.start(250);
       startLiveAudioMeter(stream);
 
+      writeRememberedMicAllowed(true);
       setMicPermissionGranted(true);
       setMicDialogOpen(false);
       setMicDialogError(null);
@@ -692,6 +925,7 @@ export function MeetingPage() {
       const name = err instanceof Error ? err.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         startAfterGrantRef.current = true;
+        writeRememberedMicAllowed(false);
         setMicPermissionGranted(false);
         setMicDialogState('denied');
         setMicDialogError(t('meeting_mic_dialog_denied_banner'));
@@ -708,6 +942,7 @@ export function MeetingPage() {
     startLiveAudioMeter,
     stopAudioMeterAndTracks,
     stopStreamAnimation,
+    stopSummaryStreamAnimation,
     stopTimer,
     t,
   ]);
@@ -731,6 +966,7 @@ export function MeetingPage() {
       for (const track of stream.getTracks()) {
         track.stop();
       }
+      writeRememberedMicAllowed(true);
       setMicPermissionGranted(true);
       setMicDialogState('prompt');
       setMicDialogOpen(false);
@@ -747,6 +983,7 @@ export function MeetingPage() {
       if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
         setMicDialogError(t('meeting_error_mic_not_found'));
       } else {
+        writeRememberedMicAllowed(false);
         setMicPermissionGranted(false);
         setMicDialogState('denied');
         setMicDialogError(t('meeting_mic_dialog_denied_banner'));
@@ -888,9 +1125,39 @@ export function MeetingPage() {
     showToast(t('meeting_downloaded_toast'));
   }, [displayedTranscript, fullTranscript, showToast, t]);
 
+  const handleCopySummary = useCallback(async () => {
+    const textToCopy = summaryText || displayedSummary;
+    if (!textToCopy) return;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setSummaryCopied(true);
+      showToast(t('meeting_summary_copied_toast'));
+      window.setTimeout(() => setSummaryCopied(false), 2000);
+    } catch {
+      showToast(t('failed_to_copy_link'));
+    }
+  }, [displayedSummary, showToast, summaryText, t]);
+
+  const handleDownloadSummary = useCallback(() => {
+    const textToSave = summaryText || displayedSummary;
+    if (!textToSave) return;
+    const blob = new Blob([textToSave], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = buildMeetingSummaryFilename();
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast(t('meeting_summary_downloaded_toast'));
+  }, [displayedSummary, showToast, summaryText, t]);
+
   const handleResetMeeting = useCallback(() => {
     uploadAbortRef.current?.abort();
+    summaryAbortRef.current?.abort();
     stopStreamAnimation();
+    stopSummaryStreamAnimation();
     stopTimer();
     stopAudioMeterAndTracks();
     setIsPlayingClip(false);
@@ -900,13 +1167,22 @@ export function MeetingPage() {
     elapsedRef.current = 0;
     setFullTranscript('');
     setDisplayedTranscript('');
+    setSummaryText('');
+    setDisplayedSummary('');
+    setSummaryError(null);
+    setIsSummarizing(false);
     setErrorMessage(null);
     setPhase('idle');
-  }, [stopAudioMeterAndTracks, stopStreamAnimation, stopTimer]);
+  }, [stopAudioMeterAndTracks, stopStreamAnimation, stopSummaryStreamAnimation, stopTimer]);
 
   const stats = useMemo(
     () => countTranscriptStats(displayedTranscript || fullTranscript),
     [displayedTranscript, fullTranscript],
+  );
+
+  const summaryStats = useMemo(
+    () => countTranscriptStats(displayedSummary || summaryText),
+    [displayedSummary, summaryText],
   );
 
   const phaseLabel = useMemo(() => {
@@ -1246,6 +1522,48 @@ export function MeetingPage() {
     </div>
   );
 
+  if (!isSignedIn) {
+    return (
+      <div className="h-full w-full overflow-y-auto bg-[var(--color-surface)] text-[var(--color-ink)]">
+        <div className="page-enter mx-auto w-full max-w-[1160px] px-4 py-7 pb-14 sm:px-6 lg:px-8">
+          <div className="pb-6 border-b border-[var(--color-line)]">
+            <div className="max-w-2xl">
+              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)] [text-wrap:balance]">
+                {t('meeting_title')}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">
+                {t('meeting_subtitle')}
+              </p>
+            </div>
+          </div>
+
+          <section
+            data-testid="meeting-signin-gate"
+            className="mt-8 mx-auto max-w-xl rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/60 p-8 sm:p-10 text-center"
+          >
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)]">
+              <Lock className="h-5 w-5" />
+            </div>
+            <h2 className="mt-4 text-lg font-semibold text-[var(--color-ink)]">
+              {t('meeting_signin_title')}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+              {t('meeting_signin_desc')}
+            </p>
+            <button
+              type="button"
+              data-testid="meeting-signin-btn"
+              onClick={() => openAuthDialog('signIn')}
+              className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-[var(--color-ink)] px-6 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+            >
+              {t('meeting_signin_cta')}
+            </button>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={
@@ -1408,101 +1726,216 @@ export function MeetingPage() {
               ) : null}
             </section>
 
-            {/* Live Streaming Transcript Output */}
-            <section
-              data-testid="meeting-transcript-panel"
-              aria-label={t('meeting_transcript_title')}
-              className="page-enter flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)] min-h-[380px] lg:min-h-[510px] overflow-hidden"
-            >
-              {/* Panel Header */}
-              <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-surface)]/70">
-                <div className="flex items-baseline gap-2.5 min-w-0">
-                  <h2 className="text-sm font-semibold text-[var(--color-ink)]">
-                    {t('meeting_transcript_title')}
-                  </h2>
-                  {stats.characters > 0 ? (
-                    <span className="text-xs text-[var(--color-muted)] tabular-nums">
-                      {t('meeting_stats_line', {
-                        words: stats.words,
-                        chars: stats.characters,
-                      })}
-                    </span>
-                  ) : null}
-                </div>
+            {/* Right Column: Live Streaming Transcript + Summary */}
+            <div className="flex flex-col gap-5 min-w-0">
+              {/* Live Streaming Transcript Output */}
+              <section
+                data-testid="meeting-transcript-panel"
+                aria-label={t('meeting_transcript_title')}
+                className="page-enter flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)] min-h-[340px] overflow-hidden"
+              >
+                {/* Panel Header */}
+                <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-surface)]/70">
+                  <div className="flex items-baseline gap-2.5 min-w-0">
+                    <h2 className="text-sm font-semibold text-[var(--color-ink)]">
+                      {t('meeting_transcript_title')}
+                    </h2>
+                    {stats.characters > 0 ? (
+                      <span className="text-xs text-[var(--color-muted)] tabular-nums">
+                        {t('meeting_stats_line', {
+                          words: stats.words,
+                          chars: stats.characters,
+                        })}
+                      </span>
+                    ) : null}
+                  </div>
 
-                <div className="flex items-center gap-1.5">
-                  {phase === 'streaming' ? (
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
-                      data-testid="meeting-skip-stream-btn"
-                      onClick={handleSkipStreaming}
-                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer"
+                      data-testid="meeting-summarize-btn"
+                      disabled={isSummarizing || !(fullTranscript || displayedTranscript).trim()}
+                      onClick={() => void handleSummarizeTranscript()}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <FastForward className="w-3.5 h-3.5" />
-                      <span>{t('meeting_skip_stream')}</span>
+                      {isSummarizing ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>
+                        {isSummarizing
+                          ? t('meeting_summarizing_btn')
+                          : summaryText
+                            ? t('meeting_summary_regenerate_btn')
+                            : t('meeting_summarize_btn')}
+                      </span>
                     </button>
-                  ) : null}
 
-                  <button
-                    type="button"
-                    data-testid="meeting-copy-btn"
-                    onClick={() => void handleCopyTranscript()}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer"
-                  >
-                    {copied ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                    <span>{copied ? t('meeting_copied_btn') : t('meeting_copy_btn')}</span>
-                  </button>
+                    {phase === 'streaming' ? (
+                      <button
+                        type="button"
+                        data-testid="meeting-skip-stream-btn"
+                        onClick={handleSkipStreaming}
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <FastForward className="w-3.5 h-3.5" />
+                        <span>{t('meeting_skip_stream')}</span>
+                      </button>
+                    ) : null}
 
-                  <button
-                    type="button"
-                    data-testid="meeting-download-btn"
-                    onClick={handleDownloadTranscript}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{t('meeting_download_btn')}</span>
-                  </button>
+                    <button
+                      type="button"
+                      data-testid="meeting-copy-btn"
+                      onClick={() => void handleCopyTranscript()}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {copied ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copied ? t('meeting_copied_btn') : t('meeting_copy_btn')}</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    data-testid="meeting-new-btn"
-                    onClick={handleResetMeeting}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)] transition-colors cursor-pointer"
-                  >
-                    <span>{t('meeting_new_btn')}</span>
-                  </button>
+                    <button
+                      type="button"
+                      data-testid="meeting-download-btn"
+                      onClick={handleDownloadTranscript}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{t('meeting_download_btn')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="meeting-new-btn"
+                      onClick={handleResetMeeting}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <span>{t('meeting_new_btn')}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              {/* Transcript Viewport */}
-              <div
-                ref={transcriptViewportRef}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 36;
-                  userScrolledUpRef.current = !nearBottom;
-                }}
-                className="flex-1 p-5 sm:p-6 overflow-y-auto max-h-[540px]"
-              >
-                <article
-                  data-testid="meeting-transcript-output"
-                  aria-live="polite"
-                  className="whitespace-pre-wrap break-words text-[15.5px] sm:text-base leading-[1.9] text-[var(--color-ink)] font-normal"
+                {/* Transcript Viewport */}
+                <div
+                  ref={transcriptViewportRef}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 36;
+                    userScrolledUpRef.current = !nearBottom;
+                  }}
+                  className="flex-1 p-5 sm:p-6 overflow-y-auto max-h-[420px]"
                 >
-                  {displayedTranscript}
-                  {phase === 'streaming' ? (
-                    <span
-                      aria-hidden="true"
-                      className="inline-block w-[2px] h-[1.1em] align-[-0.15em] ml-0.5 bg-[var(--color-ink)] animate-pulse"
-                    />
-                  ) : null}
-                </article>
-              </div>
-            </section>
+                  <article
+                    data-testid="meeting-transcript-output"
+                    aria-live="polite"
+                    className="whitespace-pre-wrap break-words text-[15.5px] sm:text-base leading-[1.9] text-[var(--color-ink)] font-normal"
+                  >
+                    {displayedTranscript}
+                    {phase === 'streaming' ? (
+                      <span
+                        aria-hidden="true"
+                        className="inline-block w-[2px] h-[1.1em] align-[-0.15em] ml-0.5 bg-[var(--color-ink)] animate-pulse"
+                      />
+                    ) : null}
+                  </article>
+                </div>
+              </section>
+
+              {/* Extracted Summary Panel (appears after clicking Summarize) */}
+              {isSummarizing || summaryText || displayedSummary || summaryError ? (
+                <section
+                  data-testid="meeting-summary-panel"
+                  aria-label={t('meeting_summary_title')}
+                  className="page-enter flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)] overflow-hidden"
+                >
+                  <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-surface)]/70">
+                    <div className="flex items-baseline gap-2.5 min-w-0">
+                      <h2 className="text-sm font-semibold text-[var(--color-ink)]">
+                        {t('meeting_summary_title')}
+                      </h2>
+                      {summaryStats.characters > 0 ? (
+                        <span className="text-xs text-[var(--color-muted)] tabular-nums">
+                          {t('meeting_stats_line', {
+                            words: summaryStats.words,
+                            chars: summaryStats.characters,
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {summaryText || displayedSummary ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid="meeting-summary-copy-btn"
+                          onClick={() => void handleCopySummary()}
+                          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          {summaryCopied ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {summaryCopied ? t('meeting_copied_btn') : t('meeting_copy_btn')}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid="meeting-summary-download-btn"
+                          onClick={handleDownloadSummary}
+                          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-ink)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">
+                            {t('meeting_download_btn')}
+                          </span>
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="p-5 sm:p-6">
+                    {isSummarizing ? (
+                      <div className="flex items-center gap-2.5 text-sm text-[var(--color-muted)]">
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>{t('meeting_summarizing_btn')}</span>
+                      </div>
+                    ) : summaryError ? (
+                      <div
+                        role="alert"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/5 px-4 py-3 text-sm text-[var(--color-danger)]"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span className="leading-relaxed">{summaryError}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleSummarizeTranscript()}
+                          className="shrink-0 text-xs font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                        >
+                          {t('retry')}
+                        </button>
+                      </div>
+                    ) : (
+                      <article
+                        data-testid="meeting-summary-output"
+                        aria-live="polite"
+                        className="whitespace-pre-wrap break-words text-[15.5px] sm:text-base leading-[1.9] text-[var(--color-ink)] font-normal"
+                      >
+                        {displayedSummary}
+                      </article>
+                    )}
+                  </div>
+                </section>
+              ) : null}
+            </div>
           </div>
         </div>
       )}

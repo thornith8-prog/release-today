@@ -251,6 +251,34 @@ export interface UserAdPreference {
   updatedAt?: string;
 }
 
+export interface MemorySettings {
+  memoryEnabled: boolean;
+  personalizationStrength: number;
+  retainDays: number;
+  allowCrossSession: boolean;
+  explicitInterests: string[];
+  blockedTopics: string[];
+  updatedAt?: string;
+}
+
+export interface MemoryProfile {
+  hasProfile: boolean;
+  interestKeywords: Record<string, number>;
+  sourceAffinity: Record<string, number>;
+  categoryWeights: Record<string, number>;
+  timePreference: Record<string, number>;
+  version: number;
+  updatedAt?: string;
+}
+
+export interface MemoryStats {
+  clicksLast30Days: number;
+  searchesLast30Days: number;
+  hasLongTermProfile: boolean;
+  learnedKeywordsCount: number;
+  profileVersion: number;
+}
+
 function asRecord(val: unknown): Record<string, unknown> | null {
   return val !== null && typeof val === 'object' && !Array.isArray(val)
     ? (val as Record<string, unknown>)
@@ -652,5 +680,162 @@ export function parseUserAdPreference(raw: unknown): UserAdPreference {
     effectiveAdsEnabled: Boolean(json.effective_ads_enabled ?? json.effectiveAdsEnabled ?? false),
     note: rawNote && rawNote.length > 0 ? rawNote : null,
     updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+function toFiniteNumber(val: unknown): number | undefined {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const parsed = Number(val.trim());
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function toStringList(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of val) {
+    if (typeof item !== 'string') continue;
+    const cleaned = item.trim().replace(/\s+/g, ' ');
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(cleaned);
+  }
+  return out;
+}
+
+function toWeightRecord(val: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (Array.isArray(val)) {
+    for (const item of val) {
+      if (typeof item === 'string' && item.trim()) {
+        out[item.trim()] = 1;
+        continue;
+      }
+      const rec = asRecord(item);
+      if (!rec) continue;
+      const label = toStr(rec.keyword ?? rec.name ?? rec.label ?? rec.source ?? rec.category ?? rec.key)?.trim();
+      const score = toFiniteNumber(rec.weight ?? rec.score ?? rec.affinity ?? rec.value ?? rec.count);
+      if (label && score !== undefined) {
+        out[label] = score;
+      }
+    }
+    return out;
+  }
+
+  const obj = asRecord(val);
+  if (!obj) return out;
+  for (const [k, v] of Object.entries(obj)) {
+    const label = k.trim();
+    if (!label) continue;
+    const num = toFiniteNumber(v);
+    if (num !== undefined) {
+      out[label] = num;
+    }
+  }
+  return out;
+}
+
+export function parseMemorySettings(raw: unknown): MemorySettings {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  const rawStrength = toFiniteNumber(
+    json.personalization_strength ?? json.personalizationStrength,
+  );
+  const personalizationStrength =
+    rawStrength !== undefined
+      ? Math.round(Math.min(1, Math.max(0, rawStrength)) * 100) / 100
+      : 0.5;
+
+  const rawRetain = toInt(json.retain_days ?? json.retainDays);
+  const retainDays =
+    rawRetain !== undefined ? Math.min(365, Math.max(1, rawRetain)) : 90;
+
+  return {
+    memoryEnabled:
+      typeof (json.memory_enabled ?? json.memoryEnabled) === 'boolean'
+        ? Boolean(json.memory_enabled ?? json.memoryEnabled)
+        : true,
+    personalizationStrength,
+    retainDays,
+    allowCrossSession:
+      typeof (json.allow_cross_session ?? json.allowCrossSession) === 'boolean'
+        ? Boolean(json.allow_cross_session ?? json.allowCrossSession)
+        : true,
+    explicitInterests: toStringList(json.explicit_interests ?? json.explicitInterests),
+    blockedTopics: toStringList(json.blocked_topics ?? json.blockedTopics),
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+export function parseMemoryProfile(raw: unknown): MemoryProfile {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  const interestKeywords = toWeightRecord(
+    json.interest_keywords ?? json.interestKeywords,
+  );
+  const sourceAffinity = toWeightRecord(
+    json.source_affinity ?? json.sourceAffinity,
+  );
+  const categoryWeights = toWeightRecord(
+    json.category_weights ?? json.categoryWeights,
+  );
+  const timePreference = toWeightRecord(
+    json.time_preference ?? json.timePreference,
+  );
+
+  const hasAnySignal =
+    Object.keys(interestKeywords).length > 0 ||
+    Object.keys(sourceAffinity).length > 0 ||
+    Object.keys(categoryWeights).length > 0 ||
+    Object.keys(timePreference).length > 0;
+
+  return {
+    hasProfile:
+      typeof (json.has_profile ?? json.hasProfile) === 'boolean'
+        ? Boolean(json.has_profile ?? json.hasProfile)
+        : hasAnySignal,
+    interestKeywords,
+    sourceAffinity,
+    categoryWeights,
+    timePreference,
+    version: toInt(json.version ?? json.profile_version ?? json.profileVersion) ?? 0,
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+export function parseMemoryStats(raw: unknown): MemoryStats {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  return {
+    clicksLast30Days: Math.max(
+      0,
+      toInt(json.clicks_last_30_days ?? json.clicksLast30Days ?? json.clicks) ?? 0,
+    ),
+    searchesLast30Days: Math.max(
+      0,
+      toInt(json.searches_last_30_days ?? json.searchesLast30Days ?? json.searches) ?? 0,
+    ),
+    hasLongTermProfile: Boolean(
+      json.has_long_term_profile ?? json.hasLongTermProfile ?? json.has_profile ?? false,
+    ),
+    learnedKeywordsCount: Math.max(
+      0,
+      toInt(json.learned_keywords_count ?? json.learnedKeywordsCount ?? json.keywords_count) ?? 0,
+    ),
+    profileVersion: Math.max(
+      0,
+      toInt(json.profile_version ?? json.profileVersion ?? json.version) ?? 0,
+    ),
   };
 }

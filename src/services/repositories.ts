@@ -7,6 +7,9 @@ import {
   type AuthTokenResult,
   type ContactMessageCreatePayload,
   type ContactMessageResult,
+  type MemoryProfile,
+  type MemorySettings,
+  type MemoryStats,
   type PartnerResponse,
   type PublicAdSlot,
   type PublicAdsConfig,
@@ -20,6 +23,9 @@ import {
   parseArticlesResponse,
   parseAuthUserSummary,
   parseContactMessageResponse,
+  parseMemoryProfile,
+  parseMemorySettings,
+  parseMemoryStats,
   parsePartnerResponse,
   parsePublicAdSlot,
   parsePublicAdsConfig,
@@ -30,6 +36,7 @@ import {
   parseUserProfile,
 } from '../types/models';
 import { extractMustChangePassword } from '../utils/authFlowUtils';
+import { buildMemorySettingsRequest } from '../utils/memoryUtils';
 import { apiClient, type ApiResponse } from './apiClient';
 
 export class AuthApiException extends Error {
@@ -474,5 +481,71 @@ export const AdsRepository = {
     });
     const json = ensureOkJson(res, 'Failed to update ad preference');
     return parseUserAdPreference(json);
+  },
+};
+
+function ensureMemoryOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
+  const json = ensureOkJson(res, fallbackPrefix);
+  const bodyMap = asMap(json);
+  const statusStr = typeof bodyMap?.status === 'string' ? bodyMap.status.toLowerCase() : '';
+  const codeNum = typeof bodyMap?.code === 'number' ? bodyMap.code : 0;
+  if (statusStr === 'error' || (codeNum !== 0 && codeNum !== 200)) {
+    const msg =
+      (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
+      (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
+      fallbackPrefix;
+    const isAuthErr = /auth|sign in|login|token|unauthori/i.test(msg);
+    throw new ApiException(msg, isAuthErr ? 401 : res.status);
+  }
+  return json;
+}
+
+export const MemoryRepository = {
+  async getSettings(): Promise<MemorySettings> {
+    const res = await apiClient.get(`${Env.memoryPath}/settings`);
+    const json = ensureMemoryOkJson(res, 'Failed to load personalization settings');
+    return parseMemorySettings(json);
+  },
+
+  async updateSettings(settings: MemorySettings): Promise<MemorySettings> {
+    const { query, body } = buildMemorySettingsRequest(settings);
+    const res = await apiClient.put(`${Env.memoryPath}/settings`, body, query);
+    const json = ensureMemoryOkJson(res, 'Failed to update personalization settings');
+    const map = asMap(json);
+    const dataMap = asMap(map?.data);
+    if (dataMap && ('memory_enabled' in dataMap || 'retain_days' in dataMap)) {
+      return parseMemorySettings(json);
+    }
+    return {
+      ...settings,
+      personalizationStrength: query.personalization_strength,
+      retainDays: query.retain_days,
+      explicitInterests: body.explicit_interests,
+      blockedTopics: body.blocked_topics,
+    };
+  },
+
+  async getProfile(): Promise<MemoryProfile> {
+    const res = await apiClient.get(`${Env.memoryPath}/profile`);
+    const json = ensureMemoryOkJson(res, 'Failed to load learned profile');
+    return parseMemoryProfile(json);
+  },
+
+  async resetProfile(): Promise<string> {
+    const res = await apiClient.delete(`${Env.memoryPath}/profile`);
+    const json = ensureMemoryOkJson(res, 'Failed to reset learned profile');
+    const map = asMap(json);
+    const dataMap = asMap(map?.data);
+    const msg =
+      (typeof dataMap?.message === 'string' && dataMap.message.trim()) ||
+      (typeof map?.message === 'string' && map.message.trim()) ||
+      'Memory profile reset successfully';
+    return msg;
+  },
+
+  async getStats(): Promise<MemoryStats> {
+    const res = await apiClient.get(`${Env.memoryPath}/stats`);
+    const json = ensureMemoryOkJson(res, 'Failed to load memory statistics');
+    return parseMemoryStats(json);
   },
 };

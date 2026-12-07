@@ -141,9 +141,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </div>
         </main>
-        {location.pathname !== '/for-fun' && location.pathname !== '/meeting' && (
-          <PromptSearchBar />
-        )}
+        {location.pathname !== '/for-fun' &&
+          location.pathname !== '/meeting' &&
+          location.pathname !== '/memory' &&
+          location.pathname !== '/settings' && <PromptSearchBar />}
       </div>
 
       {/* Global dialogs (code-split and mounted on demand) */}
@@ -158,7 +159,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {toasts.length > 0 && (
         <div
           className={`pointer-events-none fixed left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2 ${
-            location.pathname === '/for-fun' || location.pathname === '/meeting'
+            location.pathname === '/for-fun' ||
+            location.pathname === '/meeting' ||
+            location.pathname === '/memory' ||
+            location.pathname === '/settings'
               ? 'bottom-6'
               : 'bottom-24'
           }`}

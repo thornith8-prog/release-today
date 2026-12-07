@@ -72,6 +72,7 @@ export const Env = {
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),
   contactUsPath: cleanEnv(import.meta.env.VITE_NEWS_API_CONTACT_US_PATH, '/contact-us'),
   adsPath: cleanEnv(import.meta.env.VITE_NEWS_API_ADS_PATH, '/ads'),
+  memoryPath: cleanEnv(import.meta.env.VITE_NEWS_API_MEMORY_PATH, '/memory'),
 
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
   facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://t.me/releasetodays'),

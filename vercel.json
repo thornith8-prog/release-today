@@ -21,6 +21,9 @@
     },
     "api/meeting.ts": {
       "maxDuration": 30
+    },
+    "api/meeting-summary.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [
@@ -110,6 +113,22 @@
     {
       "source": "/api/meeting",
       "destination": "/api/meeting"
+    },
+    {
+      "source": "/api/meeting/summary/",
+      "destination": "/api/meeting-summary"
+    },
+    {
+      "source": "/api/meeting/summary",
+      "destination": "/api/meeting-summary"
+    },
+    {
+      "source": "/api/meeting-summary/",
+      "destination": "/api/meeting-summary"
+    },
+    {
+      "source": "/api/meeting-summary",
+      "destination": "/api/meeting-summary"
     },
     {
       "source": "/api/:path*/",
