@@ -11,7 +11,6 @@ import {
   type MemorySettings,
   type MemoryStats,
   type PartnerResponse,
-  type PublicAdSlot,
   type PublicAdsConfig,
   type SetNewPasswordPayload,
   type SettingItem,
@@ -27,7 +26,6 @@ import {
   parseMemorySettings,
   parseMemoryStats,
   parsePartnerResponse,
-  parsePublicAdSlot,
   parsePublicAdsConfig,
   parseSetting,
   parseTopicEntriesResponse,
@@ -554,22 +552,6 @@ export const AdsRepository = {
     const res = await apiClient.get(Env.adsPath);
     const json = ensureOkJson(res, 'Failed to load ads configuration');
     return parsePublicAdsConfig(json);
-  },
-
-  async getSlot(slotKey: string): Promise<{ adsEnabled: boolean; slot: PublicAdSlot | null }> {
-    const res = await apiClient.get(`${Env.adsPath}/slots/${encodeURIComponent(slotKey)}`);
-    const json = asMap(ensureOkJson(res, 'Failed to load ad slot'));
-    const data = asMap(json?.data) ?? json ?? {};
-    return {
-      adsEnabled: Boolean(data.ads_enabled ?? data.adsEnabled ?? false),
-      slot: asMap(data.slot) ? parsePublicAdSlot(data.slot) : null,
-    };
-  },
-
-  async getPreference(): Promise<UserAdPreference> {
-    const res = await apiClient.get(`${Env.adsPath}/preference`);
-    const json = ensureOkJson(res, 'Failed to load ad preference');
-    return parseUserAdPreference(json);
   },
 
   async updatePreference(adsEnabled: boolean): Promise<UserAdPreference> {

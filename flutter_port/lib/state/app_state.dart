@@ -137,9 +137,11 @@ class AppState extends ChangeNotifier {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _offlineProbeTimer;
   Timer? _reconnectedBannerTimer;
+  Timer? _deferredSettingsTimer;
 
   // Toasts
   final List<ToastItem> _toasts = [];
+  final Set<Timer> _toastTimers = <Timer>{};
 
   // Getters
   AppRoute get currentRoute => _routeStack.last;
@@ -252,7 +254,16 @@ class AppState extends ChangeNotifier {
     unawaited(refreshHomeData(silent: _homeArticles.isNotEmpty));
     unawaited(refreshPartners(silent: _partners.isNotEmpty));
     unawaited(refreshAds(silent: _adsConfig != null));
-    unawaited(NewsRepository.syncAllSettings());
+    if (SettingsStorage.hasAnyCached()) {
+      _deferredSettingsTimer?.cancel();
+      _deferredSettingsTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (!_disposed && _isOnline) {
+          unawaited(NewsRepository.syncAllSettings());
+        }
+      });
+    } else {
+      unawaited(NewsRepository.syncAllSettings());
+    }
 
     if (isAuthenticated) {
       unawaited(_verifySessionOnStartup());
@@ -377,6 +388,7 @@ class AppState extends ChangeNotifier {
     _authSessionExpiredHint = tokenExpiredHint;
     _authDialogMode = AuthDialogMode.signIn;
     _authDialogOpen = true;
+    ApiClient.clearGetCache();
     showToast(
       t(tokenExpiredHint ? 'session_expired_temp_hint' : 'session_expired'),
       type: ToastType.error,
@@ -541,6 +553,7 @@ class AppState extends ChangeNotifier {
     _user = AuthStorage.currentAppUser;
     _authDialogOpen = false;
     _authSessionExpiredHint = false;
+    ApiClient.clearGetCache();
 
     if (result.mustChangePassword) {
       _pendingTempPassword = usedPassword ?? '';
@@ -601,6 +614,7 @@ class AppState extends ChangeNotifier {
     _pendingTempPassword = '';
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
+    ApiClient.clearGetCache();
     unawaited(refreshAds(silent: true));
     _safeNotify();
   }
@@ -608,10 +622,12 @@ class AppState extends ChangeNotifier {
   // Feeds
   Future<void> refreshHomeData({bool silent = false}) async {
     if (!silent) {
+      ApiClient.clearGetCache();
       _homeLoading = true;
       _homeError = null;
       _safeNotify();
     }
+    var changed = !silent;
     try {
       final res = await NewsRepository.latest(
         page: 1,
@@ -620,14 +636,19 @@ class AppState extends ChangeNotifier {
       );
       _homeArticles = res.data;
       _homeError = null;
+      changed = true;
       unawaited(FeedCacheStorage.writeHomeArticles(res.data));
     } catch (e) {
       if (_homeArticles.isEmpty) {
         _homeError = e.toString();
+        changed = true;
       }
     } finally {
-      _homeLoading = false;
-      _safeNotify();
+      if (_homeLoading) {
+        _homeLoading = false;
+        changed = true;
+      }
+      if (changed) _safeNotify();
     }
   }
 
@@ -637,19 +658,25 @@ class AppState extends ChangeNotifier {
       _partnersError = null;
       _safeNotify();
     }
+    var changed = !silent;
     try {
       final res = await NewsRepository.partners(page: 1, limit: 20);
       final items = res.data?.items ?? const <PartnerItem>[];
       _partners = items;
       _partnersError = null;
+      changed = true;
       unawaited(FeedCacheStorage.writePartners(items));
     } catch (e) {
       if (_partners.isEmpty) {
         _partnersError = e.toString();
+        changed = true;
       }
     } finally {
-      _partnersLoading = false;
-      _safeNotify();
+      if (_partnersLoading) {
+        _partnersLoading = false;
+        changed = true;
+      }
+      if (changed) _safeNotify();
     }
   }
 
@@ -721,17 +748,22 @@ class AppState extends ChangeNotifier {
       _adsLoading = true;
       _safeNotify();
     }
+    var changed = !silent;
     try {
       final config = await AdsRepository.getConfig();
       _adsConfig = config;
+      changed = true;
       if (!isAuthenticated) {
         unawaited(FeedCacheStorage.writeAnonAdsConfig(config));
       }
     } catch (_) {
       // Keep existing or null ads config
     } finally {
-      _adsLoading = false;
-      _safeNotify();
+      if (_adsLoading) {
+        _adsLoading = false;
+        changed = true;
+      }
+      if (changed) _safeNotify();
     }
   }
 
@@ -740,6 +772,7 @@ class AppState extends ChangeNotifier {
       final pref = await AdsRepository.updatePreference(
         userAdsEnabled: userAdsEnabled,
       );
+      ApiClient.clearGetCache();
       if (_adsConfig != null) {
         _adsConfig = _adsConfig!.copyWith(
           adsEnabled: pref.effectiveAdsEnabled,
@@ -766,7 +799,12 @@ class AppState extends ChangeNotifier {
       _toasts.removeAt(0);
     }
     _safeNotify();
-    Timer(const Duration(seconds: 4), () => dismissToast(id));
+    late Timer timer;
+    timer = Timer(const Duration(seconds: 4), () {
+      _toastTimers.remove(timer);
+      dismissToast(id);
+    });
+    _toastTimers.add(timer);
   }
 
   void dismissToast(int id) {
@@ -783,6 +821,11 @@ class AppState extends ChangeNotifier {
     _connectivitySub?.cancel();
     _offlineProbeTimer?.cancel();
     _reconnectedBannerTimer?.cancel();
+    _deferredSettingsTimer?.cancel();
+    for (final timer in _toastTimers) {
+      timer.cancel();
+    }
+    _toastTimers.clear();
     super.dispose();
   }
 }

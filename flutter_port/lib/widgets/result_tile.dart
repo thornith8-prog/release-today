@@ -42,8 +42,9 @@ class _ResultTileState extends State<ResultTile> {
     final published = (a.publishedAt ?? '').trim();
     final wide = MediaQuery.sizeOf(context).width >= 600;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return RepaintBoundary(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
@@ -162,6 +163,7 @@ class _ResultTileState extends State<ResultTile> {
           ),
         ),
       ),
+    ),
     );
   }
 }

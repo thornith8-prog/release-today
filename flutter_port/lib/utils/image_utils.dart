@@ -1,4 +1,3 @@
-final Set<String> _loadedImageUrls = <String>{};
 final Set<String> _failedImageUrls = <String>{};
 
 bool isValidImageHttpUrl(String? raw) {
@@ -21,17 +20,7 @@ String? resolveInitialImageSrc(String? rawUrl) {
   return url;
 }
 
-bool hasImageLoaded(String url) => _loadedImageUrls.contains(url);
-
 bool hasImageFailed(String url) => _failedImageUrls.contains(url);
-
-void markImageLoaded(String url) {
-  _failedImageUrls.remove(url);
-  if (_loadedImageUrls.length > 400) {
-    _loadedImageUrls.clear();
-  }
-  _loadedImageUrls.add(url);
-}
 
 void markImageFailed(String url) {
   if (_failedImageUrls.length > 400) {

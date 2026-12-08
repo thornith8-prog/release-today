@@ -223,7 +223,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     profile_photo_change: 'Change photo',
     profile_photo_remove: 'Remove photo',
     profile_photo_formats: 'JPEG, PNG, WebP, or GIF · max 5 MB',
-    profile_photo_selected: 'Ready to upload',
     profile_photo_invalid_type: 'Please choose a JPEG, PNG, WebP, or GIF image.',
     profile_photo_too_large: 'Profile photo must be 5 MB or smaller.',
     profile_photo_empty: 'Selected image file is empty.',
@@ -337,16 +336,10 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     meeting_state_uploading: 'Extracting speech…',
     meeting_state_streaming: 'Streaming transcript',
     meeting_state_done: 'Transcript ready',
-    meeting_stage_idle_hint: 'Press Record Voice to capture your meeting',
-    meeting_stage_paused_hint: 'Recording paused — resume or stop',
-    meeting_stage_uploading_hint: 'Uploading audio and extracting speech…',
-    meeting_stage_streaming_hint: 'Streaming extracted meeting notes…',
     meeting_record_btn: 'Record',
     meeting_stop_btn: 'Stop',
     meeting_upload_voice_btn: 'Upload Voice',
     meeting_import_file_btn: 'Or upload an audio file',
-    meeting_upload_btn: 'Upload Audio',
-    meeting_finish_btn: 'Finish Meeting',
     meeting_pause_btn: 'Pause',
     meeting_resume_btn: 'Resume',
     meeting_discard_btn: 'Discard recording',
@@ -374,16 +367,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'No summary was returned for this transcript. Please try again.',
     meeting_copied_toast: 'Transcript copied to clipboard.',
     meeting_downloaded_toast: 'Transcript downloaded as a text file.',
-    meeting_extracting_title: 'Uploading voice & extracting transcript…',
-    meeting_extracting_desc:
-      'Your meeting audio is being processed. Extracted text will begin streaming automatically.',
-    meeting_listening_title: 'Recording your meeting…',
-    meeting_listening_desc:
-      'Speak naturally. When you are done, click Finish Meeting to stop recording and extract the transcript.',
-    meeting_paused_title: 'Meeting paused',
-    meeting_empty_title: 'Ready for your meeting',
-    meeting_empty_desc:
-      'Click Record Voice to capture live audio or Upload Audio to import a voice clip. Click Finish Meeting to stream the extracted text here.',
     meeting_error_mic_unsupported:
       'Live microphone recording is not supported in this browser. You can still upload an audio file.',
     meeting_error_mic_denied:
@@ -429,7 +412,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     meeting_signin_desc:
       'Live meeting voice recording, transcription, and summaries are available for signed-in users.',
     meeting_signin_cta: 'Sign in to continue',
-    memory_nav: 'Memory',
     memory_page_title: 'Memory & Personalization',
     memory_page_subtitle:
       'Control how Release Today remembers your reading interests, inspect your learned profile, or start fresh anytime.',
@@ -741,7 +723,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     profile_photo_change: 'ប្ដូររូបភាព',
     profile_photo_remove: 'ដករូបភាពចេញ',
     profile_photo_formats: 'JPEG, PNG, WebP ឬ GIF · អតិបរមា 5 MB',
-    profile_photo_selected: 'ត្រៀមបង្ហោះ',
     profile_photo_invalid_type: 'សូមជ្រើសរើសរូបភាពប្រភេទ JPEG, PNG, WebP ឬ GIF។',
     profile_photo_too_large: 'រូបភាពប្រវត្តិរូបត្រូវមានទំហំមិនលើសពី 5 MB។',
     profile_photo_empty: 'ឯកសាររូបភាពដែលបានជ្រើសរើសគឺទទេ។',
@@ -856,16 +837,10 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     meeting_state_uploading: 'កំពុងដកស្រង់អត្ថបទ…',
     meeting_state_streaming: 'កំពុងបង្ហាញអត្ថបទ',
     meeting_state_done: 'អត្ថបទរួចរាល់',
-    meeting_stage_idle_hint: 'ចុច ថតសំឡេង ដើម្បីចាប់ផ្ដើមកិច្ចប្រជុំ',
-    meeting_stage_paused_hint: 'ការថតត្រូវបានផ្អាក — បន្តថត ឬឈប់ថត',
-    meeting_stage_uploading_hint: 'កំពុងបង្ហោះសំឡេង និងបំប្លែងជាអត្ថបទ…',
-    meeting_stage_streaming_hint: 'កំពុងបង្ហាញអត្ថបទកិច្ចប្រជុំ…',
     meeting_record_btn: 'ថតសំឡេង',
     meeting_stop_btn: 'ឈប់ថត',
     meeting_upload_voice_btn: 'បង្ហោះសំឡេង',
     meeting_import_file_btn: 'ឬជ្រើសរើសឯកសារសំឡេង',
-    meeting_upload_btn: 'បង្ហោះសំឡេង',
-    meeting_finish_btn: 'បញ្ចប់កិច្ចប្រជុំ',
     meeting_pause_btn: 'ផ្អាក',
     meeting_resume_btn: 'បន្តថត',
     meeting_discard_btn: 'បោះបង់ការថត',
@@ -893,16 +868,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'មិនទទួលបានសេចក្ដីសង្ខេបសម្រាប់អត្ថបទនេះទេ។ សូមព្យាយាមម្ដងទៀត។',
     meeting_copied_toast: 'បានចម្លងអត្ថបទកិច្ចប្រជុំហើយ។',
     meeting_downloaded_toast: 'បានទាញយកឯកសារអត្ថបទកិច្ចប្រជុំហើយ។',
-    meeting_extracting_title: 'កំពុងបង្ហោះសំឡេង និងដកស្រង់អត្ថបទ…',
-    meeting_extracting_desc:
-      'សំឡេងកិច្ចប្រជុំរបស់អ្នកកំពុងត្រូវបានដំណើរការ។ អត្ថបទនឹងចាប់ផ្ដើមបង្ហាញដោយស្វ័យប្រវត្តិ។',
-    meeting_listening_title: 'កំពុងថតសំឡេងកិច្ចប្រជុំ…',
-    meeting_listening_desc:
-      'សូមនិយាយតាមធម្មតា។ នៅពេលរួចរាល់ សូមចុច បញ្ចប់កិច្ចប្រជុំ ដើម្បីឈប់ថត និងដកស្រង់អត្ថបទ។',
-    meeting_paused_title: 'បានផ្អាកកិច្ចប្រជុំ',
-    meeting_empty_title: 'ត្រៀមសម្រាប់កិច្ចប្រជុំរបស់អ្នក',
-    meeting_empty_desc:
-      'ចុច ថតសំឡេង ដើម្បីថតផ្ទាល់ ឬ បង្ហោះសំឡេង ដើម្បីជ្រើសរើសឯកសារ។ ចុច បញ្ចប់កិច្ចប្រជុំ ដើម្បីមើលអត្ថបទបង្ហាញបន្តបន្ទាប់នៅទីនេះ។',
     meeting_error_mic_unsupported:
       'កម្មវិធីរុករកនេះមិនគាំទ្រការថតមីក្រូហ្វូនផ្ទាល់ទេ។ អ្នកនៅតែអាចបង្ហោះឯកសារសំឡេងបាន។',
     meeting_error_mic_denied:
@@ -948,7 +913,6 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     meeting_signin_desc:
       'ការថតសំឡេងកិច្ចប្រជុំផ្ទាល់ ការបំប្លែងជាអត្ថបទ និងការសង្ខេប មានសម្រាប់តែអ្នកប្រើប្រាស់ដែលបានចូលគណនីប៉ុណ្ណោះ។',
     meeting_signin_cta: 'ចូលគណនីដើម្បីបន្ត',
-    memory_nav: 'ការចងចាំ',
     memory_page_title: 'ការចងចាំ និងការកំណត់ផ្ទាល់ខ្លួន',
     memory_page_subtitle:
       'គ្រប់គ្រងរបៀបដែល Release Today ចងចាំចំណាប់អារម្មណ៍អានរបស់អ្នក ពិនិត្យទម្រង់ដែលបានរៀន ឬកំណត់ឡើងវិញគ្រប់ពេល។',

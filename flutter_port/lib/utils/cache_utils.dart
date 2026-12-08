@@ -61,26 +61,3 @@ ParsedCacheEntry<T>? parseCacheEnvelope<T>(
     return null;
   }
 }
-
-bool isPublicCacheableApiPath(String rawPath) {
-  final pathOnly = rawPath.split('?').first.trim();
-  if (!pathOnly.startsWith('/') ||
-      pathOnly.contains('..') ||
-      pathOnly.contains('\\')) {
-    return false;
-  }
-  final normalized =
-      pathOnly.length > 1 ? pathOnly.replaceAll(RegExp(r'/+$'), '') : pathOnly;
-  if (normalized == '/ads') return true;
-  if (normalized == '/recommendations' ||
-      normalized.startsWith('/recommendations/')) {
-    return true;
-  }
-  if (normalized == '/partners' || normalized.startsWith('/partners/')) {
-    return true;
-  }
-  if (normalized == '/settings' || normalized.startsWith('/settings/')) {
-    return true;
-  }
-  return false;
-}

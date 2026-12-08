@@ -1,4 +1,4 @@
-import type { UserProfile, UserProfileUpdatePayload } from '../types/models';
+import type { UserProfile } from '../types/models';
 
 export interface ProfileFormState {
   firstName: string;
@@ -81,25 +81,6 @@ export function formatPhotoFileSize(bytes: number): string {
   if (bytes < 1024) return `${Math.round(bytes)} B`;
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-/**
- * Builds the JSON PUT / POST /profile payload.
- * Sends empty strings ("") rather than null for cleared text fields so FastAPI's
- * partial-update handler persists deletions instead of ignoring null keys.
- */
-export function buildProfileUpdatePayload(
-  form: ProfileFormState,
-  preferences: Record<string, unknown> | null = null,
-): UserProfileUpdatePayload {
-  return {
-    first_name: form.firstName.trim(),
-    last_name: form.lastName.trim(),
-    phone_number: form.phoneNumber.trim(),
-    bio: form.bio.trim(),
-    avatar_url: form.avatarUrl.trim(),
-    preferences,
-  };
 }
 
 /**

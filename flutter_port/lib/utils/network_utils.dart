@@ -14,13 +14,3 @@ bool isLikelyNetworkError(Object? error) {
       msg.contains('no internet') ||
       msg.contains('handshake');
 }
-
-bool shouldAutoRetryOnRecovery({
-  required bool hasError,
-  required bool isLoading,
-  required int itemCount,
-  required bool isOnline,
-}) {
-  if (!isOnline || isLoading) return false;
-  return hasError || itemCount == 0;
-}

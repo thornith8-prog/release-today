@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:intl/intl.dart';
-
 import '../models/models.dart';
 
 const int profilePhotoMaxBytes = 5 * 1024 * 1024; // 5 MB
@@ -146,29 +144,6 @@ UserProfileUpdatePayload buildProfileUpdatePayload(
   );
 }
 
-/// Builds multipart/form-data fields compatible with both PUT /profile and POST /profile.
-/// When [hasSelectedPhoto] is true, `avatar_url` is omitted so the uploaded photo file URL
-/// persisted by the backend is not overwritten by a stale URL.
-Map<String, String> buildProfileMultipartFields(
-  ProfileFormState form, {
-  Map<String, dynamic>? preferences,
-  bool hasSelectedPhoto = false,
-}) {
-  final fields = <String, String>{
-    'first_name': form.firstName.trim(),
-    'last_name': form.lastName.trim(),
-    'phone_number': form.phoneNumber.trim(),
-    'bio': form.bio.trim(),
-  };
-  if (!hasSelectedPhoto) {
-    fields['avatar_url'] = form.avatarUrl.trim();
-  }
-  if (preferences != null) {
-    fields['preferences'] = jsonEncode(preferences);
-  }
-  return fields;
-}
-
 Map<String, String> buildProfileMultipartFieldsFromPayload(
   UserProfileUpdatePayload payload, {
   Map<String, dynamic>? preferences,
@@ -236,14 +211,24 @@ String getDisplayUsername({
   return 'User';
 }
 
+const List<String> _enMonths = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+const List<String> _kmMonths = [
+  'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+  'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ',
+];
+
 String formatMemberDate(String? isoDate, String lang) {
   if (isoDate == null || isoDate.trim().isEmpty) return '';
   final parsed = DateTime.tryParse(isoDate.trim());
   if (parsed == null) return isoDate.trim();
-  try {
-    final locale = lang == 'km' ? 'km' : 'en_US';
-    return DateFormat.yMMMd(locale).format(parsed.toLocal());
-  } catch (_) {
-    return DateFormat.yMMMd('en_US').format(parsed.toLocal());
-  }
+  final local = parsed.toLocal();
+  final months = lang == 'km' ? _kmMonths : _enMonths;
+  final month = months[local.month - 1];
+  return lang == 'km'
+      ? '${local.day} $month ${local.year}'
+      : '$month ${local.day}, ${local.year}';
 }

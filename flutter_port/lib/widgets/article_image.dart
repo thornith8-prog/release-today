@@ -48,15 +48,6 @@ class ArticleImage extends StatelessWidget {
           height: height,
           borderRadius: borderRadius,
         ),
-        imageBuilder: (context, provider) {
-          markImageLoaded(resolved);
-          return Image(
-            image: provider,
-            width: width,
-            height: height,
-            fit: fit,
-          );
-        },
         errorWidget: (_, __, ___) {
           markImageFailed(resolved);
           return _FallbackAsset(width: width, height: height, fit: fit);
@@ -94,6 +85,8 @@ class _FallbackAsset extends StatelessWidget {
         'assets/images/ic_news.png',
         width: 44,
         height: 44,
+        cacheWidth: 96,
+        cacheHeight: 96,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => Icon(
           Icons.article_outlined,

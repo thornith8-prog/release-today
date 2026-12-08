@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronUp, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -51,7 +51,7 @@ function spawnSidebarRipple(e: React.MouseEvent<HTMLElement>) {
   window.setTimeout(cleanup, 520);
 }
 
-export function AppSidebar({
+export const AppSidebar = memo(function AppSidebar({
   currentPath,
   onNavigate,
 }: {
@@ -576,4 +576,4 @@ export function AppSidebar({
       )}
     </aside>
   );
-}
+});

@@ -53,19 +53,6 @@ function collectErrorSignals(body: unknown): string {
   return parts.join(' ').toUpperCase();
 }
 
-export function isTokenExpiredResponse(status: number | null, body: unknown): boolean {
-  if (status !== 401) return false;
-  const signals = collectErrorSignals(body);
-  if (!signals) return true;
-  return (
-    signals.includes('TOKEN_EXPIRED') ||
-    signals.includes('EXPIRED') ||
-    signals.includes('UNAUTHORIZED') ||
-    signals.includes('INVALID_TOKEN') ||
-    signals.includes('NOT AUTHENTICATED')
-  );
-}
-
 export function isPasswordChangeRequiredResponse(
   status: number | null,
   body: unknown,

@@ -5,25 +5,6 @@ export const KHMER_TTS_API_URL = 'https://thornith-khmer-to-speech.hf.space/api/
 
 export type KhmerVoiceGender = 'woman' | 'man';
 
-/**
- * Normalizes any voice selection string to the strict allowlist ('woman' | 'man').
- */
-export function normalizeKhmerVoiceGender(raw: unknown): KhmerVoiceGender {
-  if (typeof raw !== 'string') return 'woman';
-  const normalized = raw.trim().toLowerCase();
-  if (normalized === 'man' || normalized === 'boy' || normalized === 'male') {
-    return 'man';
-  }
-  return 'woman';
-}
-
-/**
- * Maps UI voice selection to the upstream Khmer TTS API voice identifier.
- */
-export function mapVoiceGenderToApiValue(gender: KhmerVoiceGender): 'Girl' | 'Boy' {
-  return gender === 'man' ? 'Boy' : 'Girl';
-}
-
 const KHMER_SCRIPT_REGEX = /[\u1780-\u17FF\u19E0-\u19FF]/;
 const CONTROL_CHARS_REGEX = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const PAUSE_PUNCTUATION_REGEX = /[។៕.,!?;:\n]/g;

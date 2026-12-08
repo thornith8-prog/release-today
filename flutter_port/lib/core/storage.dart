@@ -226,6 +226,16 @@ class SettingsStorage {
   static Future<void> saveBySlug(String slug, SettingItem item) async {
     await AppStorage.prefs.setString(_key(slug), jsonEncode(item.toJson()));
   }
+
+  static bool hasAnyCached() {
+    for (final key in AppStorage.prefs.getKeys()) {
+      if (key.startsWith('setting_slug_')) {
+        final raw = AppStorage.prefs.getString(key);
+        if (raw != null && raw.isNotEmpty) return true;
+      }
+    }
+    return false;
+  }
 }
 
 class FeedCacheStorage {

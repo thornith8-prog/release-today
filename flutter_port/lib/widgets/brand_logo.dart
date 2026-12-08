@@ -26,6 +26,7 @@ class BrandLogo extends StatelessWidget {
       'assets/images/brand_logo.png',
       width: size,
       height: size,
+      cacheWidth: (size * 3).round(),
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       errorBuilder: (_, __, ___) => Icon(

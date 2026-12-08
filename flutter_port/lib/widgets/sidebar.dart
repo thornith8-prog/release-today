@@ -104,8 +104,9 @@ class _AppSidebarState extends State<AppSidebar> {
     final isUnlockedSignedIn =
         state.isAuthenticated && !state.mustChangePassword;
 
-    return Container(
-      width: 280,
+    return RepaintBoundary(
+      child: Container(
+        width: 280,
       decoration: BoxDecoration(
         color: c.sidebar,
         border: Border(right: BorderSide(color: c.line)),
@@ -506,6 +507,7 @@ class _AppSidebarState extends State<AppSidebar> {
           ],
         ),
       ),
+    ),
     );
   }
 }

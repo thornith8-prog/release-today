@@ -35,8 +35,9 @@ class PartnerCircle extends StatelessWidget {
     final name = (partner.name ?? '').trim();
     final safeLogo = toSafeHttpUrl(partner.logoUrl);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
+    return RepaintBoundary(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
       onTap: () => _openPartner(context),
       child: SizedBox(
         width: 82,
@@ -94,6 +95,7 @@ class PartnerCircle extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

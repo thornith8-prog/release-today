@@ -39,8 +39,9 @@ class _NewsCardState extends State<NewsCard> {
     final published = (a.publishedAt ?? '').trim();
     final safeLogo = toSafeHttpUrl(a.logoUrl);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return RepaintBoundary(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
@@ -184,6 +185,8 @@ class _NewsCardState extends State<NewsCard> {
                                         imageUrl: safeLogo,
                                         width: 18,
                                         height: 18,
+                                        memCacheWidth: 48,
+                                        memCacheHeight: 48,
                                         fit: BoxFit.cover,
                                         errorWidget: (_, __, ___) =>
                                             const SizedBox.shrink(),
@@ -217,6 +220,7 @@ class _NewsCardState extends State<NewsCard> {
           ),
         ),
       ),
+    ),
     );
   }
 }

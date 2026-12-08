@@ -25,6 +25,8 @@ const PUBLIC_ENV_KEYS = [
   'NEWS_API_PROFILE_PATH',
   'NEWS_API_CONTACT_US_PATH',
   'NEWS_API_ADS_PATH',
+  'NEWS_API_MEMORY_PATH',
+  'NEWS_API_ARTICLES_PATH',
   'NEWS_API_TIMEOUT',
   'USE_API_PROXY',
   'CONTACT_TELEGRAM_URL',
@@ -60,12 +62,14 @@ export default defineConfig(({ mode }) => {
       port: 3000,
     },
     build: {
+      target: 'es2022',
       outDir: 'dist',
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
             if (id.includes('dompurify')) return 'vendor-sanitize';
+            if (id.includes('lucide-react')) return 'vendor-icons';
             if (
               id.includes('/react/') ||
               id.includes('/react-dom/') ||

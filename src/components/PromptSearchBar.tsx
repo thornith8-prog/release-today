@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
 
-export function PromptSearchBar() {
+export const PromptSearchBar = memo(function PromptSearchBar() {
   const { submitSearch, t } = useApp();
   const [query, setQuery] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -69,4 +69,4 @@ export function PromptSearchBar() {
       </p>
     </div>
   );
-}
+});

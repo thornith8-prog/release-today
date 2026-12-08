@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   buildProfileMultipartFormData,
-  buildProfileUpdatePayload,
   EMPTY_PROFILE_FORM,
   formatPhotoFileSize,
   isProfileFormDirty,
@@ -120,31 +119,10 @@ describe('buildProfileMultipartFormData', () => {
   });
 });
 
-describe('isProfileFormDirty & buildProfileUpdatePayload', () => {
+describe('isProfileFormDirty', () => {
   it('marks form dirty when a photo is selected even if text fields are unchanged', () => {
     assert.equal(isProfileFormDirty(EMPTY_PROFILE_FORM, EMPTY_PROFILE_FORM, false, false), false);
     assert.equal(isProfileFormDirty(EMPTY_PROFILE_FORM, EMPTY_PROFILE_FORM, false, true), true);
     assert.equal(isProfileFormDirty(EMPTY_PROFILE_FORM, EMPTY_PROFILE_FORM, true, false), true);
-  });
-
-  it('keeps JSON update payload builder consistent with trimmed fields', () => {
-    const payload = buildProfileUpdatePayload(
-      {
-        firstName: ' Alice ',
-        lastName: ' Kim ',
-        phoneNumber: ' 012345 ',
-        avatarUrl: ' https://example.com/a.jpg ',
-        bio: ' Bio ',
-      },
-      { lang: 'km' },
-    );
-    assert.deepEqual(payload, {
-      first_name: 'Alice',
-      last_name: 'Kim',
-      phone_number: '012345',
-      avatar_url: 'https://example.com/a.jpg',
-      bio: 'Bio',
-      preferences: { lang: 'km' },
-    });
   });
 });

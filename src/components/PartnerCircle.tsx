@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Globe } from 'lucide-react';
 import type { PartnerItem } from '../types/models';
 
@@ -12,7 +12,7 @@ function isValidPartnerUrl(rawUrl?: string): boolean {
   }
 }
 
-export function PartnerCircle({
+export const PartnerCircle = memo(function PartnerCircle({
   partner,
   size = 70,
 }: {
@@ -42,6 +42,10 @@ export function PartnerCircle({
         <img
           src={logoUrl}
           alt={name || 'Partner'}
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           className="h-full w-full object-contain"
@@ -55,4 +59,4 @@ export function PartnerCircle({
       )}
     </button>
   );
-}
+});

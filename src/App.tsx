@@ -169,7 +169,7 @@ export function App() {
         <TelegramHashSanitizer />
         <SeoManager />
         <AnalyticsTracker />
-        <SpeedInsightsTracker />
+        {import.meta.env.PROD && <SpeedInsightsTracker />}
         <AppShell>
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>

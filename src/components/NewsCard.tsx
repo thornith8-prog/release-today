@@ -1,24 +1,26 @@
+import { memo } from 'react';
 import { trackOutboundArticle } from '../core/analytics';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
 import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
 
+const MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+] as const;
+
 function formatCardDate(dateStr?: string): string {
   if (!dateStr) return '';
   const parsed = new Date(dateStr);
   if (Number.isNaN(parsed.getTime())) return '';
   const day = String(parsed.getDate()).padStart(2, '0');
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  const month = months[parsed.getMonth()];
+  const month = MONTHS[parsed.getMonth()];
   const year = parsed.getFullYear();
   return `${day}/${month}/${year}`;
 }
 
-export function NewsCard({
+export const NewsCard = memo(function NewsCard({
   article,
   priority = false,
 }: {
@@ -120,4 +122,4 @@ export function NewsCard({
       </div>
     </div>
   );
-}
+});

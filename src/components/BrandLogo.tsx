@@ -1,7 +1,9 @@
+import { memo } from 'react';
+
 export const BRAND_LOGO_SRC =
   '/assets/aistudio/Gemini_Generated_Image_j9uvuwj9uvuwj9uv_188a23d4.png';
 
-export function BrandLogo({
+export const BrandLogo = memo(function BrandLogo({
   className = 'h-7 w-7',
   variant = 'auto',
   alt = 'Release Today',
@@ -20,9 +22,12 @@ export function BrandLogo({
       <img
         src={BRAND_LOGO_SRC}
         alt={alt}
+        width={48}
+        height={48}
+        decoding="async"
         draggable={false}
         className={`h-full w-full select-none object-contain scale-[1.27] -translate-x-[3.5%] ${toneClass}`}
       />
     </span>
   );
-}
+});

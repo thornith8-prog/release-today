@@ -125,49 +125,61 @@ class _ChatPageState extends State<ChatPage> {
         Expanded(
           child: Stack(
             children: [
-              ListView(
-                controller: _scrollController,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 820),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.hasOlderEntries &&
-                              widget.onLoadOlderEntries != null) ...[
-                            Center(
-                              child: PillButton(
-                                label: widget.loadingOlderEntries
-                                    ? state.t('loading_older_entries')
-                                    : state.t('load_older_entries'),
-                                variant: PillButtonVariant.outlined,
-                                compact: true,
-                                loading: widget.loadingOlderEntries,
-                                onPressed: widget.loadingOlderEntries
-                                    ? null
-                                    : widget.onLoadOlderEntries,
+              Builder(
+                builder: (context) {
+                  final hasLoadOlder = widget.hasOlderEntries &&
+                      widget.onLoadOlderEntries != null;
+                  final totalItems =
+                      widget.turns.length + (hasLoadOlder ? 1 : 0);
+                  return ListView.builder(
+                    controller: _scrollController,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                    itemCount: totalItems,
+                    itemBuilder: (context, index) {
+                      if (hasLoadOlder && index == 0) {
+                        return Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 820),
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 18),
+                              child: Center(
+                                child: PillButton(
+                                  label: widget.loadingOlderEntries
+                                      ? state.t('loading_older_entries')
+                                      : state.t('load_older_entries'),
+                                  variant: PillButtonVariant.outlined,
+                                  compact: true,
+                                  loading: widget.loadingOlderEntries,
+                                  onPressed: widget.loadingOlderEntries
+                                      ? null
+                                      : widget.onLoadOlderEntries,
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 18),
-                          ],
-                          for (var i = 0; i < widget.turns.length; i++)
-                            ChatTurnView(
-                              turn: widget.turns[i],
-                              animateStream: widget.animateLatestStream &&
-                                  i == widget.turns.length - 1,
-                              onRetry: widget.onRetryTurn != null
-                                  ? () => widget.onRetryTurn!(widget.turns[i])
-                                  : null,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                          ),
+                        );
+                      }
+
+                      final turnIndex = hasLoadOlder ? index - 1 : index;
+                      final turn = widget.turns[turnIndex];
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 820),
+                          child: ChatTurnView(
+                            turn: turn,
+                            animateStream: widget.animateLatestStream &&
+                                turnIndex == widget.turns.length - 1,
+                            onRetry: widget.onRetryTurn != null
+                                ? () => widget.onRetryTurn!(turn)
+                                : null,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
 
               // Jump-to-latest FAB

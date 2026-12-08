@@ -454,16 +454,6 @@ class AdsRepository {
     return PublicAdsConfig.fromJson(res);
   }
 
-  static Future<PublicAdSlot?> getSlot(String slotKey) async {
-    final res = await ApiClient.get(
-      '${Env.adsPath}/slots/${Uri.encodeComponent(slotKey)}',
-      includeAuth: true,
-    );
-    final map = asMap(res);
-    if (map == null) return null;
-    return PublicAdSlot.fromJson(map['data'] ?? map);
-  }
-
   static Future<UserAdPreference> getPreference() async {
     final res = await ApiClient.get(
       '${Env.adsPath}/preference',

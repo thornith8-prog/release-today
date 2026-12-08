@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { trackOutboundArticle } from '../core/analytics';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
@@ -6,17 +6,17 @@ import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
 
 const streamedHistory = new Set<string>();
+const MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+] as const;
 
 function formatArticleDate(dateStr?: string): string {
   if (!dateStr) return '';
   const parsed = new Date(dateStr);
   if (Number.isNaN(parsed.getTime())) return dateStr;
   const day = String(parsed.getDate()).padStart(2, '0');
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return `${day}/${months[parsed.getMonth()]}/${parsed.getFullYear()}`;
+  return `${day}/${MONTHS[parsed.getMonth()]}/${parsed.getFullYear()}`;
 }
 
 function StreamingText({
@@ -92,7 +92,7 @@ function StreamingText({
   );
 }
 
-export function ResultTile({
+export const ResultTile = memo(function ResultTile({
   article,
   streamText = false,
   streamDelayMs = 0,
@@ -206,4 +206,4 @@ export function ResultTile({
       </div>
     </article>
   );
-}
+});

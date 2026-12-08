@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../services/api_client.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
@@ -201,193 +202,228 @@ class _MoreScreenState extends State<MoreScreen> {
     final state = context.appState;
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
+    final hPad = isWide ? 24.0 : 14.0;
+    final showTrailingShortAd = _articles.isNotEmpty && _articles.length < 3;
+
     return RefreshIndicator(
       color: c.accent,
       onRefresh: () async {
+        ApiClient.clearGetCache();
         await Future.wait([
           _loadFirst(force: true),
           state.refreshAds(silent: true),
         ]);
       },
-      child: ListView(
+      child: CustomScrollView(
         controller: _scrollCtrl,
+        physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(
-          isWide ? 24 : 14,
-          16,
-          isWide ? 24 : 14,
-          32,
-        ),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 0),
+            sliver: SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      IconButton(
-                        onPressed:
-                            state.canGoBack ? state.goBack : state.goHome,
-                        icon: Icon(Icons.arrow_back_rounded, color: c.ink),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          state.t('more_news'),
-                          style: TextStyle(
-                            fontSize: isWide ? 24 : 20,
-                            fontWeight: FontWeight.w600,
-                            color: c.ink,
-                            letterSpacing: -0.3,
+                      Row(
+                        children: [
+                          IconButton(
+                            onPressed:
+                                state.canGoBack ? state.goBack : state.goHome,
+                            icon: Icon(Icons.arrow_back_rounded, color: c.ink),
+                            visualDensity: VisualDensity.compact,
                           ),
-                        ),
-                      ),
-                      if (_error != null && _articles.isNotEmpty)
-                        TextButton.icon(
-                          onPressed: _isLoadingMore ? null : _loadMore,
-                          icon: Icon(Icons.refresh_rounded,
-                              size: 16, color: c.badge),
-                          label: Text(
-                            state.t('retry'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: c.badge,
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              state.t('more_news'),
+                              style: TextStyle(
+                                fontSize: isWide ? 24 : 20,
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                                letterSpacing: -0.3,
+                              ),
                             ),
+                          ),
+                          if (_error != null && _articles.isNotEmpty)
+                            TextButton.icon(
+                              onPressed: _isLoadingMore ? null : _loadMore,
+                              icon: Icon(Icons.refresh_rounded,
+                                  size: 16, color: c.badge),
+                              label: Text(
+                                state.t('retry'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.badge,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const DisplayAdSlot(
+                        placement: AdPlacementArea.homeBanner,
+                      ),
+                      const SizedBox(height: 12),
+                      if (_isLoading && _articles.isEmpty)
+                        const ShimmerResultList(count: 6)
+                      else if (_error != null && _articles.isEmpty)
+                        ErrorView(
+                          message: _error!,
+                          onRetry: () => _loadFirst(force: true),
+                        )
+                      else if (_articles.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 40,
+                            horizontal: 20,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.article_outlined,
+                                size: 42,
+                                color: c.muted,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                state.t('no_articles_available'),
+                                style: TextStyle(fontSize: 14, color: c.ink),
+                              ),
+                              const SizedBox(height: 12),
+                              TextButton.icon(
+                                onPressed: () => _loadFirst(force: true),
+                                icon: Icon(Icons.refresh_rounded,
+                                    size: 16, color: c.badge),
+                                label: Text(
+                                  state.t('retry'),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: c.badge,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  const DisplayAdSlot(placement: AdPlacementArea.homeBanner),
-                  const SizedBox(height: 12),
+                ),
+              ),
+            ),
+          ),
 
-                  if (_isLoading && _articles.isEmpty)
-                    const ShimmerResultList(count: 6)
-                  else if (_error != null && _articles.isEmpty)
-                    ErrorView(
-                      message: _error!,
-                      onRetry: () => _loadFirst(force: true),
-                    )
-                  else if (_articles.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 40,
-                        horizontal: 20,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: c.line),
-                      ),
+          if (_articles.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              sliver: SliverList.builder(
+                itemCount: _articles.length,
+                itemBuilder: (context, idx) {
+                  final article = _articles[idx];
+                  final showInlineAd = (idx + 1) % 3 == 0;
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(
-                            Icons.article_outlined,
-                            size: 42,
-                            color: c.muted,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            state.t('no_articles_available'),
-                            style: TextStyle(fontSize: 14, color: c.ink),
-                          ),
-                          const SizedBox(height: 12),
-                          TextButton.icon(
-                            onPressed: () => _loadFirst(force: true),
-                            icon: Icon(Icons.refresh_rounded,
-                                size: 16, color: c.badge),
-                            label: Text(
-                              state.t('retry'),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: c.badge,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var idx = 0; idx < _articles.length; idx++) ...[
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: ResultTile(
-                              article: _articles[idx],
+                              article: article,
                               streamKey:
-                                  'more:${_articles[idx].id ?? _articles[idx].url ?? idx}',
+                                  'more:${article.id ?? article.url ?? idx}',
                               animateStream: false,
                             ),
                           ),
-                          if ((idx + 1) % 3 == 0)
+                          if (showInlineAd)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: InFeedAdUnit(occurrenceIndex: idx ~/ 3),
                             ),
                         ],
-                        if (_articles.isNotEmpty && _articles.length < 3)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
-                            child: InFeedAdUnit(occurrenceIndex: 0),
-                          ),
-                      ],
+                      ),
                     ),
+                  );
+                },
+              ),
+            ),
 
-                  if (_isLoadingMore && _articles.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Center(
-                        child: SizedBox(
-                          width: 26,
-                          height: 26,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: c.accent,
-                          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 32),
+            sliver: SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (showTrailingShortAd)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: InFeedAdUnit(occurrenceIndex: 0),
                         ),
-                      ),
-                    ),
-
-                  if (_error != null && _articles.isNotEmpty && !_isLoadingMore)
-                    Container(
-                      margin: const EdgeInsets.only(top: 12),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: c.line),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            _error!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, color: c.muted),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: _loadMore,
-                            icon: Icon(Icons.refresh_rounded,
-                                size: 16, color: c.badge),
-                            label: Text(
-                              state.t('retry'),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: c.badge,
+                      if (_isLoadingMore && _articles.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          child: Center(
+                            child: SizedBox(
+                              width: 26,
+                              height: 26,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: c.accent,
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                ],
+                        ),
+                      if (_error != null &&
+                          _articles.isNotEmpty &&
+                          !_isLoadingMore)
+                        Container(
+                          margin: const EdgeInsets.only(top: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 13, color: c.muted),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: _loadMore,
+                                icon: Icon(Icons.refresh_rounded,
+                                    size: 16, color: c.badge),
+                                label: Text(
+                                  state.t('retry'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.badge,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

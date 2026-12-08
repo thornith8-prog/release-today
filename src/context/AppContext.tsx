@@ -976,11 +976,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     loadHomeArticles();
     loadPartners();
-    if (isBrowserOnline()) {
-      NewsRepository.syncSettings().then((updated) => {
+    if (!isBrowserOnline()) return;
+
+    const runSettingsSync = () => {
+      void NewsRepository.syncSettings().then((updated) => {
         setSettingsMap(updated);
       });
+    };
+
+    if (Object.keys(SettingsStorage.getAll()).length === 0) {
+      runSettingsSync();
+      return;
     }
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(runSettingsSync, { timeout: 2000 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timerId = window.setTimeout(runSettingsSync, 1500);
+    return () => window.clearTimeout(timerId);
   }, [loadHomeArticles, loadPartners]);
 
   // Refresh /ads config on startup and whenever signed-in account changes
@@ -1058,7 +1076,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [telegramWebApp, setTelegramWebApp] = useState<TelegramWebApp | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     const checkTelegram = () => {
+      if (!active) return;
       const tg = window.Telegram?.WebApp;
       const supported = Boolean(tg && tg.initData && tg.initData.length > 0);
       setIsInTelegram(supported);
@@ -1073,7 +1094,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       setTelegramInitialized(true);
     };
-    checkTelegram();
+
+    if (window.Telegram?.WebApp) {
+      checkTelegram();
+      return () => {
+        active = false;
+      };
+    }
+
+    const likelyTelegram =
+      window.location.href.includes('tgWebApp') ||
+      window.location.pathname === '/telegram-support' ||
+      /Telegram/i.test(navigator.userAgent);
+
+    if (!likelyTelegram) {
+      setTelegramInitialized(true);
+      return () => {
+        active = false;
+      };
+    }
+
+    const scriptId = 'telegram-web-app-sdk';
+    const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (existing) {
+      if (window.Telegram?.WebApp) {
+        checkTelegram();
+      } else {
+        existing.addEventListener('load', checkTelegram, { once: true });
+        existing.addEventListener('error', checkTelegram, { once: true });
+      }
+      return () => {
+        active = false;
+      };
+    }
+
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = 'https://telegram.org/js/telegram-web-app.js';
+    script.async = true;
+    script.addEventListener('load', checkTelegram, { once: true });
+    script.addEventListener('error', checkTelegram, { once: true });
+    document.head.appendChild(script);
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Dialogs & Toasts

@@ -40,16 +40,7 @@ Uint8List _buildTestPcm16Wav({
 
 void main() {
   group('khmer_tts_utils', () {
-    test('normalizes voice gender and maps to API values', () {
-      expect(normalizeKhmerVoiceGender('man'), KhmerVoiceGender.man);
-      expect(normalizeKhmerVoiceGender('Boy'), KhmerVoiceGender.man);
-      expect(normalizeKhmerVoiceGender('male'), KhmerVoiceGender.man);
-      expect(normalizeKhmerVoiceGender('woman'), KhmerVoiceGender.woman);
-      expect(normalizeKhmerVoiceGender('Girl'), KhmerVoiceGender.woman);
-      expect(normalizeKhmerVoiceGender(null), KhmerVoiceGender.woman);
-
-      expect(mapVoiceGenderToApiValue(KhmerVoiceGender.woman), 'Girl');
-      expect(mapVoiceGenderToApiValue(KhmerVoiceGender.man), 'Boy');
+    test('maps voice gender to proxy values', () {
       expect(mapVoiceGenderToProxyValue(KhmerVoiceGender.woman), 'woman');
       expect(mapVoiceGenderToProxyValue(KhmerVoiceGender.man), 'man');
     });

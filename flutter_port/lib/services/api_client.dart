@@ -48,16 +48,56 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+class _CachedGetResponse {
+  const _CachedGetResponse({
+    required this.data,
+    required this.storedAtMs,
+  });
+
+  final Object? data;
+  final int storedAtMs;
+}
+
 class ApiClient {
   ApiClient._();
 
+  static const int _getCacheTtlMs = 20000;
+  static const int _getCacheMaxEntries = 48;
+
   static final http.Client _http = http.Client();
   static final Map<String, Future<Object?>> _inFlightGets = {};
+  static final Map<String, _CachedGetResponse> _getCache = {};
   static Future<bool>? _refreshFuture;
 
   static void Function({bool tokenExpiredHint})? onSessionExpired;
   static void Function()? onPasswordChangeRequired;
   static void Function(bool online)? onNetworkStatus;
+
+  static void clearGetCache() {
+    _getCache.clear();
+  }
+
+  static bool _isCacheableGetPath(String rawPath) {
+    final clean = rawPath.split('?').first.trim().toLowerCase();
+    return clean == Env.latestPath.toLowerCase() ||
+        clean.startsWith('${Env.latestPath.toLowerCase()}/') ||
+        clean == Env.partnersPath.toLowerCase() ||
+        clean.startsWith('${Env.partnersPath.toLowerCase()}/') ||
+        clean == Env.settingsPath.toLowerCase() ||
+        clean.startsWith('${Env.settingsPath.toLowerCase()}/') ||
+        clean == Env.adsPath.toLowerCase();
+  }
+
+  static void _putGetCache(String key, Object? data) {
+    _getCache.remove(key);
+    if (_getCache.length >= _getCacheMaxEntries) {
+      _getCache.remove(_getCache.keys.first);
+    }
+    _getCache[key] = _CachedGetResponse(
+      data: data,
+      storedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
 
   static Uri buildUri(String path, [Map<String, Object?>? query]) {
     final normalizedPath = path.startsWith('/') ? path : '/$path';
@@ -231,11 +271,24 @@ class ApiClient {
     Map<String, Object?>? query,
     bool includeAuth = true,
     bool deduplicate = true,
+    bool useCache = true,
     Map<String, String>? headers,
   }) {
     final uri = buildUri(path, query);
     final dedupKey =
         '${uri.toString()}|auth:${includeAuth ? (AuthStorage.userId ?? 'anon') : 'none'}';
+    final cacheable = useCache && deduplicate && _isCacheableGetPath(path);
+
+    if (cacheable) {
+      final cached = _getCache[dedupKey];
+      if (cached != null) {
+        final age = DateTime.now().millisecondsSinceEpoch - cached.storedAtMs;
+        if (age >= 0 && age < _getCacheTtlMs) {
+          return Future<Object?>.value(cached.data);
+        }
+        _getCache.remove(dedupKey);
+      }
+    }
 
     if (deduplicate && _inFlightGets.containsKey(dedupKey)) {
       return _inFlightGets[dedupKey]!;
@@ -247,7 +300,12 @@ class ApiClient {
       uri: uri,
       includeAuth: includeAuth,
       headers: headers,
-    );
+    ).then((result) {
+      if (cacheable) {
+        _putGetCache(dedupKey, result);
+      }
+      return result;
+    });
 
     if (deduplicate) {
       _inFlightGets[dedupKey] = future;

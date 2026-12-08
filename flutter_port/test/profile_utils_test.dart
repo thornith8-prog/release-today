@@ -50,7 +50,7 @@ void main() {
     });
   });
 
-  group('buildProfileMultipartFields', () {
+  group('buildProfileMultipartFieldsFromPayload', () {
     test('includes avatar_url and JSON-encoded preferences when no photo is attached', () {
       const form = ProfileFormState(
         firstName: ' Sok ',
@@ -59,9 +59,12 @@ void main() {
         avatarUrl: ' https://cdn.example.com/a.jpg ',
         bio: ' Reader ',
       );
-      final fields = buildProfileMultipartFields(
+      final payload = buildProfileUpdatePayload(
         form,
         preferences: {'theme': 'dark'},
+      );
+      final fields = buildProfileMultipartFieldsFromPayload(
+        payload,
         hasSelectedPhoto: false,
       );
 
@@ -81,13 +84,21 @@ void main() {
         avatarUrl: 'https://cdn.example.com/old.jpg',
         bio: '',
       );
-      final fields = buildProfileMultipartFields(
-        form,
+      final fields = buildProfileMultipartFieldsFromPayload(
+        buildProfileUpdatePayload(form),
         hasSelectedPhoto: true,
       );
 
       expect(fields.containsKey('avatar_url'), isFalse);
       expect(fields['first_name'], 'Sok');
+    });
+  });
+
+  group('formatMemberDate', () {
+    test('formats ISO dates cleanly in English and Khmer without intl', () {
+      expect(formatMemberDate('2025-03-15T12:00:00Z', 'en'), 'Mar 15, 2025');
+      expect(formatMemberDate('2025-03-15T12:00:00Z', 'km'), '15 មីនា 2025');
+      expect(formatMemberDate('', 'en'), '');
     });
   });
 

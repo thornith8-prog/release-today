@@ -10,21 +10,6 @@ enum KhmerVoiceGender { woman, man }
 
 enum VoiceSharePlatform { telegram, facebook, x, linkedin }
 
-/// Normalizes any voice selection string to the strict allowlist (woman | man).
-KhmerVoiceGender normalizeKhmerVoiceGender(Object? raw) {
-  if (raw is! String) return KhmerVoiceGender.woman;
-  final normalized = raw.trim().toLowerCase();
-  if (normalized == 'man' || normalized == 'boy' || normalized == 'male') {
-    return KhmerVoiceGender.man;
-  }
-  return KhmerVoiceGender.woman;
-}
-
-/// Maps UI voice selection to the upstream Khmer TTS API voice identifier.
-String mapVoiceGenderToApiValue(KhmerVoiceGender gender) {
-  return gender == KhmerVoiceGender.man ? 'Boy' : 'Girl';
-}
-
 /// Maps UI voice selection to the proxy API payload voice value.
 String mapVoiceGenderToProxyValue(KhmerVoiceGender gender) {
   return gender == KhmerVoiceGender.man ? 'man' : 'woman';

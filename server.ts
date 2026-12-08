@@ -4,6 +4,7 @@ import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import express, { type Request, type Response } from 'express';
 import { isPublicCacheableApiPath } from './src/utils/cacheUtils.ts';
 
@@ -164,15 +165,47 @@ const PUBLIC_CACHE_FRESH_MS = 20_000;
 const PUBLIC_CACHE_STALE_MS = 120_000;
 const PUBLIC_CACHE_MAX_ENTRIES = 64;
 const PUBLIC_CACHE_MAX_BODY_BYTES = 524_288; // 512 KB
+const GZIP_MIN_BYTES = 1024;
 
 interface CachedPublicResponse {
   body: Buffer;
+  gzipBody?: Buffer;
   contentType: string;
   updatedAt: number;
 }
 
 const publicSwrCache = new Map<string, CachedPublicResponse>();
 const inFlightPublicRefreshes = new Set<string>();
+
+function acceptsGzip(req: Request): boolean {
+  const header = req.headers['accept-encoding'];
+  const raw = Array.isArray(header) ? header.join(',') : header || '';
+  return /\bgzip\b/i.test(raw);
+}
+
+function isCompressibleContentType(contentType: string | string[] | undefined): boolean {
+  const raw = (Array.isArray(contentType) ? contentType[0] : contentType || '').toLowerCase();
+  return (
+    raw.includes('application/json') ||
+    raw.includes('text/') ||
+    raw.includes('application/javascript') ||
+    raw.includes('application/xml') ||
+    raw.includes('image/svg+xml')
+  );
+}
+
+function createCachedEntry(body: Buffer, contentType: string): CachedPublicResponse {
+  const gzipBody =
+    body.length >= GZIP_MIN_BYTES && isCompressibleContentType(contentType)
+      ? zlib.gzipSync(body, { level: 6 })
+      : undefined;
+  return {
+    body,
+    gzipBody,
+    contentType,
+    updatedAt: Date.now(),
+  };
+}
 
 function putPublicCache(key: string, entry: CachedPublicResponse): void {
   if (publicSwrCache.has(key)) {
@@ -229,11 +262,7 @@ function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void 
           const contentType = Array.isArray(ctHeader)
             ? ctHeader[0] || 'application/json'
             : ctHeader || 'application/json';
-          putPublicCache(cacheKey, {
-            body: Buffer.concat(chunks),
-            contentType,
-            updatedAt: Date.now(),
-          });
+          putPublicCache(cacheKey, createCachedEntry(Buffer.concat(chunks), contentType));
         }
       });
       upstreamRes.on('error', () => {
@@ -321,8 +350,16 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
         res.status(200);
         res.setHeader('Content-Type', cached.contentType);
         res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=120');
+        res.setHeader('Vary', 'Accept-Encoding');
         res.setHeader('X-Cache', age < PUBLIC_CACHE_FRESH_MS ? 'HIT' : 'STALE');
-        res.end(cached.body);
+        if (cached.gzipBody && acceptsGzip(req)) {
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Content-Length', String(cached.gzipBody.length));
+          res.end(cached.gzipBody);
+        } else {
+          res.setHeader('Content-Length', String(cached.body.length));
+          res.end(cached.body);
+        }
         if (age >= PUBLIC_CACHE_FRESH_MS) {
           refreshPublicCacheInBackground(cacheKey, targetUrl);
         }
@@ -412,11 +449,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
               const contentType = Array.isArray(ct)
                 ? ct[0] || 'application/json'
                 : ct || 'application/json';
-              putPublicCache(cacheKey, {
-                body: Buffer.concat(resChunks),
-                contentType,
-                updatedAt: Date.now(),
-              });
+              putPublicCache(cacheKey, createCachedEntry(Buffer.concat(resChunks), contentType));
             }
           });
         }
@@ -425,7 +458,17 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
           res.setHeader('Cache-Control', 'no-store');
         }
 
-        upstreamRes.pipe(res);
+        const upstreamEncoding = upstreamRes.headers['content-encoding'];
+        const shouldGzipStream =
+          !upstreamEncoding && acceptsGzip(req) && isCompressibleContentType(ct);
+        if (shouldGzipStream) {
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          const gzip = zlib.createGzip({ level: 6 });
+          upstreamRes.pipe(gzip).pipe(res);
+        } else {
+          upstreamRes.pipe(res);
+        }
       },
     );
 
@@ -452,51 +495,59 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
   });
 }
 
+type RouteHandler = (req: Request, res: Response) => unknown;
+
+function createLazyHandler(loader: () => Promise<{ default: RouteHandler }>): RouteHandler {
+  let pending: Promise<RouteHandler> | null = null;
+  return (req, res) => {
+    if (!pending) {
+      pending = loader().then((mod) => mod.default);
+    }
+    void pending
+      .then((handler) => handler(req, res))
+      .catch(() => {
+        pending = null;
+        if (!res.headersSent) {
+          res.status(500).json({ detail: 'Route handler unavailable.' });
+        }
+      });
+  };
+}
+
+const STATIC_COMPRESSIBLE_MIME: Record<string, string> = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+};
+
 async function startServer(): Promise<void> {
   const app = express();
-  const [
-    { default: shareHandler },
-    { default: sitemapHandler },
-    { default: imageHandler },
-    { default: khmerTtsHandler },
-    { default: meetingHandler },
-    { default: meetingSummaryHandler },
-  ] = await Promise.all([
-    import('./api/share.ts'),
-    import('./api/sitemap.ts'),
-    import('./api/image.ts'),
-    import('./api/khmer-tts.ts'),
-    import('./api/meeting.ts'),
-    import('./api/meeting-summary.ts'),
-  ]);
+  app.disable('x-powered-by');
 
-  app.get('/sitemap.xml', (req, res) => {
-    void sitemapHandler(req, res);
-  });
+  const sitemapHandler = createLazyHandler(() => import('./api/sitemap.ts'));
+  const shareHandler = createLazyHandler(() => import('./api/share.ts'));
+  const imageHandler = createLazyHandler(() => import('./api/image.ts'));
+  const khmerTtsHandler = createLazyHandler(() => import('./api/khmer-tts.ts'));
+  const meetingHandler = createLazyHandler(() => import('./api/meeting.ts'));
+  const meetingSummaryHandler = createLazyHandler(() => import('./api/meeting-summary.ts'));
 
-  app.get('/s/:id', (req, res) => {
-    void shareHandler(req, res);
-  });
+  app.get('/sitemap.xml', sitemapHandler);
+  app.get('/s/:id', shareHandler);
 
   app.get('/api/__proxy_health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
-  app.get('/api/image', (req, res) => {
-    void imageHandler(req, res);
-  });
-
-  app.all('/api/khmer-tts', (req, res) => {
-    void khmerTtsHandler(req, res);
-  });
-
-  app.all('/api/meeting', (req, res) => {
-    void meetingHandler(req, res);
-  });
-
-  app.all(['/api/meeting-summary', '/api/meeting/summary'], (req, res) => {
-    void meetingSummaryHandler(req, res);
-  });
+  app.get('/api/image', imageHandler);
+  app.all('/api/khmer-tts', khmerTtsHandler);
+  app.all('/api/meeting', meetingHandler);
+  app.all(['/api/meeting-summary', '/api/meeting/summary'], meetingSummaryHandler);
 
   app.use('/api', (req, res) => {
     proxyRequest(req, res, req.url || '/');
@@ -513,6 +564,61 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.join(__dirname, 'dist');
+    const distPrefix = `${distDir}${path.sep}`;
+
+    app.use((req, res, next) => {
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range || !acceptsGzip(req)) {
+        next();
+        return;
+      }
+      const ext = path.extname(req.path).toLowerCase();
+      const mime = STATIC_COMPRESSIBLE_MIME[ext];
+      if (!mime) {
+        next();
+        return;
+      }
+      let decodedPath: string;
+      try {
+        decodedPath = decodeURIComponent(req.path);
+      } catch {
+        next();
+        return;
+      }
+      const candidate = path.resolve(distDir, `.${decodedPath}`);
+      if (!candidate.startsWith(distPrefix)) {
+        next();
+        return;
+      }
+      fs.stat(candidate, (err, stats) => {
+        if (err || !stats.isFile() || stats.size < GZIP_MIN_BYTES) {
+          next();
+          return;
+        }
+        const etag = `W/"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`;
+        if (req.headers['if-none-match'] === etag) {
+          res.status(304).end();
+          return;
+        }
+        const rel = path.relative(distDir, candidate).split(path.sep).join('/');
+        if (rel.startsWith('assets/') || rel.startsWith('fonts/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+        res.setHeader('Content-Type', mime);
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('ETag', etag);
+        if (req.method === 'HEAD') {
+          res.status(200).end();
+          return;
+        }
+        const stream = fs.createReadStream(candidate);
+        stream.on('error', () => {
+          if (!res.headersSent) next();
+        });
+        stream.pipe(zlib.createGzip({ level: 6 })).pipe(res);
+      });
+    });
+
     app.use(
       express.static(distDir, {
         setHeaders(res, filePath) {
