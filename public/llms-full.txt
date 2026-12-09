@@ -31,7 +31,7 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
      - **Source Check**: Inspects publisher diversity, timestamps, and original source links.
      - **Trend Scan**: Compares any topic against live breaking recommendations.
 
-4. **Verified Media Partners ("Truth by Partner")**
+4. **Verified Media Partners ("Corporate Research by")**
    - Curated directory of trusted newsroom partners with direct attribution and links.
 
 5. **Khmer Voice Studio — For Fun (`/for-fun`)**
@@ -70,7 +70,7 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
      - **ផ្ទៀងផ្ទាត់ប្រភព (Source Check)**៖ ពិនិត្យភាពចម្រុះនៃប្រភពព័ត៌មាន កាលបរិច្ឆេទ និងតំណប្រភពដើម។
      - **តាមដាននិន្នាការ (Trend Scan)**៖ ប្រៀបធៀបប្រធានបទជាមួយព័ត៌មានទាន់ហេតុការណ៍ផ្ទាល់។
 
-4. **ប្រភពដៃគូព័ត៌មានដែលបានផ្ទៀងផ្ទាត់ (Truth by Partner)**
+4. **ប្រភពដៃគូព័ត៌មានដែលបានផ្ទៀងផ្ទាត់ (Corporate Research by)**
    - បង្ហាញបញ្ជីដៃគូសារព័ត៌មានផ្លូវការ និងភ្ជាប់ទៅកាន់គេហទំព័រដើមដោយផ្ទាល់។
 
 5. **កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង — សម្រាប់ភាពសប្បាយ (`/for-fun`)**

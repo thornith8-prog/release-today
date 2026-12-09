@@ -3,7 +3,7 @@
 Complete Flutter port of the **Release Today** React web application, preserving all screens, API integrations, animations, offline recovery, SWR caching, and bilingual Khmer/English localization.
 
 ## Features Included
-- **Home**: Breaking headlines carousel, Truth by Partner row, conversational AI search hero with starter prompts, and display ad placements (`GET /ads`).
+- **Home**: Breaking headlines carousel, Corporate Research by row, conversational AI search hero with starter prompts, and display ad placements (`GET /ads`).
 - **More News**: Infinite-scroll news feed seeded from cached home headlines with in-feed ad slots every 3 items and fast cached image loading.
 - **Conversational AI Search & Saved Topics**: Multi-turn chat results, streaming typewriter headlines/summaries, rotating AI search shimmer phrases, topic history pagination, retry per turn, and jump-to-latest button.
 - **News Research Agent**: Three research modes (*Deep Briefing*, *Source Check*, *Trend Scan*), live step execution trace, suggested missions, tracked topics, and synthesized publisher briefings.

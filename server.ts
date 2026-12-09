@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import express, { type Request, type Response } from 'express';
 import { isPublicCacheableApiPath } from './src/utils/cacheUtils.ts';
+import {
+  appendVaryValue,
+  isNegotiablePagePath,
+  prefersMarkdown,
+} from './src/utils/markdownNegotiation.ts';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -532,6 +537,7 @@ async function startServer(): Promise<void> {
 
   const sitemapHandler = createLazyHandler(() => import('./api/sitemap.ts'));
   const shareHandler = createLazyHandler(() => import('./api/share.ts'));
+  const markdownHandler = createLazyHandler(() => import('./api/markdown.ts'));
   const imageHandler = createLazyHandler(() => import('./api/image.ts'));
   const khmerTtsHandler = createLazyHandler(() => import('./api/khmer-tts.ts'));
   const meetingHandler = createLazyHandler(() => import('./api/meeting.ts'));
@@ -539,6 +545,7 @@ async function startServer(): Promise<void> {
 
   app.get('/sitemap.xml', sitemapHandler);
   app.get('/s/:id', shareHandler);
+  app.all('/api/markdown', markdownHandler);
 
   app.get('/api/__proxy_health', (_req, res) => {
     res.json({ status: 'ok' });
@@ -551,6 +558,19 @@ async function startServer(): Promise<void> {
 
   app.use('/api', (req, res) => {
     proxyRequest(req, res, req.url || '/');
+  });
+
+  // Markdown for Agents content negotiation: serve clean Markdown when Accept prefers text/markdown
+  app.use((req, res, next) => {
+    const method = req.method.toUpperCase();
+    if ((method === 'GET' || method === 'HEAD') && isNegotiablePagePath(req.path)) {
+      res.setHeader('Vary', appendVaryValue(res.getHeader('Vary'), 'Accept'));
+      if (prefersMarkdown(req.headers.accept)) {
+        markdownHandler(req, res);
+        return;
+      }
+    }
+    next();
   });
 
   const isProd = process.env.NODE_ENV === 'production';
@@ -605,7 +625,7 @@ async function startServer(): Promise<void> {
         }
         res.setHeader('Content-Type', mime);
         res.setHeader('Content-Encoding', 'gzip');
-        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Vary', appendVaryValue(res.getHeader('Vary'), 'Accept-Encoding'));
         res.setHeader('ETag', etag);
         if (req.method === 'HEAD') {
           res.status(200).end();

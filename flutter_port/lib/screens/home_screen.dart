@@ -211,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Divider(color: c.line.withAlpha(200), height: 1),
                   const SizedBox(height: 14),
 
-                  // Truth by Partner Section
+                  // Corporate Research by Section
                   Text(
                     state.t('truth_by_partner'),
                     style: TextStyle(

@@ -1,7 +1,12 @@
 # Release Today — Search Engine & AI Search Crawler Policy
 # Welcomes traditional search engines and AI answer engines on all public pages.
+# Content Signals (https://contentsignals.org/):
+#   - ai-train=no  : Do not use site content to train or fine-tune AI models.
+#   - search=yes   : Allow traditional search indexing and linking.
+#   - ai-input=yes : Allow real-time AI search grounding, retrieval, and cited answers.
 
 User-agent: *
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Allow: /more
 Allow: /agent
@@ -25,88 +30,105 @@ Allow: /
 User-agent: Google-Display-Ads-Bot
 Allow: /
 
-# AI Search & Answer Engine Crawlers (explicitly allowed)
+# AI Search & Answer Engine Crawlers (search & live AI input allowed; model training disallowed)
 User-agent: OAI-SearchBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: GPTBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: ChatGPT-User
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: PerplexityBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Perplexity-User
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: ClaudeBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Claude-SearchBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: anthropic-ai
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Google-Extended
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Applebot-Extended
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Meta-ExternalAgent
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Meta-ExternalFetcher
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: Amazonbot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: DuckAssistBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: MistralAI-User
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: YouBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/
 
 User-agent: cohere-ai
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /api/
 Disallow: /topics/

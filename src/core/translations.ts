@@ -86,7 +86,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     the_latest_news: 'The latest news',
     more: 'More',
     more_news: 'More news',
-    truth_by_partner: 'Truth by partner',
+    truth_by_partner: 'Corporate Research by',
     no_articles_available: 'No articles available',
     retry: 'Retry',
     article: 'Article',

@@ -10,6 +10,9 @@
     "api/share.ts": {
       "maxDuration": 15
     },
+    "api/markdown.ts": {
+      "maxDuration": 15
+    },
     "api/sitemap.ts": {
       "maxDuration": 15
     },
@@ -35,9 +38,22 @@
       ]
     },
     {
+      "source": "/((?!_vercel/|api/|assets/|favicons/|fonts/|.*\\..*).*)",
+      "headers": [
+        { "key": "Vary", "value": "Accept" }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=3600" }
       ]
     },
     {
@@ -137,6 +153,17 @@
     {
       "source": "/api/:path*",
       "destination": "/api/proxy?__path=:path*"
+    },
+    {
+      "source": "/((?!_vercel/|api/|s/|assets/|favicons/|fonts/|.*\\..*).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": "(.*)text/markdown(.*)"
+        }
+      ],
+      "destination": "/api/markdown?__path=/$1"
     },
     {
       "source": "/((?!_vercel/|api/|s/|assets/|favicons/|fonts/|.*\\..*).*)",

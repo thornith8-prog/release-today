@@ -1,4 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import {
+  CONTENT_SIGNAL_HEADER,
+  estimateMarkdownTokens,
+  prefersMarkdown,
+  sanitizeMarkdownText,
+} from '../src/utils/markdownNegotiation.ts';
 
 const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
 const SITE_NAME = 'Release Today';
@@ -353,6 +359,50 @@ function renderShareHtml(params: {
 </html>`;
 }
 
+function renderShareMarkdown(params: {
+  shareUrl: string;
+  title: string;
+  description: string;
+  bodyText: string;
+  publisherUrl: string | null;
+  author: string;
+  source: string;
+  category: string;
+  publishedAt: string;
+}): string {
+  const meta: string[] = [];
+  if (params.source) meta.push(`- **Source**: ${sanitizeMarkdownText(params.source, 160)}`);
+  if (params.author && params.author !== params.source) {
+    meta.push(`- **Author**: ${sanitizeMarkdownText(params.author, 160)}`);
+  }
+  if (params.category) meta.push(`- **Category**: ${sanitizeMarkdownText(params.category, 120)}`);
+  if (params.publishedAt) {
+    meta.push(`- **Published**: ${sanitizeMarkdownText(params.publishedAt, 64)}`);
+  }
+  meta.push(`- **Canonical URL**: ${params.shareUrl}`);
+  if (params.publisherUrl) {
+    meta.push(`- **Original Article**: ${params.publisherUrl}`);
+  }
+
+  const sections = [
+    `# ${sanitizeMarkdownText(params.title, 300)}`,
+    '',
+    ...meta,
+    '',
+    '## Summary',
+    '',
+    sanitizeMarkdownText(params.description, 600),
+  ];
+
+  const cleanBody = sanitizeMarkdownText(params.bodyText, 4000);
+  if (cleanBody && cleanBody !== sanitizeMarkdownText(params.description, 600)) {
+    sections.push('', '## Excerpt', '', cleanBody);
+  }
+
+  sections.push('');
+  return sections.join('\n');
+}
+
 export default async function handler(req: VercelRequest, res: ServerResponse): Promise<void> {
   const method = (req.method || 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'HEAD') {
@@ -371,13 +421,41 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     res.statusCode = 302;
     res.setHeader('Location', `${siteOrigin}/`);
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Vary', 'User-Agent');
+    res.setHeader('Vary', 'Accept, User-Agent');
     res.end();
     return;
   }
 
   const article = await fetchArticle(id);
   const publisherUrl = parseSafeExternalUrl(article?.url);
+  const shareUrl = `${siteOrigin}/s/${id}`;
+  const title = article?.title?.trim() || SITE_NAME;
+  const description = article ? buildDescription(article) : DEFAULT_DESCRIPTION;
+
+  // Content negotiation: agents requesting Accept: text/markdown receive clean article Markdown
+  if (prefersMarkdown(req.headers.accept)) {
+    const markdown = renderShareMarkdown({
+      shareUrl,
+      title,
+      description,
+      bodyText: article?.body_text?.trim() || '',
+      publisherUrl,
+      author: article?.author?.trim() || article?.source?.trim() || '',
+      source: article?.source?.trim() || '',
+      category: article?.category?.trim() || '',
+      publishedAt: article?.published_at?.trim() || '',
+    });
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Vary', 'Accept, User-Agent');
+    res.setHeader('x-markdown-tokens', String(estimateMarkdownTokens(markdown)));
+    res.setHeader('Content-Signal', CONTENT_SIGNAL_HEADER);
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(method === 'HEAD' ? undefined : markdown);
+    return;
+  }
+
   const crawler = isSocialCrawler(req, parsedUrl);
 
   // Human visitors clicking a shared card on Telegram/Facebook/X/LinkedIn redirect straight to the publisher
@@ -385,16 +463,13 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     res.statusCode = 302;
     res.setHeader('Location', publisherUrl || `${siteOrigin}/`);
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-    res.setHeader('Vary', 'User-Agent');
+    res.setHeader('Vary', 'Accept, User-Agent');
     res.end();
     return;
   }
 
   // Social crawlers (TelegramBot, Facebook, X, LinkedIn, WhatsApp, Discord, Slack, etc.)
   // receive full SSR OpenGraph + Twitter Card + JSON-LD metadata on our site domain
-  const shareUrl = `${siteOrigin}/s/${id}`;
-  const title = article?.title?.trim() || SITE_NAME;
-  const description = article ? buildDescription(article) : DEFAULT_DESCRIPTION;
   const articleImage = parseSafeExternalUrl(article?.image_url);
   const fallbackImage = `${siteOrigin}/og-preview.jpg`;
   const imageUrl = articleImage || fallbackImage;
@@ -416,7 +491,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Vary', 'User-Agent');
+  res.setHeader('Vary', 'Accept, User-Agent');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(method === 'HEAD' ? undefined : html);
 }
