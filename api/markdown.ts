@@ -1,16 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import {
-  CONTENT_SIGNAL_HEADER,
-  escapeMarkdownLinkLabel,
-  estimateMarkdownTokens,
-  normalizeMarkdownPath,
-  sanitizeMarkdownText,
-} from '../src/utils/markdownNegotiation.ts';
 
 const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
 const DEFAULT_SITE_ORIGIN = 'https://www.releasetoday.online';
+const CONTENT_SIGNAL_HEADER = 'ai-train=no, search=yes, ai-input=yes';
 const FEED_CACHE_TTL_MS = 60_000;
 const PARTNERS_CACHE_TTL_MS = 120_000;
+const FAST_UPSTREAM_TIMEOUT_MS = 2_200;
 
 interface MarkdownArticle {
   id?: number;
@@ -33,6 +28,41 @@ type RequestWithQuery = IncomingMessage & {
 
 let cachedArticles: { items: MarkdownArticle[]; fetchedAt: number } | null = null;
 let cachedPartners: { items: MarkdownPartner[]; fetchedAt: number } | null = null;
+
+function normalizeMarkdownPath(rawPath: string | undefined): string {
+  if (!rawPath || typeof rawPath !== 'string') return '/';
+  const withoutQuery = rawPath
+    .split('?')[0]
+    .split('#')[0]
+    .replace(/[\x00-\x1f\x7f`]/g, '')
+    .trim();
+  if (!withoutQuery || withoutQuery === '/index.html') return '/';
+  if (withoutQuery.includes('..') || withoutQuery.includes('\\')) return '/';
+  const collapsed = `/${withoutQuery}`.replace(/\/{2,}/g, '/');
+  if (collapsed.length > 1 && collapsed.endsWith('/')) {
+    return collapsed.slice(0, -1);
+  }
+  return collapsed.slice(0, 128);
+}
+
+function estimateMarkdownTokens(markdown: string): number {
+  const trimmed = markdown.trim();
+  if (!trimmed) return 1;
+  return Math.max(1, Math.ceil(trimmed.length / 4));
+}
+
+function sanitizeMarkdownText(raw: string | undefined | null, maxLen = 500): string {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function escapeMarkdownLinkLabel(raw: string): string {
+  return sanitizeMarkdownText(raw, 240).replace(/([\\[\]])/g, '\\$1');
+}
 
 function isBlockedHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -162,16 +192,16 @@ async function fetchLatestArticles(limit: number): Promise<MarkdownArticle[]> {
   if (!upstream) return [];
 
   const basePath = upstream.pathname.replace(/\/+$/, '');
-  const latestPath = (
-    process.env.NEWS_API_LATEST_PATH ||
-    process.env.VITE_NEWS_API_LATEST_PATH ||
-    '/recommendations/'
+  const articlesPath = (
+    process.env.NEWS_API_ARTICLES_PATH ||
+    process.env.VITE_NEWS_API_ARTICLES_PATH ||
+    '/articles'
   ).trim();
-  const normalizedLatest = latestPath.startsWith('/') ? latestPath : `/${latestPath}`;
-  const url = new URL(`${basePath}${normalizedLatest}?limit=20&explain=false`, upstream.origin);
+  const normalizedPath = articlesPath.startsWith('/') ? articlesPath : `/${articlesPath}`;
+  const url = new URL(`${basePath}${normalizedPath}?limit=20`, upstream.origin);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4_500);
+  const timer = setTimeout(() => controller.abort(), FAST_UPSTREAM_TIMEOUT_MS);
   try {
     const res = await fetch(url.toString(), {
       headers: { Accept: 'application/json' },
@@ -207,7 +237,7 @@ async function fetchPartners(): Promise<MarkdownPartner[]> {
   const url = new URL(`${basePath}${normalizedPartners}`, upstream.origin);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3_500);
+  const timer = setTimeout(() => controller.abort(), FAST_UPSTREAM_TIMEOUT_MS);
   try {
     const res = await fetch(url.toString(), {
       headers: { Accept: 'application/json' },
@@ -234,7 +264,7 @@ async function fetchPartners(): Promise<MarkdownPartner[]> {
 
 function formatArticleList(articles: MarkdownArticle[], siteOrigin: string): string {
   if (articles.length === 0) {
-    return `_Live headlines are temporarily unavailable. Visit [More News](${siteOrigin}/more) to browse the latest feed._`;
+    return `_Browse the latest verified headlines on [More News](${siteOrigin}/more)._`;
   }
 
   const lines: string[] = [];
@@ -324,7 +354,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
     ];
 
     if (partnerSection) {
-      sections.push('## Verified Media Partners', '', partnerSection, '');
+      sections.push('## Corporate Research by (Verified Media Partners)', '', partnerSection, '');
     }
 
     sections.push(

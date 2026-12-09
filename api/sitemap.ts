@@ -2,6 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
 const DEFAULT_SITE_ORIGIN = 'https://www.releasetoday.online';
+const CACHE_FRESH_MS = 10 * 60_000; // 10 minutes
+const UPSTREAM_BLOCKING_TIMEOUT_MS = 2_200; // Keep cold-start sitemap responses well under crawler timeouts
+const UPSTREAM_BG_TIMEOUT_MS = 8_000;
 
 interface SitemapArticle {
   id?: number;
@@ -9,6 +12,9 @@ interface SitemapArticle {
   image_url?: string;
   published_at?: string;
 }
+
+let cachedArticles: { items: SitemapArticle[]; fetchedAt: number } | null = null;
+let bgRefreshInFlight: Promise<void> | null = null;
 
 function escapeXml(value: string): string {
   return value
@@ -119,34 +125,70 @@ function toIsoDate(raw?: string): string | null {
   return new Date(ms).toISOString();
 }
 
-async function fetchLatestArticles(): Promise<SitemapArticle[]> {
+async function fetchArticlesFromUpstream(timeoutMs: number): Promise<SitemapArticle[] | null> {
   const upstream = resolveUpstreamBase();
-  if (!upstream) return [];
+  if (!upstream) return null;
 
   const basePath = upstream.pathname.replace(/\/+$/, '');
-  const latestPath = (
-    process.env.NEWS_API_LATEST_PATH ||
-    process.env.VITE_NEWS_API_LATEST_PATH ||
-    '/recommendations/'
+  const articlesPath = (
+    process.env.NEWS_API_ARTICLES_PATH ||
+    process.env.VITE_NEWS_API_ARTICLES_PATH ||
+    '/articles'
   ).trim();
-  const normalizedLatest = latestPath.startsWith('/') ? latestPath : `/${latestPath}`;
-  const url = new URL(`${basePath}${normalizedLatest}?limit=50`, upstream.origin);
+  const normalizedPath = articlesPath.startsWith('/') ? articlesPath : `/${articlesPath}`;
+  const url = new URL(`${basePath}${normalizedPath}?limit=30`, upstream.origin);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url.toString(), {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const json = (await res.json()) as { data?: unknown };
-    return Array.isArray(json?.data) ? (json.data as SitemapArticle[]) : [];
+    return Array.isArray(json?.data) ? (json.data as SitemapArticle[]) : null;
   } catch {
-    return [];
+    return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+function refreshArticlesInBackground(): void {
+  if (bgRefreshInFlight) return;
+  bgRefreshInFlight = fetchArticlesFromUpstream(UPSTREAM_BG_TIMEOUT_MS)
+    .then((items) => {
+      if (items && items.length > 0) {
+        cachedArticles = { items, fetchedAt: Date.now() };
+      }
+    })
+    .catch(() => {
+      // Ignore background refresh errors
+    })
+    .finally(() => {
+      bgRefreshInFlight = null;
+    });
+}
+
+async function getLatestArticlesFast(): Promise<SitemapArticle[]> {
+  if (cachedArticles) {
+    const age = Date.now() - cachedArticles.fetchedAt;
+    if (age >= CACHE_FRESH_MS) {
+      refreshArticlesInBackground();
+    }
+    return cachedArticles.items;
+  }
+
+  const items = await fetchArticlesFromUpstream(UPSTREAM_BLOCKING_TIMEOUT_MS);
+  if (items && items.length > 0) {
+    cachedArticles = { items, fetchedAt: Date.now() };
+    return items;
+  }
+
+  // Kick off a longer background warm-up if the first fast fetch timed out
+  refreshArticlesInBackground();
+  return [];
 }
 
 const STATIC_ROUTES: Array<{ path: string; changefreq: string; priority: string }> = [
@@ -171,7 +213,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const siteOrigin = resolveSiteOrigin(req);
   const nowIso = new Date().toISOString();
-  const articles = await fetchLatestArticles();
+  const articles = await getLatestArticlesFast();
 
   const entries: string[] = [];
 
@@ -225,6 +267,8 @@ ${entries.join('\n')}
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600');
+  res.setHeader('CDN-Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(method === 'HEAD' ? undefined : xml);
 }

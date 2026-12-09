@@ -1,12 +1,50 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import {
-  CONTENT_SIGNAL_HEADER,
-  estimateMarkdownTokens,
-  prefersMarkdown,
-  sanitizeMarkdownText,
-} from '../src/utils/markdownNegotiation.ts';
 
 const DEFAULT_UPSTREAM = 'https://news-ai-d115c798.fastapicloud.dev';
+const CONTENT_SIGNAL_HEADER = 'ai-train=no, search=yes, ai-input=yes';
+
+function prefersMarkdown(acceptHeader: string | string[] | undefined): boolean {
+  const raw = Array.isArray(acceptHeader) ? acceptHeader.join(',') : acceptHeader || '';
+  if (!raw.trim()) return false;
+  let markdownQ = -1;
+  let htmlQ = -1;
+  for (const segment of raw.split(',')) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    const [rawType, ...params] = trimmed.split(';');
+    const type = (rawType || '').trim().toLowerCase();
+    let q = 1;
+    for (const p of params) {
+      const eq = p.indexOf('=');
+      if (eq > 0 && p.slice(0, eq).trim().toLowerCase() === 'q') {
+        const parsed = Number(p.slice(eq + 1).trim());
+        q = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 0), 1) : 0;
+        break;
+      }
+    }
+    if (type === 'text/markdown' || type === 'text/x-markdown') {
+      markdownQ = Math.max(markdownQ, q);
+    } else if (type === 'text/html' || type === 'application/xhtml+xml') {
+      htmlQ = Math.max(htmlQ, q);
+    }
+  }
+  if (markdownQ <= 0) return false;
+  return htmlQ < 0 || markdownQ >= htmlQ;
+}
+
+function estimateMarkdownTokens(markdown: string): number {
+  const trimmed = markdown.trim();
+  return trimmed ? Math.max(1, Math.ceil(trimmed.length / 4)) : 1;
+}
+
+function sanitizeMarkdownText(raw: string | undefined | null, maxLen = 500): string {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
 const SITE_NAME = 'Release Today';
 const DEFAULT_DESCRIPTION =
   'AI-powered news search and discovery platform with real-time recommendations, topic tracking, and multi-turn conversational search.';

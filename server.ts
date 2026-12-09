@@ -649,8 +649,11 @@ async function startServer(): Promise<void> {
         },
       }),
     );
+    const spaEntryPath = fs.existsSync(path.join(distDir, 'index.html'))
+      ? path.join(distDir, 'index.html')
+      : path.join(distDir, '_app.html');
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(spaEntryPath);
     });
   }
 
