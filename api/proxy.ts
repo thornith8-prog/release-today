@@ -36,6 +36,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/contact-us',
   '/ads',
   '/memory',
+  '/user-prompts',
 ];
 
 const PATH_ENV_KEYS = [
@@ -73,6 +74,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_MEMORY_PATH',
   'NEWS_API_ARTICLES_PATH',
   'VITE_NEWS_API_ARTICLES_PATH',
+  'NEWS_API_USER_PROMPTS_PATH',
+  'VITE_NEWS_API_USER_PROMPTS_PATH',
 ];
 
 type VercelRequest = IncomingMessage & {
@@ -390,7 +393,12 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
       upstreamRes.status === 200 &&
       isPublicCacheablePath(resolvedRelPath);
 
-    if (resolvedRelPath === '/memory' || resolvedRelPath.startsWith('/memory/')) {
+    if (
+      resolvedRelPath === '/memory' ||
+      resolvedRelPath.startsWith('/memory/') ||
+      resolvedRelPath === '/user-prompts' ||
+      resolvedRelPath.startsWith('/user-prompts/')
+    ) {
       res.setHeader('Cache-Control', 'no-store');
     } else if (cacheControl) {
       res.setHeader('Cache-Control', cacheControl);

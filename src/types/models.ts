@@ -839,3 +839,230 @@ export function parseMemoryStats(raw: unknown): MemoryStats {
     ),
   };
 }
+
+export const TIME_OF_DAY_SLOTS = ['morning', 'afternoon', 'evening', 'night'] as const;
+export type TimeOfDay = (typeof TIME_OF_DAY_SLOTS)[number];
+
+export function isTimeOfDay(val: unknown): val is TimeOfDay {
+  return (
+    typeof val === 'string' &&
+    (TIME_OF_DAY_SLOTS as readonly string[]).includes(val)
+  );
+}
+
+export interface UserPromptItem {
+  id: number;
+  userId: string;
+  timeOfDay: TimeOfDay;
+  prompt: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserPromptListData {
+  items: UserPromptItem[];
+  slots: Record<TimeOfDay, UserPromptItem | null>;
+}
+
+export interface CurrentUserPromptData {
+  timeOfDay: TimeOfDay;
+  timezone: string;
+  prompt: UserPromptItem | null;
+}
+
+export interface UserPromptUpsertPayload {
+  prompt: string;
+  isActive?: boolean;
+}
+
+export interface UserPromptSlotUpsertPayload extends UserPromptUpsertPayload {
+  timeOfDay: TimeOfDay;
+}
+
+export function createEmptyPromptSlots(): Record<TimeOfDay, UserPromptItem | null> {
+  return {
+    morning: null,
+    afternoon: null,
+    evening: null,
+    night: null,
+  };
+}
+
+export function parseUserPromptItem(raw: unknown): UserPromptItem | null {
+  const top = asRecord(raw);
+  if (!top) return null;
+  const nested = asRecord(top.data);
+  const json = nested && 'time_of_day' in nested ? nested : top;
+
+  const rawSlot = json.time_of_day ?? json.timeOfDay;
+  if (!isTimeOfDay(rawSlot)) return null;
+
+  const promptText = toStr(json.prompt) ?? '';
+  return {
+    id: toInt(json.id) ?? 0,
+    userId: toStr(json.user_id ?? json.userId) ?? '',
+    timeOfDay: rawSlot,
+    prompt: promptText,
+    isActive:
+      typeof (json.is_active ?? json.isActive) === 'boolean'
+        ? Boolean(json.is_active ?? json.isActive)
+        : true,
+    createdAt: toStr(json.created_at ?? json.createdAt),
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+export function parseUserPromptList(raw: unknown): UserPromptListData {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  const slots = createEmptyPromptSlots();
+  const items: UserPromptItem[] = [];
+
+  const rawItems = Array.isArray(json.items) ? json.items : [];
+  for (const entry of rawItems) {
+    const parsed = parseUserPromptItem(entry);
+    if (parsed) {
+      items.push(parsed);
+      slots[parsed.timeOfDay] = parsed;
+    }
+  }
+
+  const rawSlots = asRecord(json.slots);
+  if (rawSlots) {
+    for (const slot of TIME_OF_DAY_SLOTS) {
+      const parsed = parseUserPromptItem(rawSlots[slot]);
+      if (parsed) {
+        slots[slot] = parsed;
+        if (!items.some((item) => item.timeOfDay === slot)) {
+          items.push(parsed);
+        }
+      }
+    }
+  }
+
+  return { items, slots };
+}
+
+export function parseCurrentUserPrompt(raw: unknown): CurrentUserPromptData {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  const rawSlot = json.time_of_day ?? json.timeOfDay;
+  const timeOfDay: TimeOfDay = isTimeOfDay(rawSlot) ? rawSlot : 'morning';
+  const timezone = toStr(json.timezone) ?? 'Asia/Phnom_Penh';
+  const prompt = parseUserPromptItem(json.prompt);
+
+  return {
+    timeOfDay,
+    timezone,
+    prompt,
+  };
+}
+
+export interface BotMembershipItem {
+  telegramUserId: number;
+  userId?: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  chatId?: number;
+  startParam?: string;
+  status: 'joined' | 'left';
+  joinedAt?: string;
+  leftAt?: string;
+  updatedAt?: string;
+}
+
+export interface BotStatusData {
+  userId: string;
+  joined: boolean;
+  memberships: BotMembershipItem[];
+}
+
+export interface BotJoinData {
+  redirectUrl: string;
+}
+
+export interface BotLeaveData {
+  userId: string;
+  removedCount: number;
+  deletedMessagesCount: number;
+  removed: BotMembershipItem[];
+}
+
+export function parseBotMembershipItem(raw: unknown): BotMembershipItem | null {
+  const json = asRecord(raw);
+  if (!json) return null;
+  const telegramUserId = toInt(json.telegram_user_id ?? json.telegramUserId);
+  if (telegramUserId === undefined) return null;
+
+  const rawStatus = toStr(json.status)?.toLowerCase();
+  return {
+    telegramUserId,
+    userId: toStr(json.user_id ?? json.userId),
+    username: toStr(json.username),
+    firstName: toStr(json.first_name ?? json.firstName),
+    lastName: toStr(json.last_name ?? json.lastName),
+    chatId: toInt(json.chat_id ?? json.chatId),
+    startParam: toStr(json.start_param ?? json.startParam),
+    status: rawStatus === 'left' ? 'left' : 'joined',
+    joinedAt: toStr(json.joined_at ?? json.joinedAt),
+    leftAt: toStr(json.left_at ?? json.leftAt),
+    updatedAt: toStr(json.updated_at ?? json.updatedAt),
+  };
+}
+
+export function parseBotStatus(raw: unknown): BotStatusData {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  const rawMemberships = Array.isArray(json.memberships) ? json.memberships : [];
+  const memberships: BotMembershipItem[] = [];
+  for (const item of rawMemberships) {
+    const parsed = parseBotMembershipItem(item);
+    if (parsed) memberships.push(parsed);
+  }
+
+  return {
+    userId: toStr(json.user_id ?? json.userId) ?? '',
+    joined: Boolean(json.joined),
+    memberships,
+  };
+}
+
+export function parseBotJoin(raw: unknown): BotJoinData {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+  const redirectUrl =
+    toStr(json.redirect_url ?? json.redirectUrl ?? json.url) ?? '';
+  return { redirectUrl };
+}
+
+export function parseBotLeave(raw: unknown): BotLeaveData {
+  const top = asRecord(raw) ?? {};
+  const nested = asRecord(top.data);
+  const json = nested ?? top;
+
+  const rawRemoved = Array.isArray(json.removed) ? json.removed : [];
+  const removed: BotMembershipItem[] = [];
+  for (const item of rawRemoved) {
+    const parsed = parseBotMembershipItem(item);
+    if (parsed) removed.push(parsed);
+  }
+
+  return {
+    userId: toStr(json.user_id ?? json.userId) ?? '',
+    removedCount: toInt(json.removed_count ?? json.removedCount) ?? removed.length,
+    deletedMessagesCount:
+      toInt(json.deleted_messages_count ?? json.deletedMessagesCount) ?? 0,
+    removed,
+  };
+}
+
+

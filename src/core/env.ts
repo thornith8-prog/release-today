@@ -74,7 +74,17 @@ export const Env = {
   adsPath: cleanEnv(import.meta.env.VITE_NEWS_API_ADS_PATH, '/ads'),
   memoryPath: cleanEnv(import.meta.env.VITE_NEWS_API_MEMORY_PATH, '/memory'),
   articlesPath: cleanEnv(import.meta.env.VITE_NEWS_API_ARTICLES_PATH, '/articles'),
+  userPromptsPath: cleanEnv(import.meta.env.VITE_NEWS_API_USER_PROMPTS_PATH, '/user-prompts'),
 
+  telegramBotUrl: stripTrailingSlash(
+    cleanEnv(
+      import.meta.env.VITE_TELEGRAM_BOT_URL,
+      'https://bot.releasetoday.online',
+    ),
+  ),
+  botStatusPath: '/bot/status',
+  botJoinPath: '/bot/join',
+  botLeavePath: '/bot/leave',
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
   facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://t.me/releasetodays'),
   linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://t.me/releasetodays'),

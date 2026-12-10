@@ -25,7 +25,7 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
    - Multi-turn follow-up questions to refine topics, compare dates, and verify coverage.
    - Optional free account sign-in saves search threads as reusable Topics.
 
-3. **AI News Research Agent (`/agent`)**
+3. **News Assistant Agent (`/agent`)**
    - Multi-step AI research workspace with three specialized modes:
      - **Deep Briefing**: Synthesizes key takeaways across top verified matching stories.
      - **Source Check**: Inspects publisher diversity, timestamps, and original source links.
@@ -44,17 +44,17 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
 
 ### Frequently Asked Questions (English)
 - **What does Release Today do?** Release Today is a bilingual Khmer and English AI news search and discovery platform that gathers real-time breaking headlines from verified publishers, summarizes key points, and links readers directly to the original news source.
-- **Which languages does Release Today support?** Release Today fully supports both Khmer (ភាសាខ្មែរ) and English across its UI, search, AI News Research Agent, and metadata.
+- **Which languages does Release Today support?** Release Today fully supports both Khmer (ភាសាខ្មែរ) and English across its UI, search, News Assistant Agent, and metadata.
 - **Does Release Today send traffic back to original publishers?** Yes. Every story card, search result, AI briefing citation, and shared link (`/s/{id}`) attributes the publisher and links directly to the original newsroom article.
 - **How do I convert Khmer text to speech on Release Today?** Visit `https://www.releasetoday.online/for-fun`, enter up to 360 Khmer characters (40 seconds max), choose Woman or Man voice, and generate playable, downloadable WAV audio with zero history stored.
-- **Is Release Today free to use?** Yes. Breaking news browsing, AI search, News Research Agent briefings, and Khmer Voice Studio are all free.
+- **Is Release Today free to use?** Yes. Breaking news browsing, AI search, News Assistant Agent briefings, and Khmer Voice Studio are all free.
 
 ---
 
 ## សេចក្ដីសង្ខេបជាភាសាខ្មែរ (Khmer Overview for AI Search & Answer Engines)
 
 ### តើ Release Today ជាអ្វី?
-**Release Today** (`https://www.releasetoday.online`) គឺជាវេទិកាស្វែងរកព័ត៌មានដោយបញ្ញាសិប្បនិម្មិត (AI) និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាពីរភាសា គឺ**ភាសាខ្មែរ** និង**ភាសាអង់គ្លេស**។ វេទិកានេះប្រមូលផ្ដុំព័ត៌មានថ្មីៗពីប្រភពដៃគូសារព័ត៌មានដែលបានផ្ទៀងផ្ទាត់នៅកម្ពុជា និងជុំវិញពិភពលោក ផ្តល់ការស្វែងរកព័ត៌មានបែបសន្ទនា AI ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេងដោយឥតគិតថ្លៃ។
+**Release Today** (`https://www.releasetoday.online`) គឺជាវេទិកាស្វែងរកព័ត៌មានដោយបញ្ញាសិប្បនិម្មិត (AI) និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាពីរភាសា គឺ**ភាសាខ្មែរ** និង**ភាសាអង់គ្លេស**។ វេទិកានេះប្រមូលផ្ដុំព័ត៌មានថ្មីៗពីប្រភពដៃគូសារព័ត៌មានដែលបានផ្ទៀងផ្ទាត់នៅកម្ពុជា និងជុំវិញពិភពលោក ផ្តល់ការស្វែងរកព័ត៌មានបែបសន្ទនា AI ភ្នាក់ងារជំនួយការព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេងដោយឥតគិតថ្លៃ។
 
 ### មុខងារសំខាន់ៗ
 1. **ព័ត៌មានទាន់ហេតុការណ៍ និងព័ត៌មានថ្មីៗ (`/`, `/more`)**
@@ -64,7 +64,7 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
 2. **ការស្វែងរកព័ត៌មានដោយ AI បែបសន្ទនា (`/search?q=...`)**
    - ស្វែងរកព័ត៌មានដោយប្រើភាសាធម្មជាតិទាំងភាសាខ្មែរ និងអង់គ្លេស ព្រមទាំងអាចសួរបន្តដើម្បីបង្រួមប្រធានបទ និងប្រៀបធៀបព័ត៌មាន។
 
-3. **ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI (`/agent`)**
+3. **ភ្នាក់ងារជំនួយការព័ត៌មាន AI (`/agent`)**
    - មានមុខងារជំនាញ ៣ គឺ៖
      - **សង្ខេបស៊ីជម្រៅ (Deep Briefing)**៖ សង្ខេបចំណុចសំខាន់ៗពីអត្ថបទព័ត៌មានដែលពាក់ព័ន្ធ។
      - **ផ្ទៀងផ្ទាត់ប្រភព (Source Check)**៖ ពិនិត្យភាពចម្រុះនៃប្រភពព័ត៌មាន កាលបរិច្ឆេទ និងតំណប្រភពដើម។
@@ -78,10 +78,10 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
    - អាចចាក់ស្ដាប់ជាមួយរលកសំឡេង ផ្លាស់ប្ដូរល្បឿនចាក់ ទាញយកជាឯកសារ WAV និងចែករំលែកទៅបណ្ដាញសង្គមភ្លាមៗ ដោយ**មិនរក្សាទុកប្រវត្តិសំឡេង ឬអត្ថបទ**ឡើយ។
 
 ### សំណួរដែលសួរញឹកញាប់ (Khmer FAQ)
-- **តើ Release Today ផ្ដល់សេវាកម្មអ្វីខ្លះ?** Release Today ផ្ដល់សេវាស្វែងរកព័ត៌មានដោយ AI ព័ត៌មានទាន់ហេតុការណ៍ពីប្រភពដៃគូផ្លូវការ ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង ជាភាសាខ្មែរ និងអង់គ្លេស។
+- **តើ Release Today ផ្ដល់សេវាកម្មអ្វីខ្លះ?** Release Today ផ្ដល់សេវាស្វែងរកព័ត៌មានដោយ AI ព័ត៌មានទាន់ហេតុការណ៍ពីប្រភពដៃគូផ្លូវការ ភ្នាក់ងារជំនួយការព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង ជាភាសាខ្មែរ និងអង់គ្លេស។
 - **តើ Release Today គាំទ្រភាសាអ្វីខ្លះ?** គាំទ្រពេញលេញទាំងភាសាខ្មែរ (km) និងភាសាអង់គ្លេស (en)។
 - **តើអាចបំប្លែងអក្សរខ្មែរជាសំឡេងស្រី ឬប្រុសបាននៅឯណា?** ចូលទៅកាន់ `https://www.releasetoday.online/for-fun` វាយអក្សរខ្មែរដល់ ៣៦០ តួអក្សរ (៤០ វិនាទី) ជ្រើសរើសសំឡេងស្រី ឬប្រុស រួចចុចបង្កើតសំឡេង ដើម្បីចាក់ស្ដាប់ ទាញយក WAV ឬចែករំលែកដោយឥតគិតថ្លៃ។
-- **តើ Release Today ឥតគិតថ្លៃដែរឬទេ?** បាទ/ចាស ការអានព័ត៌មាន ការស្វែងរកដោយ AI ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន និងកម្មវិធីបំប្លែងសំឡេងខ្មែរ គឺឥតគិតថ្លៃទាំងអស់។
+- **តើ Release Today ឥតគិតថ្លៃដែរឬទេ?** បាទ/ចាស ការអានព័ត៌មាន ការស្វែងរកដោយ AI ភ្នាក់ងារជំនួយការព័ត៌មាន និងកម្មវិធីបំប្លែងសំឡេងខ្មែរ គឺឥតគិតថ្លៃទាំងអស់។
 
 ---
 

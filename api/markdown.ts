@@ -319,7 +319,7 @@ function renderNavigationFooter(siteOrigin: string): string {
     '',
     `- [Home](${siteOrigin}/)`,
     `- [More News](${siteOrigin}/more)`,
-    `- [AI News Research Agent](${siteOrigin}/agent)`,
+    `- [News Assistant Agent](${siteOrigin}/agent)`,
     `- [Khmer Voice Studio](${siteOrigin}/for-fun)`,
     `- [About Release Today](${siteOrigin}/about)`,
     `- [What We Do](${siteOrigin}/what-we-do)`,
@@ -361,7 +361,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
       '## Core Capabilities',
       '',
       `- **Conversational AI News Search** ([${siteOrigin}/search](${siteOrigin}/search)): Search verified Khmer and English news stories with multi-turn follow-up questions.`,
-      `- **AI News Research Agent** ([${siteOrigin}/agent](${siteOrigin}/agent)): Deep Briefing, Source Check, and Trend Scan modes grounded in live publisher reporting.`,
+      `- **News Assistant Agent** ([${siteOrigin}/agent](${siteOrigin}/agent)): Deep Briefing, Source Check, and Trend Scan modes grounded in live publisher reporting.`,
       `- **Khmer Voice Studio** ([${siteOrigin}/for-fun](${siteOrigin}/for-fun)): Free, ephemeral Khmer text-to-speech supporting Woman and Man voices up to 40 seconds with WAV download.`,
       '',
       renderNavigationFooter(siteOrigin),
@@ -390,7 +390,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
 
   if (routePath === '/agent') {
     return [
-      '# AI News Research Agent | Release Today',
+      '# News Assistant Agent | Release Today',
       '',
       `Canonical URL: ${siteOrigin}/agent`,
       '',
@@ -507,7 +507,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
       'Bilingual Khmer and English conversational AI news search across verified media partners.',
       '',
       `- Browse live breaking stories at [More News](${siteOrigin}/more).`,
-      `- Run structured multi-source briefings with the [AI News Research Agent](${siteOrigin}/agent).`,
+      `- Run structured multi-source briefings with the [News Assistant Agent](${siteOrigin}/agent).`,
       '',
       renderNavigationFooter(siteOrigin),
       '',

@@ -27,6 +27,9 @@
     },
     "api/meeting-summary.ts": {
       "maxDuration": 30
+    },
+    "api/bot.ts": {
+      "maxDuration": 15
     }
   },
   "headers": [
@@ -167,6 +170,38 @@
     {
       "source": "/api/meeting-summary",
       "destination": "/api/meeting-summary"
+    },
+    {
+      "source": "/api/bot/status/",
+      "destination": "/api/bot?action=status"
+    },
+    {
+      "source": "/api/bot/status",
+      "destination": "/api/bot?action=status"
+    },
+    {
+      "source": "/api/bot/join/",
+      "destination": "/api/bot?action=join"
+    },
+    {
+      "source": "/api/bot/join",
+      "destination": "/api/bot?action=join"
+    },
+    {
+      "source": "/api/bot/leave/",
+      "destination": "/api/bot?action=leave"
+    },
+    {
+      "source": "/api/bot/leave",
+      "destination": "/api/bot?action=leave"
+    },
+    {
+      "source": "/api/bot/",
+      "destination": "/api/bot"
+    },
+    {
+      "source": "/api/bot",
+      "destination": "/api/bot"
     },
     {
       "source": "/api/:path*/",

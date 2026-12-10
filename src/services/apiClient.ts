@@ -26,6 +26,18 @@ class ApiClient {
     this.authToken = token && token.length > 0 ? token : null;
   }
 
+  private getEffectiveAuthToken(): string | null {
+    if (this.authToken && this.authToken.length > 0) {
+      return this.authToken;
+    }
+    const stored = AuthStorage.accessToken;
+    if (stored && stored.length > 0) {
+      this.authToken = stored;
+      return stored;
+    }
+    return null;
+  }
+
   setMustChangePassword(required: boolean): void {
     this.mustChangePassword = required;
   }
@@ -72,6 +84,10 @@ class ApiClient {
       path === `${Env.adsPath}/preference` ||
       path === Env.memoryPath ||
       path.startsWith(`${Env.memoryPath}/`) ||
+      path === Env.userPromptsPath ||
+      path.startsWith(`${Env.userPromptsPath}/`) ||
+      path === '/bot' ||
+      path.startsWith('/bot/') ||
       path.startsWith(Env.topicsPath) ||
       path.startsWith('/admin')
     );
@@ -173,7 +189,15 @@ class ApiClient {
 
   private async ensureFreshTokenIfNeeded(path: string): Promise<void> {
     if (this.isPublicAuthEndpoint(path) || this.mustChangePassword) return;
-    if (this.authToken && AuthStorage.expiresAt && AuthStorage.isAccessTokenExpired) {
+    const token = this.getEffectiveAuthToken();
+    if (!token && AuthStorage.refreshToken && this.isStrictAuthEndpoint(path)) {
+      const refreshed = await this.refreshAccessToken();
+      if (!refreshed && !this.mustChangePassword) {
+        this.clearExpiredToken();
+      }
+      return;
+    }
+    if (token && AuthStorage.expiresAt && AuthStorage.isAccessTokenExpired) {
       const refreshed = await this.refreshAccessToken();
       if (!refreshed && !this.mustChangePassword) {
         this.clearExpiredToken();
@@ -219,8 +243,9 @@ class ApiClient {
 
       const skipAuth = options?.skipAuthHeaders || this.isPublicAuthEndpoint(path);
       if (!skipAuth) {
-        if (this.authToken) {
-          headers['Authorization'] = `Bearer ${this.authToken}`;
+        const activeToken = this.getEffectiveAuthToken();
+        if (activeToken) {
+          headers['Authorization'] = `Bearer ${activeToken}`;
         }
         const uid = this.getCurrentUserId();
         if (uid) {
@@ -236,6 +261,7 @@ class ApiClient {
             ? (options?.body as FormData)
             : JSON.stringify(options?.body)
           : undefined,
+        cache: this.isStrictAuthEndpoint(path) ? 'no-store' : undefined,
         keepalive: options?.keepalive,
         signal: controller.signal,
       });
@@ -297,12 +323,13 @@ class ApiClient {
     options?: {
       query?: Record<string, string | number | boolean | undefined>;
       body?: unknown;
+      overrideBase?: string;
       keepalive?: boolean;
       silentNetworkError?: boolean;
     },
   ): Promise<ApiResponse<T>> {
     await this.ensureFreshTokenIfNeeded(path);
-    const hadToken = Boolean(this.authToken);
+    const hadToken = Boolean(this.getEffectiveAuthToken());
 
     const res = await this.rawFetch<T>(method, path, options);
 
@@ -346,16 +373,20 @@ class ApiClient {
   get<T = unknown>(
     path: string,
     query?: Record<string, string | number | boolean | undefined>,
+    requestOptions?: { overrideBase?: string },
   ): Promise<ApiResponse<T>> {
     const authScope = this.isPublicAuthEndpoint(path)
       ? 'public'
-      : `${this.authToken ? 'auth' : 'anon'}:${this.getCurrentUserId() ?? ''}`;
-    const dedupeKey = `${this.buildUrl(path, query)}|${authScope}`;
+      : `${this.getEffectiveAuthToken() ? 'auth' : 'anon'}:${this.getCurrentUserId() ?? ''}`;
+    const dedupeKey = `${this.buildUrl(path, query, requestOptions?.overrideBase)}|${authScope}`;
     const existing = this.inFlightGets.get(dedupeKey);
     if (existing) {
       return existing as Promise<ApiResponse<T>>;
     }
-    const promise = this.requestWithRetry<T>('GET', path, { query }).finally(() => {
+    const promise = this.requestWithRetry<T>('GET', path, {
+      query,
+      overrideBase: requestOptions?.overrideBase,
+    }).finally(() => {
       if (this.inFlightGets.get(dedupeKey) === promise) {
         this.inFlightGets.delete(dedupeKey);
       }

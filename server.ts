@@ -79,6 +79,7 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/contact-us',
   '/ads',
   '/memory',
+  '/user-prompts',
 ];
 
 const PATH_ENV_KEYS = [
@@ -116,6 +117,8 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_MEMORY_PATH',
   'NEWS_API_ARTICLES_PATH',
   'VITE_NEWS_API_ARTICLES_PATH',
+  'NEWS_API_USER_PROMPTS_PATH',
+  'VITE_NEWS_API_USER_PROMPTS_PATH',
 ];
 
 function getAllowedPrefixes(): string[] {
@@ -459,7 +462,12 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
           });
         }
 
-        if (resolvedRelPath === '/memory' || resolvedRelPath.startsWith('/memory/')) {
+        if (
+          resolvedRelPath === '/memory' ||
+          resolvedRelPath.startsWith('/memory/') ||
+          resolvedRelPath === '/user-prompts' ||
+          resolvedRelPath.startsWith('/user-prompts/')
+        ) {
           res.setHeader('Cache-Control', 'no-store');
         }
 
@@ -542,6 +550,7 @@ async function startServer(): Promise<void> {
   const khmerTtsHandler = createLazyHandler(() => import('./api/khmer-tts.ts'));
   const meetingHandler = createLazyHandler(() => import('./api/meeting.ts'));
   const meetingSummaryHandler = createLazyHandler(() => import('./api/meeting-summary.ts'));
+  const botHandler = createLazyHandler(() => import('./api/bot.ts'));
 
   app.get('/sitemap.xml', sitemapHandler);
   app.get('/s/:id', shareHandler);
@@ -555,6 +564,7 @@ async function startServer(): Promise<void> {
   app.all('/api/khmer-tts', khmerTtsHandler);
   app.all('/api/meeting', meetingHandler);
   app.all(['/api/meeting-summary', '/api/meeting/summary'], meetingSummaryHandler);
+  app.all(['/api/bot', '/api/bot/:action'], botHandler);
 
   app.use('/api', (req, res) => {
     proxyRequest(req, res, req.url || '/');

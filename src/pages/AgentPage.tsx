@@ -11,6 +11,7 @@ import {
   MessageSquarePlus,
   Play,
   RotateCcw,
+  Search,
   ShieldCheck,
   Tag,
   TrendingUp,
@@ -18,8 +19,10 @@ import {
 import { useApp } from '../context/AppContext';
 import { NewsRepository } from '../services/repositories';
 import { type ArticleData, getTopicLabel } from '../types/models';
+import { AiAssistantIcon } from '../components/AiAssistantIcon';
 import { BrandLogo } from '../components/BrandLogo';
 import { ChatErrorBanner } from '../components/ChatWidgets';
+import { MyAssistantPanel } from '../components/MyAssistantPanel';
 import { ResultTile } from '../components/ResultTile';
 
 type AgentMode = 'briefing' | 'verify' | 'trends';
@@ -63,6 +66,7 @@ export function AgentPage() {
   const navigate = useNavigate();
   const {
     user,
+    mustChangePassword,
     topics,
     loadTopics,
     setActiveTopicId,
@@ -71,6 +75,11 @@ export function AgentPage() {
     t,
   } = useApp();
 
+  const canAccessAssistant = user !== null && !mustChangePassword;
+  const [activeTab, setActiveTab] = useState<'assistant' | 'research'>(() =>
+    canAccessAssistant ? 'assistant' : 'research',
+  );
+  const hasUserSelectedTabRef = useRef(false);
   const [mode, setMode] = useState<AgentMode>('briefing');
   const [taskInput, setTaskInput] = useState('');
   const [isRunning, setIsRunning] = useState(false);
@@ -78,6 +87,22 @@ export function AgentPage() {
   const [activeQuery, setActiveQuery] = useState('');
   const [result, setResult] = useState<AgentRunResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const selectTab = useCallback((tab: 'assistant' | 'research') => {
+    hasUserSelectedTabRef.current = true;
+    setActiveTab(tab);
+  }, []);
+
+  useEffect(() => {
+    if (!canAccessAssistant) {
+      hasUserSelectedTabRef.current = false;
+      setActiveTab('research');
+      return;
+    }
+    if (!hasUserSelectedTabRef.current) {
+      setActiveTab('assistant');
+    }
+  }, [canAccessAssistant]);
 
   const runSeqRef = useRef(0);
   const isSignedInRef = useRef(user !== null);
@@ -154,12 +179,13 @@ export function AgentPage() {
 
   useEffect(() => {
     registerSearchSubmitHandler((q) => {
+      selectTab('research');
       void runAgent(q);
     });
     return () => {
       registerSearchSubmitHandler(null);
     };
-  }, [registerSearchSubmitHandler, runAgent]);
+  }, [registerSearchSubmitHandler, runAgent, selectTab]);
 
   const agentRecoveryStateRef = useRef({ error, activeQuery, isRunning });
   agentRecoveryStateRef.current = { error, activeQuery, isRunning };
@@ -249,7 +275,11 @@ export function AgentPage() {
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-line)]/70 pb-4">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-accent-soft)] text-[var(--color-badge)]">
-              <BrainCircuit className="h-5 w-5" />
+              {canAccessAssistant && activeTab === 'assistant' ? (
+                <AiAssistantIcon className="h-5 w-5" />
+              ) : (
+                <BrainCircuit className="h-5 w-5" />
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-ink)] break-words">
@@ -261,7 +291,7 @@ export function AgentPage() {
             </div>
           </div>
 
-          {hasSessionOutput && (
+          {activeTab === 'research' && hasSessionOutput && (
             <button
               type="button"
               onClick={resetTask}
@@ -273,6 +303,53 @@ export function AgentPage() {
           )}
         </div>
 
+        {/* Authenticated Section Switcher: My Assistant first, then News Search (hidden for logged-out visitors) */}
+        {canAccessAssistant && (
+          <div
+            role="tablist"
+            aria-label={t('agent_title')}
+            className="mt-4 inline-flex w-full sm:w-auto items-center gap-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'assistant'}
+              onClick={() => selectTab('assistant')}
+              className={`inline-flex flex-1 sm:flex-none h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'assistant'
+                  ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              <AiAssistantIcon className="h-4 w-4 shrink-0" />
+              <span>{t('agent_tab_assistant')}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'research'}
+              onClick={() => selectTab('research')}
+              className={`inline-flex flex-1 sm:flex-none h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'research'
+                  ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              <Search className="h-4 w-4 shrink-0" />
+              <span>{t('agent_tab_research')}</span>
+            </button>
+          </div>
+        )}
+
+        {canAccessAssistant && activeTab === 'assistant' ? (
+          <MyAssistantPanel
+            onRunInResearchAgent={(promptText) => {
+              selectTab('research');
+              void runAgent(promptText);
+            }}
+          />
+        ) : (
+          <>
         {/* Agent Mode Selector */}
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {modeOptions.map((opt) => {
@@ -552,6 +629,8 @@ export function AgentPage() {
               </section>
             )}
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

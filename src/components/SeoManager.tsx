@@ -119,7 +119,7 @@ export function SeoManager() {
                     name: 'តើ Release Today ជាអ្វី?',
                     acceptedAnswer: {
                       '@type': 'Answer',
-                      text: 'Release Today គឺជាវេទិកាស្វែងរកព័ត៌មានដោយ AI និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាភាសាខ្មែរ និងអង់គ្លេស ដែលប្រមូលផ្ដុំព័ត៌មានពីប្រភពដៃគូផ្លូវការ និងផ្ដល់ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI។',
+                      text: 'Release Today គឺជាវេទិកាស្វែងរកព័ត៌មានដោយ AI និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាភាសាខ្មែរ និងអង់គ្លេស ដែលប្រមូលផ្ដុំព័ត៌មានពីប្រភពដៃគូផ្លូវការ និងផ្ដល់ភ្នាក់ងារជំនួយការព័ត៌មាន AI។',
                     },
                   },
                   {
@@ -174,28 +174,28 @@ export function SeoManager() {
       const agentImage = `${origin}/og-preview.jpg`;
       meta = {
         title: isKm
-          ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI | Release Today'
-          : 'AI News Research Agent – Verify & Brief | Release Today',
+          ? 'ភ្នាក់ងារជំនួយការព័ត៌មាន AI | Release Today'
+          : 'News Assistant Agent – Verify & Brief | Release Today',
         description: isKm
           ? 'ប្រើភ្នាក់ងារ AI ដើម្បីសង្ខេបព័ត៌មានស៊ីជម្រៅ ផ្ទៀងផ្ទាត់ប្រភពច្រើន និងតាមដាននិន្នាការព័ត៌មានផ្ទាល់ជាភាសាខ្មែរ និងអង់គ្លេសលើ Release Today។'
           : 'Run multi-step AI news research, cross-source verification, and real-time trend briefings powered by live news indexing on Release Today.',
         keywords: isKm
-          ? 'ភ្នាក់ងារ AI, ស្រាវជ្រាវព័ត៌មាន AI, ផ្ទៀងផ្ទាត់ប្រភពព័ត៌មាន, សង្ខេបព័ត៌មានស៊ីជម្រៅ, តាមដាននិន្នាការព័ត៌មាន, AI News Agent, Release Today'
-          : 'AI news research agent, news verification AI, deep news briefing, source check, trend scan, bilingual Khmer English AI news, Release Today',
+          ? 'ភ្នាក់ងារ AI, ជំនួយការព័ត៌មាន AI, ផ្ទៀងផ្ទាត់ប្រភពព័ត៌មាន, សង្ខេបព័ត៌មានស៊ីជម្រៅ, តាមដាននិន្នាការព័ត៌មាន, News Assistant Agent, Release Today'
+          : 'News Assistant Agent, AI news assistant, news verification AI, deep news briefing, source check, trend scan, bilingual Khmer English AI news, Release Today',
         imageAlt: isKm
-          ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI របស់ Release Today – សង្ខេបស៊ីជម្រៅ និងផ្ទៀងផ្ទាត់ប្រភព'
-          : 'Release Today AI News Research Agent for Deep Briefings, Source Checks, and Trend Scans',
+          ? 'ភ្នាក់ងារជំនួយការព័ត៌មាន AI របស់ Release Today – សង្ខេបស៊ីជម្រៅ និងផ្ទៀងផ្ទាត់ប្រភព'
+          : 'Release Today News Assistant Agent for Deep Briefings, Source Checks, and Trend Scans',
         robots: fullIndexRobots,
         ogType: 'website',
         canonicalPath: '/agent',
         pageType: 'WebPage',
-        breadcrumbName: isKm ? 'ភ្នាក់ងារ AI' : 'News Research Agent',
+        breadcrumbName: isKm ? 'ភ្នាក់ងារ AI' : 'News Assistant Agent',
         extraGraph: [
           {
             '@type': 'WebApplication',
             '@id': `${agentUrl}#app`,
-            name: isKm ? 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI – Release Today' : 'Release Today AI News Research Agent',
-            alternateName: ['AI News Research Agent', 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI'],
+            name: isKm ? 'ភ្នាក់ងារជំនួយការព័ត៌មាន AI – Release Today' : 'Release Today News Assistant Agent',
+            alternateName: ['News Assistant Agent', 'ភ្នាក់ងារជំនួយការព័ត៌មាន AI'],
             url: agentUrl,
             description: isKm
               ? 'ឧបករណ៍ស្រាវជ្រាវព័ត៌មានដោយ AI ដែលគាំទ្រការសង្ខេបស៊ីជម្រៅ ការផ្ទៀងផ្ទាត់ប្រភពច្រើន និងការតាមដាននិន្នាការព័ត៌មានផ្ទាល់។'
@@ -234,7 +234,7 @@ export function SeoManager() {
               ? [
                   {
                     '@type': 'Question',
-                    name: 'តើភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI អាចធ្វើអ្វីបានខ្លះ?',
+                    name: 'តើភ្នាក់ងារជំនួយការព័ត៌មាន AI អាចធ្វើអ្វីបានខ្លះ?',
                     acceptedAnswer: {
                       '@type': 'Answer',
                       text: 'ភ្នាក់ងារ AI របស់ Release Today អាចធ្វើការសង្ខេបស៊ីជម្រៅ (Deep Briefing) ផ្ទៀងផ្ទាត់ប្រភពច្រើន (Source Check) និងតាមដាននិន្នាការព័ត៌មានផ្ទាល់ (Trend Scan) ជាភាសាខ្មែរ និងអង់គ្លេស។',
@@ -252,10 +252,10 @@ export function SeoManager() {
               : [
                   {
                     '@type': 'Question',
-                    name: 'What modes does the Release Today AI News Research Agent support?',
+                    name: 'What modes does the Release Today News Assistant Agent support?',
                     acceptedAnswer: {
                       '@type': 'Answer',
-                      text: 'The AI News Research Agent supports three modes: Deep Briefing for synthesized takeaways, Source Check for cross-publisher verification, and Trend Scan to compare topics with live breaking news.',
+                      text: 'The News Assistant Agent supports three modes: Deep Briefing for synthesized takeaways, Source Check for cross-publisher verification, and Trend Scan to compare topics with live breaking news.',
                     },
                   },
                   {

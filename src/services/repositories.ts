@@ -5,8 +5,12 @@ import {
   type AuthActionResult,
   type AuthMeResult,
   type AuthTokenResult,
+  type BotJoinData,
+  type BotLeaveData,
+  type BotStatusData,
   type ContactMessageCreatePayload,
   type ContactMessageResult,
+  type CurrentUserPromptData,
   type MemoryProfile,
   type MemorySettings,
   type MemoryStats,
@@ -14,14 +18,24 @@ import {
   type PublicAdsConfig,
   type SetNewPasswordPayload,
   type SettingItem,
+  type TimeOfDay,
   type TopicEntriesResponse,
   type TopicsResponse,
   type UserAdPreference,
   type UserProfile,
   type UserProfileUpdatePayload,
+  type UserPromptItem,
+  type UserPromptListData,
+  type UserPromptSlotUpsertPayload,
+  type UserPromptUpsertPayload,
+  isTimeOfDay,
   parseArticlesResponse,
   parseAuthUserSummary,
+  parseBotJoin,
+  parseBotLeave,
+  parseBotStatus,
   parseContactMessageResponse,
+  parseCurrentUserPrompt,
   parseMemoryProfile,
   parseMemorySettings,
   parseMemoryStats,
@@ -32,6 +46,8 @@ import {
   parseTopicsResponse,
   parseUserAdPreference,
   parseUserProfile,
+  parseUserPromptItem,
+  parseUserPromptList,
 } from '../types/models';
 import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { buildMemorySettingsRequest } from '../utils/memoryUtils';
@@ -628,3 +644,145 @@ export const MemoryRepository = {
     return parseMemoryStats(json);
   },
 };
+
+function ensureEnvelopeOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
+  const json = ensureOkJson(res, fallbackPrefix);
+  const bodyMap = asMap(json);
+  const statusStr = typeof bodyMap?.status === 'string' ? bodyMap.status.toLowerCase() : '';
+  const codeNum = typeof bodyMap?.code === 'number' ? bodyMap.code : 0;
+  if (statusStr === 'error' || (codeNum !== 0 && (codeNum < 200 || codeNum >= 300))) {
+    const msg =
+      (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
+      (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
+      fallbackPrefix;
+    const isAuthErr = /auth|sign in|login|token|unauthori/i.test(msg);
+    throw new ApiException(msg, isAuthErr ? 401 : codeNum || res.status);
+  }
+  return json;
+}
+
+const MAX_USER_PROMPT_LENGTH = 2000;
+
+function validatePromptText(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new ApiException('Prompt cannot be empty.', 400);
+  }
+  if (trimmed.length > MAX_USER_PROMPT_LENGTH) {
+    throw new ApiException(
+      `Prompt must be ${MAX_USER_PROMPT_LENGTH} characters or fewer.`,
+      400,
+    );
+  }
+  return trimmed;
+}
+
+export const UserPromptsRepository = {
+  async list(): Promise<UserPromptListData> {
+    const res = await apiClient.get(Env.userPromptsPath);
+    const json = ensureEnvelopeOkJson(res, 'Failed to load assistant prompts');
+    return parseUserPromptList(json);
+  },
+
+  async batchUpsert(items: UserPromptSlotUpsertPayload[]): Promise<UserPromptListData> {
+    if (!Array.isArray(items) || items.length < 1 || items.length > 4) {
+      throw new ApiException('Provide between 1 and 4 time-of-day prompts to save.', 400);
+    }
+    const normalized = items.map((entry) => {
+      if (!isTimeOfDay(entry.timeOfDay)) {
+        throw new ApiException('Invalid time-of-day slot.', 400);
+      }
+      return {
+        time_of_day: entry.timeOfDay,
+        prompt: validatePromptText(entry.prompt),
+        is_active: entry.isActive ?? true,
+      };
+    });
+    const res = await apiClient.put(Env.userPromptsPath, { items: normalized });
+    const json = ensureEnvelopeOkJson(res, 'Failed to save assistant prompts');
+    return parseUserPromptList(json);
+  },
+
+  async getCurrent(timezone?: string): Promise<CurrentUserPromptData> {
+    const tz = timezone?.trim();
+    const res = await apiClient.get(
+      `${Env.userPromptsPath}/current`,
+      tz ? { timezone: tz } : undefined,
+    );
+    const json = ensureEnvelopeOkJson(res, 'Failed to load current assistant prompt');
+    return parseCurrentUserPrompt(json);
+  },
+
+  async getBySlot(timeOfDay: TimeOfDay): Promise<UserPromptItem | null> {
+    if (!isTimeOfDay(timeOfDay)) {
+      throw new ApiException('Invalid time-of-day slot.', 400);
+    }
+    const res = await apiClient.get(`${Env.userPromptsPath}/${timeOfDay}`);
+    if (res.status === 404) return null;
+    const json = ensureEnvelopeOkJson(res, 'Failed to load assistant prompt');
+    return parseUserPromptItem(json);
+  },
+
+  async upsert(
+    timeOfDay: TimeOfDay,
+    payload: UserPromptUpsertPayload,
+  ): Promise<UserPromptItem> {
+    if (!isTimeOfDay(timeOfDay)) {
+      throw new ApiException('Invalid time-of-day slot.', 400);
+    }
+    const prompt = validatePromptText(payload.prompt);
+    const res = await apiClient.put(`${Env.userPromptsPath}/${timeOfDay}`, {
+      prompt,
+      is_active: payload.isActive ?? true,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to save assistant prompt');
+    const parsed = parseUserPromptItem(json);
+    if (!parsed) {
+      throw new ApiException('Invalid response when saving assistant prompt', res.status);
+    }
+    return parsed;
+  },
+
+  async remove(timeOfDay: TimeOfDay): Promise<string> {
+    if (!isTimeOfDay(timeOfDay)) {
+      throw new ApiException('Invalid time-of-day slot.', 400);
+    }
+    const res = await apiClient.delete(`${Env.userPromptsPath}/${timeOfDay}`);
+    const json = ensureEnvelopeOkJson(res, 'Failed to delete assistant prompt');
+    const map = asMap(json);
+    const dataMap = asMap(map?.data);
+    return (
+      (typeof dataMap?.message === 'string' && dataMap.message.trim()) ||
+      (typeof map?.message === 'string' && map.message.trim()) ||
+      'Assistant prompt deleted.'
+    );
+  },
+};
+
+export const BotRepository = {
+  async getStatus(): Promise<BotStatusData> {
+    const res = await apiClient.get(Env.botStatusPath, undefined, {
+      overrideBase: Env.proxyBase,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to check Telegram bot status');
+    return parseBotStatus(json);
+  },
+
+  async join(): Promise<BotJoinData> {
+    const res = await apiClient.get(Env.botJoinPath, undefined, {
+      overrideBase: Env.proxyBase,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to start Telegram bot join');
+    return parseBotJoin(json);
+  },
+
+  async leave(): Promise<BotLeaveData> {
+    const res = await apiClient.get(Env.botLeavePath, undefined, {
+      overrideBase: Env.proxyBase,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to leave Telegram bot');
+    return parseBotLeave(json);
+  },
+};
+
+
