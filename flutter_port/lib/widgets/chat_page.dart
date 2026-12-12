@@ -127,6 +127,22 @@ class _ChatPageState extends State<ChatPage> {
             children: [
               Builder(
                 builder: (context) {
+                  if (widget.turns.isEmpty && !widget.isSearching) {
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                      children: [
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 820),
+                            child: ChatEmpty(
+                              query: widget.topicTitle,
+                              onSelectSuggestion: widget.onSubmitFollowUp,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                   final hasLoadOlder = widget.hasOlderEntries &&
                       widget.onLoadOlderEntries != null;
                   final totalItems =
@@ -174,6 +190,7 @@ class _ChatPageState extends State<ChatPage> {
                             onRetry: widget.onRetryTurn != null
                                 ? () => widget.onRetryTurn!(turn)
                                 : null,
+                            onSelectSuggestion: widget.onSubmitFollowUp,
                           ),
                         ),
                       );

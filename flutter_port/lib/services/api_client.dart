@@ -71,8 +71,18 @@ class ApiClient {
   static Future<bool>? _refreshFuture;
 
   static void Function({bool tokenExpiredHint})? onSessionExpired;
+  static void Function()? onAuthUnavailable;
   static void Function()? onPasswordChangeRequired;
   static void Function(bool online)? onNetworkStatus;
+
+  static Future<void> _clearSessionForAuthUnavailableIfNeeded() async {
+    final hadSession = AuthStorage.isAuthenticated ||
+        AuthStorage.refreshToken != null ||
+        AuthStorage.userSummary != null;
+    if (!hadSession) return;
+    await AuthStorage.clear();
+    onAuthUnavailable?.call();
+  }
 
   static void clearGetCache() {
     _getCache.clear();
@@ -236,6 +246,11 @@ class ApiClient {
           isPasswordChangeRequiredResponse(response.statusCode, decoded)) {
         await AuthStorage.setMustChangePassword(true);
         onPasswordChangeRequired?.call();
+        return false;
+      }
+
+      if (isKeycloakNotConfiguredResponse(response.statusCode, decoded)) {
+        await _clearSessionForAuthUnavailableIfNeeded();
         return false;
       }
 
@@ -468,6 +483,20 @@ class ApiClient {
     final decoded = _decodeBody(response.body);
     final status = response.statusCode;
 
+    if (isKeycloakNotConfiguredResponse(status, decoded)) {
+      await _clearSessionForAuthUnavailableIfNeeded();
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'KEYCLOAK_NOT_CONFIGURED',
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Keycloak authentication is not configured.',
+        ),
+      );
+    }
+
     if (status >= 200 && status < 300) {
       return decoded;
     }
@@ -592,6 +621,20 @@ class ApiClient {
     onNetworkStatus?.call(true);
     final decoded = _decodeBody(response.body);
     final status = response.statusCode;
+
+    if (isKeycloakNotConfiguredResponse(status, decoded)) {
+      await _clearSessionForAuthUnavailableIfNeeded();
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'KEYCLOAK_NOT_CONFIGURED',
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Keycloak authentication is not configured.',
+        ),
+      );
+    }
 
     if (status >= 200 && status < 300) {
       return decoded;
@@ -743,6 +786,20 @@ class ApiClient {
     }
 
     final decoded = _decodeBody(bodyText);
+
+    if (isKeycloakNotConfiguredResponse(status, decoded)) {
+      await _clearSessionForAuthUnavailableIfNeeded();
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'KEYCLOAK_NOT_CONFIGURED',
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Keycloak authentication is not configured.',
+        ),
+      );
+    }
 
     if (status >= 200 && status < 300) {
       return decoded;

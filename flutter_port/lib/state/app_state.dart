@@ -8,6 +8,7 @@ import '../core/translations.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/repositories.dart';
+import '../utils/auth_flow_utils.dart';
 import '../utils/image_utils.dart';
 
 enum AppRouteType {
@@ -218,6 +219,7 @@ class AppState extends ChangeNotifier {
 
     // Wire ApiClient global callbacks
     ApiClient.onSessionExpired = _handleSessionExpired;
+    ApiClient.onAuthUnavailable = _handleAuthUnavailable;
     ApiClient.onPasswordChangeRequired = _handlePasswordChangeRequired;
     ApiClient.onNetworkStatus = _handleNetworkStatusSignal;
 
@@ -372,10 +374,34 @@ class AppState extends ChangeNotifier {
     } on ApiException catch (e) {
       if (e.isPasswordChangeRequired) {
         _handlePasswordChangeRequired();
+      } else if (e.code == 'KEYCLOAK_NOT_CONFIGURED' ||
+          isKeycloakNotConfiguredMessage(e.message)) {
+        _handleAuthUnavailable();
       }
     } catch (_) {
       // Keep cached user while offline
     }
+  }
+
+  void _handleAuthUnavailable() {
+    final hadSession = _user != null || AuthStorage.isAuthenticated;
+    unawaited(AuthStorage.clear());
+    _user = null;
+    _topics = const [];
+    _topicsTotal = 0;
+    _forcePasswordDialogOpen = false;
+    _pendingTempPassword = '';
+    _profileDialogOpen = false;
+    _mobileDrawerOpen = false;
+    ApiClient.clearGetCache();
+    if (hadSession) {
+      showToast(
+        t('auth_service_unavailable_logged_out'),
+        type: ToastType.error,
+      );
+    }
+    unawaited(refreshAds(silent: true));
+    _safeNotify();
   }
 
   void _handleSessionExpired({bool tokenExpiredHint = true}) {

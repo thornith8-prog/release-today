@@ -2,6 +2,7 @@ import { Env } from '../core/env';
 import { AuthStorage } from '../core/storage';
 import {
   extractMustChangePassword,
+  isKeycloakNotConfiguredResponse,
   isPasswordChangeRequiredResponse,
 } from '../utils/authFlowUtils';
 
@@ -19,6 +20,7 @@ class ApiClient {
   private inFlightGets = new Map<string, Promise<ApiResponse<unknown>>>();
   private currentUserIdGetter: (() => string | undefined) | null = null;
   private sessionExpiredHandler: (() => void) | null = null;
+  private authUnavailableHandler: (() => void) | null = null;
   private passwordChangeRequiredHandler: (() => void) | null = null;
   private networkStatusHandler: ((online: boolean) => void) | null = null;
 
@@ -48,6 +50,10 @@ class ApiClient {
 
   setSessionExpiredHandler(handler: (() => void) | null): void {
     this.sessionExpiredHandler = handler;
+  }
+
+  setAuthUnavailableHandler(handler: (() => void) | null): void {
+    this.authUnavailableHandler = handler;
   }
 
   setPasswordChangeRequiredHandler(handler: (() => void) | null): void {
@@ -135,6 +141,10 @@ class ApiClient {
           this.passwordChangeRequiredHandler?.();
           return false;
         }
+        if (isKeycloakNotConfiguredResponse(res.status, res.body)) {
+          this.clearSessionForAuthUnavailable();
+          return false;
+        }
         if (!res.ok || !res.body || typeof res.body !== 'object') {
           return false;
         }
@@ -184,6 +194,16 @@ class ApiClient {
     AuthStorage.clearTokens();
     if (hadSession) {
       this.sessionExpiredHandler?.();
+    }
+  }
+
+  private clearSessionForAuthUnavailable(): void {
+    const hadSession = Boolean(this.authToken || AuthStorage.accessToken || AuthStorage.user);
+    this.authToken = null;
+    this.mustChangePassword = false;
+    AuthStorage.clear();
+    if (hadSession) {
+      this.authUnavailableHandler?.();
     }
   }
 
@@ -336,6 +356,14 @@ class ApiClient {
     if (isPasswordChangeRequiredResponse(res.status, res.body)) {
       this.mustChangePassword = true;
       this.passwordChangeRequiredHandler?.();
+      return res;
+    }
+
+    if (isKeycloakNotConfiguredResponse(res.status, res.body)) {
+      this.clearSessionForAuthUnavailable();
+      if (!this.isPublicAuthEndpoint(path) && !this.isStrictAuthEndpoint(path) && hadToken) {
+        return this.rawFetch<T>(method, path, options);
+      }
       return res;
     }
 

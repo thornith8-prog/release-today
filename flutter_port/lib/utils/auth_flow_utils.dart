@@ -63,6 +63,15 @@ String _collectErrorSignals(Object? body) {
           if (nested[nk] is String) parts.add(nested[nk] as String);
         }
       }
+    } else if (val is List) {
+      for (final item in val) {
+        final nested = asMap(item);
+        if (nested != null) {
+          for (final nk in const ['msg', 'message', 'detail', 'error']) {
+            if (nested[nk] is String) parts.add(nested[nk] as String);
+          }
+        }
+      }
     }
   }
   final data = asMap(map['data']);
@@ -72,6 +81,31 @@ String _collectErrorSignals(Object? body) {
     }
   }
   return parts.join(' ').toUpperCase();
+}
+
+bool isKeycloakNotConfiguredMessage(String message) {
+  final upper = message.trim().toUpperCase();
+  if (upper.isEmpty) return false;
+  return (upper.contains('KEYCLOAK') && upper.contains('NOT CONFIGURED')) ||
+      upper.contains('KEYCLOAK_NOT_CONFIGURED') ||
+      upper.contains('KEYCLOAK AUTHENTICATION IS NOT CONFIGURED') ||
+      upper.contains('AUTHENTICATION IS NOT CONFIGURED');
+}
+
+bool isKeycloakNotConfiguredResponse(int? status, Object? body) {
+  if (status != null && status >= 200 && status < 300) {
+    final map = asMap(body);
+    final statusStr = (map?['status'] is String)
+        ? (map!['status'] as String).toLowerCase()
+        : '';
+    final codeVal = map?['code'];
+    final codeNum = codeVal is num ? codeVal.toInt() : 0;
+    if (statusStr != 'error' && codeNum < 400) {
+      return false;
+    }
+  }
+  final signals = _collectErrorSignals(body);
+  return isKeycloakNotConfiguredMessage(signals);
 }
 
 bool isTokenExpiredResponse(int? status, Object? body) {

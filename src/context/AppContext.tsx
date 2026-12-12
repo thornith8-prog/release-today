@@ -43,6 +43,7 @@ import {
   ensureAdSenseScriptLoaded,
   resolveEffectiveAdClient,
 } from '../utils/adsUtils';
+import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
 
@@ -464,10 +465,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       })
       .catch((err) => {
         if (cancelled) return;
+        const statusCode =
+          err && typeof err === 'object' && 'statusCode' in err ? err.statusCode : undefined;
+        const errMsg = err instanceof Error ? err.message : '';
         // If offline (no HTTP status), allow cached session until connectivity returns;
-        // if 401, apiClient's sessionExpiredHandler already clears the session.
-        if (err && typeof err === 'object' && 'statusCode' in err && err.statusCode === null) {
+        // if 401 or Keycloak unconfigured, apiClient clears the session and logs out.
+        if (statusCode === null) {
           verifiedSessionTokenRef.current = null;
+          return;
+        }
+        setSessionVerified(true);
+        if (
+          isKeycloakNotConfiguredMessage(errMsg) &&
+          (AuthStorage.accessToken || AuthStorage.user)
+        ) {
+          logout();
+          showToast(t('auth_service_unavailable_logged_out'));
         }
       });
 
@@ -664,6 +677,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTopics([]);
     setTopicsError(null);
     setTopicsHasMore(false);
+    setSessionExpiredNotice(null);
     AuthStorage.clear();
     setUser(null);
     if (location.pathname.startsWith('/topics/')) {
@@ -1191,11 +1205,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showToast(t('session_expired'));
       openAuthDialog('signIn');
     });
+    apiClient.setAuthUnavailableHandler(() => {
+      logout();
+      setSessionExpiredNotice(null);
+      setSessionVerified(true);
+      showToast(t('auth_service_unavailable_logged_out'));
+    });
     apiClient.setPasswordChangeRequiredHandler(() => {
       activatePasswordChangeGate();
     });
     return () => {
       apiClient.setSessionExpiredHandler(null);
+      apiClient.setAuthUnavailableHandler(null);
       apiClient.setPasswordChangeRequiredHandler(null);
     };
   }, [activatePasswordChangeGate, logout, openAuthDialog, showToast, t]);

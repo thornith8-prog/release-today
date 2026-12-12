@@ -130,7 +130,7 @@ export function ChatPage({
               </div>
             </div>
           ) : (
-            <ChatEmpty message={t('no_results_found')} />
+            <ChatEmpty message={t('no_results_found')} query={prompt} />
           )}
         </div>
 

@@ -193,22 +193,219 @@ class ChatErrorBanner extends StatelessWidget {
 }
 
 class ChatEmpty extends StatelessWidget {
-  const ChatEmpty({super.key});
+  const ChatEmpty({
+    super.key,
+    this.query,
+    this.onRetry,
+    this.onSelectSuggestion,
+  });
+
+  final String? query;
+  final VoidCallback? onRetry;
+  final ValueChanged<String>? onSelectSuggestion;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
+    final cleanQuery = (query ?? '').trim();
+    final heading = cleanQuery.isNotEmpty
+        ? state.t('no_results_title_query', {'query': cleanQuery})
+        : state.t('no_results_title');
+    final suggestions = [
+      state.t('starter_prompt_1'),
+      state.t('starter_prompt_2'),
+      state.t('starter_prompt_3'),
+      state.t('starter_prompt_4'),
+    ];
+    final tips = [
+      state.t('no_results_tip_1'),
+      state.t('no_results_tip_2'),
+      state.t('no_results_tip_3'),
+    ];
+
+    void triggerSuggestion(String q) {
+      if (onSelectSuggestion != null) {
+        onSelectSuggestion!(q);
+      } else {
+        state.openResults(query: q);
+      }
+    }
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: c.field,
-        borderRadius: BorderRadius.circular(14),
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.line),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(context.isDarkMode ? 48 : 10),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Text(
-        state.t('no_results_found'),
-        style: TextStyle(fontSize: 13.5, color: c.muted),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: c.accent.withAlpha(65)),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.search_off_rounded, size: 22, color: c.accent),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      heading,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: c.ink,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      state.t('no_results_found'),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: c.muted,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Divider(color: c.line.withAlpha(180), height: 1),
+          const SizedBox(height: 14),
+          Text(
+            state.t('no_results_tips_heading'),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: c.ink,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final tip in tips)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text(
+                '· $tip',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: c.muted,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Divider(color: c.line.withAlpha(180), height: 1),
+          const SizedBox(height: 14),
+          Text(
+            state.t('no_results_try_suggested'),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: c.ink,
+            ),
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final twoCols = constraints.maxWidth >= 480;
+              final itemWidth = twoCols
+                  ? (constraints.maxWidth - 8) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in suggestions)
+                    SizedBox(
+                      width: itemWidth,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => triggerSuggestion(s),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  s,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: c.ink,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.north_east_rounded,
+                                size: 15,
+                                color: c.muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          Divider(color: c.line.withAlpha(180), height: 1),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              if (onRetry != null)
+                PillButton(
+                  label: state.t('retry'),
+                  icon: Icons.refresh_rounded,
+                  compact: true,
+                  onPressed: onRetry,
+                ),
+              PillButton(
+                label: state.t('browse_latest_news'),
+                icon: Icons.newspaper_rounded,
+                variant: PillButtonVariant.outlined,
+                compact: true,
+                onPressed: () => state.openPage(AppRouteType.more),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -220,11 +417,13 @@ class ChatTurnView extends StatelessWidget {
     required this.turn,
     this.animateStream = true,
     this.onRetry,
+    this.onSelectSuggestion,
   });
 
   final ChatTurn turn;
   final bool animateStream;
   final VoidCallback? onRetry;
+  final ValueChanged<String>? onSelectSuggestion;
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +446,11 @@ class ChatTurnView extends StatelessWidget {
           else if (turn.error != null)
             ChatErrorBanner(message: turn.error!, onRetry: onRetry)
           else if (turn.articles.isEmpty)
-            const ChatEmpty()
+            ChatEmpty(
+              query: turn.prompt,
+              onRetry: onRetry,
+              onSelectSuggestion: onSelectSuggestion,
+            )
           else
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

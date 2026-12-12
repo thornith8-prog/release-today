@@ -44,6 +44,15 @@ function collectErrorSignals(body: unknown): string {
       }
     }
   }
+  if (Array.isArray(map.detail)) {
+    for (const item of map.detail) {
+      const nested = asRecord(item);
+      if (nested) {
+        if (typeof nested.msg === 'string') parts.push(nested.msg);
+        if (typeof nested.message === 'string') parts.push(nested.message);
+      }
+    }
+  }
   const data = asRecord(map.data);
   if (data) {
     for (const key of ['code', 'error', 'error_code', 'detail', 'message']) {
@@ -51,6 +60,33 @@ function collectErrorSignals(body: unknown): string {
     }
   }
   return parts.join(' ').toUpperCase();
+}
+
+export function isKeycloakNotConfiguredMessage(message: string): boolean {
+  const upper = message.trim().toUpperCase();
+  if (!upper) return false;
+  return (
+    (upper.includes('KEYCLOAK') && upper.includes('NOT CONFIGURED')) ||
+    upper.includes('KEYCLOAK_NOT_CONFIGURED') ||
+    upper.includes('KEYCLOAK AUTHENTICATION IS NOT CONFIGURED') ||
+    upper.includes('AUTHENTICATION IS NOT CONFIGURED')
+  );
+}
+
+export function isKeycloakNotConfiguredResponse(
+  status: number | null,
+  body: unknown,
+): boolean {
+  if (status !== null && status >= 200 && status < 300) {
+    const map = asRecord(body);
+    const statusStr = typeof map?.status === 'string' ? map.status.toLowerCase() : '';
+    const codeNum = typeof map?.code === 'number' ? map.code : 0;
+    if (statusStr !== 'error' && codeNum < 400) {
+      return false;
+    }
+  }
+  const signals = collectErrorSignals(body);
+  return isKeycloakNotConfiguredMessage(signals);
 }
 
 export function isPasswordChangeRequiredResponse(

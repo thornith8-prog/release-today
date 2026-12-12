@@ -1,9 +1,12 @@
 import React, { Fragment, useEffect, useState } from 'react';
 import {
   AlertCircle,
-  MessageSquare,
+  ArrowUpRight,
+  Newspaper,
   RefreshCw,
+  SearchX,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { ArticleData, ChatTurn } from '../types/models';
 import { AiAssistantIcon } from './AiAssistantIcon';
@@ -164,11 +167,101 @@ export function ChatErrorBanner({
   );
 }
 
-export function ChatEmpty({ message }: { message: string }) {
+const SUGGESTION_KEYS = [
+  'starter_prompt_1',
+  'starter_prompt_2',
+  'starter_prompt_3',
+  'starter_prompt_4',
+] as const;
+
+export function ChatEmpty({
+  message,
+  query,
+  onRetry,
+}: {
+  message?: string;
+  query?: string;
+  onRetry?: () => void;
+}) {
+  const navigate = useNavigate();
+  const { submitSearch, t } = useApp();
+  const cleanQuery = query?.trim() ?? '';
+  const heading = cleanQuery
+    ? t('no_results_title_query', { query: cleanQuery })
+    : t('no_results_title');
+  const description = message?.trim() || t('no_results_found');
+
   return (
-    <div className="my-2 inline-flex max-w-full flex-col items-start rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)] p-[18px]">
-      <MessageSquare className="h-7 w-7 text-[var(--color-muted)]" />
-      <p className="mt-2.5 text-sm text-[var(--color-muted)] break-words">{message}</p>
+    <div className="my-2 w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.05)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.3)]">
+      <div className="flex items-start gap-3.5">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+          <SearchX className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base sm:text-[17px] font-bold leading-snug text-[var(--color-ink)] break-words">
+            {heading}
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)] break-words">
+            {description}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 border-t border-[var(--color-line)]/70 pt-4">
+        <p className="text-xs font-semibold tracking-wide text-[var(--color-ink)]">
+          {t('no_results_tips_heading')}
+        </p>
+        <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-[var(--color-muted)]">
+          <li>· {t('no_results_tip_1')}</li>
+          <li>· {t('no_results_tip_2')}</li>
+          <li>· {t('no_results_tip_3')}</li>
+        </ul>
+      </div>
+
+      <div className="mt-5 border-t border-[var(--color-line)]/70 pt-4">
+        <p className="text-xs font-semibold tracking-wide text-[var(--color-ink)]">
+          {t('no_results_try_suggested')}
+        </p>
+        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {SUGGESTION_KEYS.map((key) => {
+            const suggestion = t(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => submitSearch(suggestion)}
+                className="group flex min-h-[42px] items-center justify-between gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-[13px] font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-accent-soft)]/45 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              >
+                <span className="min-w-0 flex-1 break-words leading-snug">
+                  {suggestion}
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-accent)]" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[var(--color-line)]/70 pt-4">
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[var(--color-accent)] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>{t('retry')}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => navigate('/more')}
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-accent)]/50 hover:bg-[var(--color-field)] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+        >
+          <Newspaper className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+          <span>{t('browse_latest_news')}</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -254,7 +347,11 @@ export function ChatTurnView({
         ) : turn.error && turn.articles.length === 0 ? (
           <ChatErrorBanner message={turn.error} onRetry={() => onRetry(turn)} />
         ) : turn.articles.length === 0 ? (
-          <ChatEmpty message={t('no_results_found')} />
+          <ChatEmpty
+            message={t('no_results_found')}
+            query={turn.prompt}
+            onRetry={() => onRetry(turn)}
+          />
         ) : (
           <ChatBubble role="assistant">
             <ChatAssistantHeader
