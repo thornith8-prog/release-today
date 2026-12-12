@@ -129,7 +129,7 @@ class _ProfileMenuCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: c.surface,
+        color: c.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.line),
         boxShadow: [
@@ -293,7 +293,7 @@ class _ProfileMenuItem extends StatelessWidget {
     final iconColor = danger
         ? c.danger
         : active
-            ? c.ink
+            ? c.accent
             : c.muted;
 
     return InkWell(
@@ -303,7 +303,7 @@ class _ProfileMenuItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: active ? c.ink.withAlpha(20) : Colors.transparent,
+          color: active ? c.accentSoft : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(

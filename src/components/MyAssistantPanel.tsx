@@ -578,14 +578,16 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
   return (
     <div className="mt-4 space-y-5">
       {/* Overview & Telegram Bot Status / Join-Leave Card */}
-      <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-5">
+      <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 flex-1">
-            <h2 className="inline-flex items-center gap-2 text-base sm:text-lg font-semibold tracking-tight text-[var(--color-ink)]">
-              <AiAssistantIcon className="h-5 w-5 shrink-0 text-[var(--color-badge)]" />
+            <h2 className="inline-flex items-center gap-2.5 text-base sm:text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+                <AiAssistantIcon className="h-4.5 w-4.5" />
+              </span>
               <span>{t('assistant_title')}</span>
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted)] break-words">
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)] break-words">
               {t('assistant_subtitle')}
             </p>
 
@@ -706,7 +708,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
                   onClick={() => void checkBotStatus('refresh')}
                   aria-label={t('assistant_refresh')}
                   title={t('assistant_refresh')}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -725,7 +727,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
 
       {/* State 1: Checking /v1/status */}
       {isCheckingStatus ? (
-        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6">
+        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-6">
           <div className="flex items-center gap-2.5 text-sm text-[var(--color-muted)]">
             <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent)]" />
             <span>{t('assistant_bot_checking')}</span>
@@ -747,7 +749,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
         />
       ) : !isJoined ? (
         /* State 3: Not joined yet -> show Join flow, keep prompt editors hidden until joined */
-        <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5 sm:p-6">
+        <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-5 sm:p-6">
           {pendingJoinUrl ? (
             <div className="space-y-4">
               <div>
@@ -775,7 +777,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
                   type="button"
                   disabled={isRefreshing || isCheckingStatus}
                   onClick={() => void checkBotStatus('manual')}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 px-4 text-sm font-medium text-[var(--color-ink)] whitespace-nowrap transition-colors hover:bg-[var(--color-field)] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-ink)] whitespace-nowrap transition-colors hover:bg-[var(--color-field)] disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -795,15 +797,15 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 border-t border-[var(--color-line)]/60 pt-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 border-t border-[var(--color-line)]/70 pt-4">
                 {SLOT_CONFIG.map((item) => {
                   const Icon = item.icon;
                   return (
                     <div
                       key={item.slot}
-                      className="flex items-start gap-2 rounded-xl border border-[var(--color-line)]/80 bg-[var(--color-field)]/45 p-3"
+                      className="flex items-start gap-2 rounded-xl border border-[var(--color-line)]/80 bg-[var(--color-surface)] p-3"
                     >
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge)]" />
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent)]" />
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[var(--color-ink)]">
                           {t(item.labelKey)}
@@ -841,7 +843,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
         </section>
       ) : isLoadingPrompts ? (
         /* State 4a: Joined -> loading all prompts */
-        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6">
+        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-6">
           <div className="flex items-center gap-2.5 text-sm text-[var(--color-muted)]">
             <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent)]" />
             <span>{t('assistant_loading')}</span>
@@ -925,16 +927,22 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
               return (
                 <article
                   key={item.slot}
-                  className={`flex flex-col rounded-2xl border bg-[var(--color-surface)] p-4 sm:p-5 ${
+                  className={`flex flex-col rounded-2xl border bg-[var(--color-card)] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] ${
                     isNow
-                      ? 'border-[var(--color-accent)]'
+                      ? 'border-[var(--color-accent)] ring-1 ring-[var(--color-accent)]/20'
                       : 'border-[var(--color-line)]'
                   }`}
                 >
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-3 border-b border-[var(--color-line)]/70 pb-3">
                     <div className="flex min-w-0 items-start gap-2.5">
-                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-field)] text-[var(--color-badge)]">
+                      <div
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                          isNow
+                            ? 'border-[var(--color-accent)]/30 bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-badge)]'
+                        }`}
+                      >
                         <Icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
@@ -1053,7 +1061,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
                               type="button"
                               disabled={isPromptBusy}
                               onClick={() => updateDraft(item.slot, { prompt: text })}
-                              className="group flex w-full items-start justify-between gap-2 rounded-lg border border-[var(--color-line)]/80 bg-[var(--color-field)]/45 px-2.5 py-2 text-left transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
+                              className="group flex w-full items-start justify-between gap-2 rounded-lg border border-[var(--color-line)]/80 bg-[var(--color-surface)] px-2.5 py-2 text-left transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-accent-soft)]/35 cursor-pointer disabled:opacity-50"
                             >
                               <span className="min-w-0 flex-1 line-clamp-2 text-xs leading-snug text-[var(--color-ink)] break-words">
                                 {text}

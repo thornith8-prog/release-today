@@ -632,7 +632,7 @@ class AppState extends ChangeNotifier {
       final res = await NewsRepository.latest(
         page: 1,
         limit: 12,
-        explain: false,
+        explain: true,
       );
       _homeArticles = res.data;
       _homeError = null;

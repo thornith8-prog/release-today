@@ -36,10 +36,11 @@ export function HomePage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-[1060px] flex-col px-3 sm:px-6 lg:px-10">
+      <div className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col px-3 sm:px-6 lg:px-10">
         <AdPlacementArea placement="header" className="pt-3" />
 
-        <div className="pt-4 sm:pt-5">
+        {/* Latest News Section */}
+        <section className="pt-4 sm:pt-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="min-w-0 text-lg sm:text-[22px] font-semibold tracking-tight text-[var(--color-ink)] break-words">
               {t('the_latest_news')}
@@ -47,7 +48,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => navigate('/more')}
-              className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[var(--color-badge)] hover:bg-[var(--color-field)] transition-colors cursor-pointer"
+              className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-[var(--color-badge)] hover:bg-[var(--color-accent-soft)]/70 transition-colors cursor-pointer"
             >
               {t('more')}
             </button>
@@ -66,7 +67,7 @@ export function HomePage() {
             ) : (
               <div
                 data-testid="home-latest-news-carousel"
-                className="flex h-[172px] sm:h-[204px] gap-3.5 overflow-x-auto pb-4 snap-x snap-mandatory"
+                className="flex h-[176px] sm:h-[208px] gap-3.5 overflow-x-auto pb-4 snap-x snap-mandatory"
               >
                 {homeArticles.map((article, idx) => {
                   const itemKey = `${article.id ?? article.url ?? 'home-art'}-${idx}`;
@@ -85,7 +86,7 @@ export function HomePage() {
                           occurrenceIndex={Math.floor(idx / 2)}
                           fullWidth={false}
                           className="contents"
-                          slotClassName="flex h-full w-[220px] sm:w-[260px] lg:w-[290px] shrink-0 snap-start flex-col justify-center rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)]/50 p-2"
+                          slotClassName="flex h-full w-[220px] sm:w-[260px] lg:w-[290px] shrink-0 snap-start flex-col justify-center rounded-[14px] border border-[var(--color-line)] bg-[var(--color-card)] p-2"
                         />
                       )}
                     </Fragment>
@@ -95,7 +96,7 @@ export function HomePage() {
             )}
           </div>
 
-          <div className="my-3 sm:my-4 h-px bg-[var(--color-line)]/80" />
+          <div className="my-4 h-px bg-[var(--color-line)]/80" />
 
           <h2 className="text-lg sm:text-[22px] font-semibold tracking-tight text-[var(--color-ink)] break-words">
             {t('truth_by_partner')}
@@ -107,7 +108,7 @@ export function HomePage() {
             ) : partnersError ? (
               <ErrorView message={partnersError} onRetry={loadPartners} />
             ) : partners.length === 0 ? null : (
-              <div className="flex h-[70px] items-center gap-3 overflow-x-auto">
+              <div className="flex h-[74px] items-center gap-3 overflow-x-auto px-0.5">
                 {partners.map((partner, idx) => (
                   <PartnerCircle
                     key={`${partner.id ?? partner.url ?? 'partner'}-${idx}`}
@@ -117,21 +118,24 @@ export function HomePage() {
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Chat AI Prompt Focal Section */}
-        <div className="flex flex-1 flex-col items-center justify-center py-6 sm:py-10 text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-2 shadow-sm">
-            <BrandLogo className="h-12 w-12" />
+        <AdPlacementArea placement="feed" maxSlots={1} className="pt-4" />
+
+        {/* Centered Editorial Prompt Starter Section (previous layout with Cobalt Neural styling) */}
+        <section className="mt-auto flex flex-col items-center justify-center py-6 sm:py-8 text-center">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_4px_14px_-4px_rgba(79,70,229,0.16)]">
+            <BrandLogo className="h-7 w-7" />
           </div>
-          <h1 className="max-w-xl text-balance text-[24px] sm:text-[32px] lg:text-[38px] font-semibold leading-[1.2] tracking-tight text-[var(--color-ink)]">
+
+          <h1 className="text-balance text-[22px] sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)]">
             {t('find_latest_news')}
           </h1>
-          <p className="mt-2 max-w-lg text-sm sm:text-[15px] leading-relaxed text-[var(--color-muted)]">
+          <p className="mt-1.5 max-w-lg text-xs sm:text-sm leading-relaxed text-[var(--color-muted)]">
             {t('ai_news_subtitle')}
           </p>
 
-          <div className="mt-5 grid w-full max-w-[760px] grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-5 grid w-full max-w-[720px] grid-cols-1 gap-2.5 sm:grid-cols-2">
             {STARTER_KEYS.map((key) => {
               const promptText = t(key);
               return (
@@ -139,7 +143,7 @@ export function HomePage() {
                   key={key}
                   type="button"
                   onClick={() => submitSearch(promptText)}
-                  className="group flex items-center justify-between gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left text-[13px] sm:text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-field)]/70 cursor-pointer"
+                  className="group flex items-center justify-between gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] px-4 py-3 text-left text-[13px] font-medium text-[var(--color-ink)] shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] transition-all hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-accent-soft)]/45 cursor-pointer"
                 >
                   <span className="min-w-0 flex-1 break-words leading-snug">
                     {promptText}
@@ -149,9 +153,8 @@ export function HomePage() {
               );
             })}
           </div>
-        </div>
+        </section>
 
-        <AdPlacementArea placement="feed" maxSlots={1} className="pb-4" />
         <AdPlacementArea placement="footer" className="pb-4" />
       </div>
     </div>

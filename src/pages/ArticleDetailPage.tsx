@@ -231,9 +231,9 @@ export function ArticleDetailPage() {
         </div>
 
         {article ? (
-          <div>
+          <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
             {article.imageUrl && (
-              <div className="relative mb-4 h-[200px] sm:h-[260px] md:h-[300px] w-full overflow-hidden rounded-xl bg-[var(--color-field)]">
+              <div className="relative mb-5 h-[200px] sm:h-[260px] md:h-[300px] w-full overflow-hidden rounded-xl bg-[var(--color-field)]">
                 <ArticleImage
                   src={article.imageUrl}
                   alt={article.title ?? 'Article'}
@@ -262,7 +262,7 @@ export function ArticleDetailPage() {
             )}
 
             {article.summary && article.summary.length > 0 && (
-              <p className="mt-3 text-sm sm:text-[15px] leading-[1.65] text-[var(--color-ink)]/90 break-words [overflow-wrap:anywhere]">
+              <p className="mt-3.5 text-sm sm:text-[15px] leading-[1.65] text-[var(--color-ink)]/90 break-words [overflow-wrap:anywhere]">
                 {article.summary}
               </p>
             )}

@@ -61,10 +61,10 @@ class _ResultTileState extends State<ResultTile> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: _hovered ? c.field : c.surface,
+            color: _hovered ? c.field : c.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _hovered ? c.accent.withAlpha(90) : c.line,
+              color: _hovered ? c.accent.withAlpha(115) : c.line,
             ),
           ),
           child: Row(
@@ -96,7 +96,7 @@ class _ResultTileState extends State<ResultTile> {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: c.ink,
+                              color: _hovered ? c.accent : c.ink,
                               height: 1.35,
                             ),
                           ),
@@ -144,7 +144,7 @@ class _ResultTileState extends State<ResultTile> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: c.ink,
+                                  color: c.badge,
                                 ),
                               ),
                             ),

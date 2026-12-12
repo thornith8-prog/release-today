@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
-import 'brand_logo.dart';
+import 'ai_assistant_icon.dart';
 
 /// Rounded 24px prompt search bar matching React `PromptSearchBar.tsx`.
 /// Supports multiline auto-grow, Enter to submit / Shift+Enter for newline on desktop.
@@ -93,18 +93,20 @@ class _PromptSearchBarState extends State<PromptSearchBar> {
       children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
           decoration: BoxDecoration(
-            color: c.surface,
+            color: c.card,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: _focused ? c.accent : c.line,
-              width: _focused ? 1.3 : 1.0,
+              width: _focused ? 1.5 : 1.0,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(context.isDarkMode ? 72 : 16),
-                blurRadius: 16,
+                color: _focused
+                    ? c.accent.withAlpha(context.isDarkMode ? 55 : 28)
+                    : Colors.black.withAlpha(context.isDarkMode ? 72 : 16),
+                blurRadius: _focused ? 22 : 16,
                 offset: const Offset(0, 6),
               ),
             ],
@@ -112,9 +114,19 @@ class _PromptSearchBarState extends State<PromptSearchBar> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(bottom: 5),
-                child: BrandLogo(size: 24),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: c.accentSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: c.accent.withAlpha(55)),
+                  ),
+                  alignment: Alignment.center,
+                  child: AiAssistantIcon(size: 18, color: c.accent),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(

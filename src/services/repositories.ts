@@ -360,7 +360,7 @@ function normalizeSharePlatform(platform?: string): string {
 }
 
 export const NewsRepository = {
-  async latest(page = 1, limit = 10, explain = false): Promise<ArticlesResponse> {
+  async latest(page = 1, limit = 10, explain = true): Promise<ArticlesResponse> {
     const safePage = Number.isFinite(page) && page >= 1 ? Math.trunc(page) : 1;
     const params: Record<string, number | boolean> = {
       page: safePage,

@@ -268,7 +268,7 @@ class _AnimatedSidebarTileState extends State<AnimatedSidebarTile>
                           child: Icon(
                             widget.icon,
                             size: 18,
-                            color: widget.isActive ? c.ink : c.muted,
+                            color: widget.isActive ? c.accent : c.muted,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -548,7 +548,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
     final isDark = context.isDarkMode;
     final baseColor = c.field;
     final highlightColor =
-        isDark ? const Color(0xFF2B2B32) : const Color(0xFFE6E6EA);
+        isDark ? const Color(0xFF1E2842) : const Color(0xFFE0E7F5);
 
     return AnimatedBuilder(
       animation: _controller,
@@ -731,7 +731,7 @@ class _AiTextShimmerState extends State<AiTextShimmer>
               return LinearGradient(
                 begin: Alignment(pos - 0.5, 0),
                 end: Alignment(pos + 0.5, 0),
-                colors: [c.muted, c.ink, c.muted],
+                colors: [c.muted, c.accent, c.muted],
                 stops: const [0.0, 0.5, 1.0],
               ).createShader(bounds);
             },

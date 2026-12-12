@@ -1,6 +1,7 @@
 import { ArrowRight, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { AiAssistantIcon } from '../components/AiAssistantIcon';
 
 export function SettingPage() {
   const navigate = useNavigate();
@@ -15,21 +16,26 @@ export function SettingPage() {
     <div className="h-full w-full overflow-y-auto">
       <div className="page-enter mx-auto w-full max-w-[1160px] px-4 py-7 pb-14 sm:px-6 lg:px-8">
         <div className="pb-6 border-b border-[var(--color-line)]">
-          <div className="max-w-2xl">
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)] [text-wrap:balance]">
-              {t('setting_page_title')}
-            </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">
-              {t('setting_page_subtitle')}
-            </p>
+          <div className="flex items-start gap-3.5 max-w-2xl">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+              <AiAssistantIcon className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)] [text-wrap:balance]">
+                {t('setting_page_title')}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">
+                {t('setting_page_subtitle')}
+              </p>
+            </div>
           </div>
         </div>
 
         <section
           data-testid="setting-coming-soon"
-          className="mt-8 max-w-xl rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/50 p-8 sm:p-10"
+          className="mt-8 max-w-xl rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-8 sm:p-10 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
             <Settings className="h-5 w-5" strokeWidth={1.75} />
           </div>
 
@@ -46,7 +52,7 @@ export function SettingPage() {
               type="button"
               data-testid="setting-open-memory-btn"
               onClick={() => go('/memory')}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-sm font-semibold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
             >
               <span>{t('setting_open_memory')}</span>
               <ArrowRight className="h-4 w-4" />

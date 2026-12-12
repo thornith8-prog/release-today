@@ -55,7 +55,7 @@ export const NewsCard = memo(function NewsCard({
           handleOpen();
         }
       }}
-      className="group relative h-full w-full shrink-0 overflow-hidden rounded-[10px] border border-[var(--color-line)] bg-[#0A0E28] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+      className="group relative h-full w-full shrink-0 overflow-hidden rounded-[14px] border border-[var(--color-line)] bg-[#070B16] text-left shadow-xs transition-[border-color,transform] duration-200 hover:border-[var(--color-accent)]/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
     >
       {/* Background image */}
       {article.imageUrl && (
@@ -65,40 +65,45 @@ export const NewsCard = memo(function NewsCard({
           priority={priority}
           width={290}
           height={204}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
         />
       )}
 
-      {/* Bottom gradient scrim */}
+      {/* Measured contrast scrim */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(to top, rgba(10, 14, 40, 0.85) 0%, rgba(10, 14, 40, 0) 55%)',
+            'linear-gradient(to top, rgba(7, 11, 22, 0.92) 0%, rgba(7, 11, 22, 0.45) 45%, rgba(7, 11, 22, 0.08) 100%)',
         }}
       />
 
       {/* Top-left share button */}
-      <div className="absolute top-1 left-1 z-20">
+      <div className="absolute top-1.5 left-1.5 z-20">
         <ArticleShareButton article={article} />
       </div>
 
-      {/* Top-right date badge */}
+      {/* Top-right date overlay */}
       {formattedDate && (
-        <div className="absolute top-[5px] right-2 z-10 rounded-[6px] bg-black/45 px-1.5 py-0.5 text-[12px] sm:text-[14px] font-bold leading-tight text-white">
+        <div className="absolute top-2 right-2 z-10 rounded-md bg-black/50 px-2 py-0.5 text-[11px] sm:text-xs font-semibold tabular-nums leading-tight text-white/95 backdrop-blur-sm">
           {formattedDate}
         </div>
       )}
 
       {/* Bottom-left title container */}
-      <div className="absolute bottom-2.5 left-2.5 right-11 sm:right-14 z-10 rounded-md bg-black/35 px-2 py-1.5 backdrop-blur-[3px]">
-        <p className="line-clamp-3 text-[13.5px] sm:text-[15px] font-medium leading-[1.3] text-white break-words">
+      <div className="absolute bottom-2.5 left-2.5 right-12 sm:right-14 z-10">
+        {article.source && (
+          <p className="mb-0.5 truncate text-[11px] font-semibold tracking-wide text-[#A5B4FC]">
+            {article.source}
+          </p>
+        )}
+        <p className="line-clamp-2 sm:line-clamp-3 text-[13.5px] sm:text-[14.5px] font-semibold leading-[1.3] text-white break-words drop-shadow-xs">
           {article.title ?? ''}
         </p>
       </div>
 
       {/* Bottom-right source logo */}
-      <div className="absolute right-2 bottom-2 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center overflow-hidden rounded-full bg-[var(--color-accent)]">
+      <div className="absolute right-2.5 bottom-2.5 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-white/95 dark:bg-[#101623]/95 shadow-sm">
         {article.logoUrl ? (
           <ArticleImage
             src={article.logoUrl}

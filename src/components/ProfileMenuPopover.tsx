@@ -113,7 +113,7 @@ export function ProfileMenuPopover({
   const itemClass = (active = false) =>
     `group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] cursor-pointer ${
       active
-        ? 'bg-[var(--color-ink)]/[0.08] font-semibold text-[var(--color-ink)]'
+        ? 'bg-[var(--color-accent)]/[0.11] font-semibold text-[var(--color-badge)]'
         : 'font-medium text-[var(--color-ink)]/90 hover:bg-[var(--color-field)] hover:text-[var(--color-ink)]'
     }`;
 
@@ -128,9 +128,9 @@ export function ProfileMenuPopover({
         bottom: `${position.bottom}px`,
         width: `${position.width}px`,
       }}
-      className="profile-menu-in fixed z-50 overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_12px_36px_-6px_rgba(0,0,0,0.16),0_2px_10px_rgba(0,0,0,0.06)] dark:shadow-[0_16px_42px_-6px_rgba(0,0,0,0.58)]"
+      className="profile-menu-in fixed z-50 overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_14px_38px_-6px_rgba(15,23,42,0.18),0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_18px_46px_-6px_rgba(0,0,0,0.68)]"
     >
-      {/* Compact Gemini-style account header */}
+      {/* Compact account header */}
       <div className="flex items-center gap-3 border-b border-[var(--color-line)]/80 px-4 py-3.5">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-sm font-semibold text-white">
           {user.avatarUrl && !avatarFailed ? (
@@ -184,7 +184,7 @@ export function ProfileMenuPopover({
             active={isMemory}
             className={`h-[18px] w-[18px] shrink-0 transition-colors ${
               isMemory
-                ? 'text-[var(--color-ink)]'
+                ? 'text-[var(--color-accent)]'
                 : 'text-[var(--color-muted)] group-hover:text-[var(--color-ink)]'
             }`}
           />
@@ -201,7 +201,7 @@ export function ProfileMenuPopover({
           <Settings
             className={`h-[18px] w-[18px] shrink-0 transition-colors ${
               isSettings
-                ? 'text-[var(--color-ink)]'
+                ? 'text-[var(--color-accent)]'
                 : 'text-[var(--color-muted)] group-hover:text-[var(--color-ink)]'
             }`}
             strokeWidth={1.85}

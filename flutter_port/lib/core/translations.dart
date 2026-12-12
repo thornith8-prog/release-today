@@ -149,7 +149,7 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'starter_prompt_3': 'Global headlines today',
     'starter_prompt_4': 'Climate & clean energy',
     'shift_enter_hint': 'Enter to send · Shift+Enter for new line',
-    'agent_title': 'News Research Agent',
+    'agent_title': 'News Assistant Agent',
     'agent_subtitle':
         'Delegate multi-step news research, cross-source verification, and topic briefings powered by live search.',
     'agent_mode_briefing': 'Deep Briefing',
@@ -191,6 +191,99 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'agent_key_highlights': 'Key headlines discovered',
     'agent_no_articles_note':
         'No matching articles were returned for this query. Try broadening the topic or switching to Trend Scan.',
+    'agent_tab_research': 'News Search',
+    'agent_tab_assistant': 'My Assistant',
+    'assistant_title': 'My Assistant',
+    'assistant_subtitle':
+        'Write personalized news instructions for each part of your day. Your assistant follows the active prompt for the current time window and delivers briefings directly to your Telegram Bot.',
+    'assistant_telegram_btn': 'Open Telegram Bot',
+    'assistant_telegram_hint':
+        'Connect your account to receive scheduled daily briefings on Telegram.',
+    'assistant_current_slot_label': 'Current window',
+    'assistant_configured_summary': '{active} of 4 active',
+    'assistant_refresh': 'Refresh',
+    'assistant_slot_morning': 'Morning',
+    'assistant_slot_morning_hours': '05:00 – 11:59',
+    'assistant_slot_afternoon': 'Afternoon',
+    'assistant_slot_afternoon_hours': '12:00 – 16:59',
+    'assistant_slot_evening': 'Evening',
+    'assistant_slot_evening_hours': '17:00 – 20:59',
+    'assistant_slot_night': 'Night',
+    'assistant_slot_night_hours': '21:00 – 04:59',
+    'assistant_status_active': 'Active',
+    'assistant_status_paused': 'Paused',
+    'assistant_status_empty': 'Not set',
+    'assistant_status_unsaved': 'Unsaved',
+    'assistant_active_now': 'Now',
+    'assistant_toggle_label': 'Enable this slot',
+    'assistant_prompt_label': 'Assistant instruction',
+    'assistant_prompt_placeholder':
+        'Example: Summarize top Cambodia economy, AI, and regional headlines in 5 concise bullet points with source links…',
+    'assistant_char_count': '{count} / {max}',
+    'assistant_templates_label': 'Quick-start ideas',
+    'assistant_use_template': 'Use',
+    'assistant_tpl_morning_1':
+        'Give me a 5-bullet morning briefing on Cambodia business, ASEAN trade, and global technology headlines with primary source links.',
+    'assistant_tpl_morning_2':
+        'Summarize the most important overnight international markets and AI developments I should know before starting work.',
+    'assistant_tpl_afternoon_1':
+        'Check for breaking midday updates on finance, startups, and regional policy changes, highlighting what changed since this morning.',
+    'assistant_tpl_afternoon_2':
+        'Give me a concise midday digest of top technology and clean energy stories published in the last 6 hours.',
+    'assistant_tpl_evening_1':
+        'Wrap up today’s biggest verified stories across Cambodia and global affairs with 3 key takeaways and why they matter.',
+    'assistant_tpl_evening_2':
+        'Summarize today’s market close, major tech announcements, and notable investigative reports in a quick evening read.',
+    'assistant_tpl_night_1':
+        'Prepare a calm late-night recap of the day’s top 3 deep-dive stories and preview key events to watch tomorrow.',
+    'assistant_tpl_night_2':
+        'Highlight global science, climate, and long-form analysis published today in 4 short paragraphs.',
+    'assistant_save_slot': 'Save slot',
+    'assistant_saving': 'Saving…',
+    'assistant_save_all': 'Save all ({count})',
+    'assistant_test_research': 'Run in News Search',
+    'assistant_delete': 'Delete',
+    'assistant_confirm_delete': 'Confirm delete',
+    'assistant_cancel': 'Cancel',
+    'assistant_schedule_heading': 'Daily schedule overview',
+    'assistant_schedule_empty_slot':
+        'No prompt configured for this time window yet.',
+    'assistant_updated_at': 'Updated {time}',
+    'assistant_loading': 'Loading your assistant schedule…',
+    'assistant_load_error':
+        'Unable to load your assistant prompts. Please try again.',
+    'assistant_validation_empty':
+        'Write an instruction before saving this slot.',
+    'assistant_toast_saved': '{slot} assistant prompt saved.',
+    'assistant_toast_saved_all': 'Saved {count} assistant prompts.',
+    'assistant_toast_deleted': '{slot} assistant prompt deleted.',
+    'assistant_toast_toggled_on': '{slot} prompt enabled.',
+    'assistant_toast_toggled_off': '{slot} prompt paused.',
+    'assistant_bot_checking': 'Checking your Telegram Bot connection…',
+    'assistant_bot_status_error':
+        'Unable to check Telegram Bot status. Please try again.',
+    'assistant_bot_connected': 'Telegram connected',
+    'assistant_bot_not_connected': 'Telegram not connected',
+    'assistant_bot_join_btn': 'Join Telegram Bot',
+    'assistant_bot_joining': 'Connecting…',
+    'assistant_bot_leave_btn': 'Leave Bot',
+    'assistant_bot_confirm_leave': 'Confirm leave',
+    'assistant_bot_leaving': 'Leaving…',
+    'assistant_bot_join_card_title':
+        'Join the Telegram Bot to unlock your daily prompts',
+    'assistant_bot_join_card_desc':
+        'Connect your account with our Telegram Bot first. Once you join, all four daily prompt editors (Morning, Afternoon, Evening, and Night) will appear here so you can customize your briefings.',
+    'assistant_bot_pending_title': 'Finish joining in Telegram',
+    'assistant_bot_pending_desc':
+        'Tap Start in the Telegram Bot chat, then come back here—your status will update automatically, or click Check status below.',
+    'assistant_bot_open_telegram': 'Open Telegram',
+    'assistant_bot_check_status': 'Check status',
+    'assistant_bot_toast_joined':
+        'Connected to Telegram Bot! Your prompt editors are ready.',
+    'assistant_bot_toast_left': 'You have left the Telegram Bot.',
+    'assistant_bot_still_waiting':
+        'Not joined yet. Tap Start in Telegram and check again.',
+    'assistant_prompts_heading': 'Daily prompt editors',
     'session_expired': 'Your session expired. Please sign in again.',
     'email_verified_please_sign_in':
         'Email verified! Please sign in to continue.',
@@ -642,7 +735,7 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'starter_prompt_3': 'ព័ត៌មានសំខាន់ៗជុំវិញពិភពលោកថ្ងៃនេះ',
     'starter_prompt_4': 'អាកាសធាតុ និងថាមពលស្អាត',
     'shift_enter_hint': 'ចុច Enter ដើម្បីផ្ញើ · Shift+Enter ដើម្បីចុះបន្ទាត់',
-    'agent_title': 'ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI',
+    'agent_title': 'ភ្នាក់ងារជំនួយការព័ត៌មាន AI',
     'agent_subtitle':
         'ប្រគល់ភារកិច្ចស្រាវជ្រាវព័ត៌មាន ផ្ទៀងផ្ទាត់ប្រភព និងសង្ខេបប្រធានបទដោយផ្អែកលើការស្វែងរកផ្ទាល់។',
     'agent_mode_briefing': 'របាយការណ៍សង្ខេប',
@@ -683,6 +776,99 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'agent_key_highlights': 'ចំណងជើងសំខាន់ៗដែលបានរកឃើញ',
     'agent_no_articles_note':
         'មិនមានអត្ថបទត្រូវគ្នាទេ។ សូមសាកល្បងពង្រីកប្រធានបទ ឬប្ដូរទៅរបៀបតាមដាននិន្នាការ។',
+    'agent_tab_research': 'ស្វែងរកព័ត៌មាន',
+    'agent_tab_assistant': 'ជំនួយការរបស់ខ្ញុំ',
+    'assistant_title': 'ជំនួយការរបស់ខ្ញុំ',
+    'assistant_subtitle':
+        'កំណត់ការណែនាំព័ត៌មានផ្ទាល់ខ្លួនសម្រាប់ពេលវេលានីមួយៗក្នុងមួយថ្ងៃ។ ជំនួយការរបស់អ្នកនឹងប្រើការណែនាំដែលសកម្មតាមម៉ោងបច្ចុប្បន្ន ហើយផ្ញើរបាយការណ៍សង្ខេបទៅកាន់ Telegram Bot របស់អ្នក។',
+    'assistant_telegram_btn': 'បើក Telegram Bot',
+    'assistant_telegram_hint':
+        'ភ្ជាប់គណនីរបស់អ្នក ដើម្បីទទួលបានព័ត៌មានសង្ខេបប្រចាំថ្ងៃតាម Telegram។',
+    'assistant_current_slot_label': 'ពេលវេលាបច្ចុប្បន្ន',
+    'assistant_configured_summary': 'សកម្ម {active} ក្នុងចំណោម 4',
+    'assistant_refresh': 'ផ្ទុកឡើងវិញ',
+    'assistant_slot_morning': 'ពេលព្រឹក',
+    'assistant_slot_morning_hours': '05:00 – 11:59',
+    'assistant_slot_afternoon': 'ពេលរសៀល',
+    'assistant_slot_afternoon_hours': '12:00 – 16:59',
+    'assistant_slot_evening': 'ពេលល្ងាច',
+    'assistant_slot_evening_hours': '17:00 – 20:59',
+    'assistant_slot_night': 'ពេលយប់',
+    'assistant_slot_night_hours': '21:00 – 04:59',
+    'assistant_status_active': 'សកម្ម',
+    'assistant_status_paused': 'ផ្អាក',
+    'assistant_status_empty': 'មិនទាន់កំណត់',
+    'assistant_status_unsaved': 'មិនទាន់រក្សាទុក',
+    'assistant_active_now': 'ឥឡូវនេះ',
+    'assistant_toggle_label': 'បើកដំណើរការពេលវេលានេះ',
+    'assistant_prompt_label': 'ការណែនាំសម្រាប់ជំនួយការ',
+    'assistant_prompt_placeholder':
+        'ឧទាហរណ៍៖ សង្ខេបព័ត៌មានសេដ្ឋកិច្ចកម្ពុជា AI និងព័ត៌មានសំខាន់ៗក្នុងតំបន់ជា 5 ចំណុចខ្លីៗ ព្រមទាំងតំណប្រភព…',
+    'assistant_char_count': '{count} / {max}',
+    'assistant_templates_label': 'គំរូការណែនាំរហ័ស',
+    'assistant_use_template': 'ប្រើគំរូ',
+    'assistant_tpl_morning_1':
+        'សង្ខេបព័ត៌មានពេលព្រឹក 5 ចំណុចអំពីធុរកិច្ចកម្ពុជា ពាណិជ្ជកម្មអាស៊ាន និងបច្ចេកវិទ្យាសកល ព្រមទាំងតំណប្រភពដើម។',
+    'assistant_tpl_morning_2':
+        'សង្ខេបព័ត៌មានទីផ្សារអន្តរជាតិ និងការអភិវឌ្ឍ AI សំខាន់ៗកាលពីយប់មិញ ដែលខ្ញុំគួរដឹងមុនចាប់ផ្ដើមការងារ។',
+    'assistant_tpl_afternoon_1':
+        'ពិនិត្យព័ត៌មានទាន់ហេតុការណ៍ពេលថ្ងៃអំពីហិរញ្ញវត្ថុ startup និងគោលនយោបាយក្នុងតំបន់ ដោយបង្ហាញអ្វីដែលផ្លាស់ប្ដូរពីព្រឹកមិញ។',
+    'assistant_tpl_afternoon_2':
+        'ផ្ដល់ព័ត៌មានសង្ខេបពេលរសៀលអំពីបច្ចេកវិទ្យា និងថាមពលស្អាតដែលបានផ្សាយក្នុងរយៈពេល 6 ម៉ោងចុងក្រោយ។',
+    'assistant_tpl_evening_1':
+        'សង្ខេបព័ត៌មានសំខាន់ៗបំផុតប្រចាំថ្ងៃនៅកម្ពុជា និងពិភពលោកជាមួយចំណុចសំខាន់ 3 និងមូលហេតុដែលវាសំខាន់។',
+    'assistant_tpl_evening_2':
+        'សង្ខេបការបិទទីផ្សារថ្ងៃនេះ សេចក្ដីប្រកាសបច្ចេកវិទ្យាសំខាន់ៗ និងរបាយការណ៍ស៊ើបអង្កេតគួរឱ្យចាប់អារម្មណ៍។',
+    'assistant_tpl_night_1':
+        'រៀបចំការសង្ខេបពេលយប់អំពីរឿងស៊ីជម្រៅសំខាន់ 3 ប្រចាំថ្ងៃ និងបង្ហាញព្រឹត្តិការណ៍គួរតាមដានសម្រាប់ថ្ងៃស្អែក។',
+    'assistant_tpl_night_2':
+        'ជ្រើសរើសអត្ថបទវិទ្យាសាស្ត្រ អាកាសធាតុ និងការវិភាគស៊ីជម្រៅសកលដែលបានផ្សាយថ្ងៃនេះជា 4 កថាខណ្ឌខ្លីៗ។',
+    'assistant_save_slot': 'រក្សាទុកពេលវេលានេះ',
+    'assistant_saving': 'កំពុងរក្សាទុក…',
+    'assistant_save_all': 'រក្សាទុកទាំងអស់ ({count})',
+    'assistant_test_research': 'សាកល្បងក្នុងស្វែងរកព័ត៌មាន',
+    'assistant_delete': 'លុប',
+    'assistant_confirm_delete': 'បញ្ជាក់ការលុប',
+    'assistant_cancel': 'បោះបង់',
+    'assistant_schedule_heading': 'ទិដ្ឋភាពកាលវិភាគប្រចាំថ្ងៃ',
+    'assistant_schedule_empty_slot':
+        'មិនទាន់មានការណែនាំសម្រាប់ពេលវេលានេះនៅឡើយទេ។',
+    'assistant_updated_at': 'បានធ្វើបច្ចុប្បន្នភាព {time}',
+    'assistant_loading': 'កំពុងផ្ទុកកាលវិភាគជំនួយការរបស់អ្នក…',
+    'assistant_load_error':
+        'មិនអាចផ្ទុកការណែនាំជំនួយការបានទេ។ សូមព្យាយាមម្ដងទៀត។',
+    'assistant_validation_empty':
+        'សូមសរសេរការណែនាំមុនពេលរក្សាទុកពេលវេលានេះ។',
+    'assistant_toast_saved': 'បានរក្សាទុកការណែនាំសម្រាប់{slot}។',
+    'assistant_toast_saved_all': 'បានរក្សាទុកការណែនាំចំនួន {count}។',
+    'assistant_toast_deleted': 'បានលុបការណែនាំសម្រាប់{slot}។',
+    'assistant_toast_toggled_on': 'បានបើកការណែនាំសម្រាប់{slot}។',
+    'assistant_toast_toggled_off': 'បានផ្អាកការណែនាំសម្រាប់{slot}។',
+    'assistant_bot_checking': 'កំពុងពិនិត្យការភ្ជាប់ Telegram Bot របស់អ្នក…',
+    'assistant_bot_status_error':
+        'មិនអាចពិនិត្យស្ថានភាព Telegram Bot បានទេ។ សូមព្យាយាមម្ដងទៀត។',
+    'assistant_bot_connected': 'បានភ្ជាប់ Telegram',
+    'assistant_bot_not_connected': 'មិនទាន់ភ្ជាប់ Telegram',
+    'assistant_bot_join_btn': 'ចូលរួម Telegram Bot',
+    'assistant_bot_joining': 'កំពុងភ្ជាប់…',
+    'assistant_bot_leave_btn': 'ចាកចេញពី Bot',
+    'assistant_bot_confirm_leave': 'បញ្ជាក់ការចាកចេញ',
+    'assistant_bot_leaving': 'កំពុងចាកចេញ…',
+    'assistant_bot_join_card_title':
+        'ចូលរួម Telegram Bot ដើម្បីបើកការកែសម្រួលការណែនាំប្រចាំថ្ងៃ',
+    'assistant_bot_join_card_desc':
+        'សូមភ្ជាប់គណនីរបស់អ្នកជាមួយ Telegram Bot ជាមុនសិន។ បន្ទាប់ពីចូលរួមរួច ប្រអប់កែសម្រួលការណែនាំទាំង ៤ ពេលវេលា (ព្រឹក រសៀល ល្ងាច និងយប់) នឹងបង្ហាញនៅទីនេះ។',
+    'assistant_bot_pending_title': 'បញ្ចប់ការចូលរួមក្នុង Telegram',
+    'assistant_bot_pending_desc':
+        'សូមចុច Start នៅក្នុងការជជែក Telegram Bot រួចត្រឡប់មកទីនេះវិញ — ស្ថានភាពរបស់អ្នកនឹងធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ ឬចុច ពិនិត្យស្ថានភាព ខាងក្រោម។',
+    'assistant_bot_open_telegram': 'បើក Telegram',
+    'assistant_bot_check_status': 'ពិនិត្យស្ថានភាព',
+    'assistant_bot_toast_joined':
+        'បានភ្ជាប់ Telegram Bot រួចរាល់! អ្នកអាចកែសម្រួលការណែនាំបានហើយ។',
+    'assistant_bot_toast_left': 'អ្នកបានចាកចេញពី Telegram Bot រួចរាល់។',
+    'assistant_bot_still_waiting':
+        'មិនទាន់បានចូលរួមនៅឡើយទេ។ សូមចុច Start ក្នុង Telegram រួចពិនិត្យម្ដងទៀត។',
+    'assistant_prompts_heading': 'កែសម្រួលការណែនាំប្រចាំថ្ងៃទាំងអស់',
     'session_expired': 'សម័យចូលគណនីបានផុតកំណត់។ សូមចូលគណនីម្ដងទៀត។',
     'email_verified_please_sign_in':
         'បានផ្ទៀងផ្ទាត់អ៊ីមែលរួចរាល់! សូមចូលគណនីដើម្បីបន្ត។',

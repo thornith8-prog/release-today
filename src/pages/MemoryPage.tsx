@@ -8,6 +8,7 @@ import {
   Save,
   Trash2,
 } from 'lucide-react';
+import { AiAssistantIcon } from '../components/AiAssistantIcon';
 import { MemoryTagEditor, WeightedSignalList } from '../components/MemoryPanels';
 import { useApp } from '../context/AppContext';
 import { ApiException, MemoryRepository } from '../services/repositories';
@@ -271,13 +272,18 @@ export function MemoryPage() {
       <div className="page-enter mx-auto w-full max-w-[1160px] px-4 py-7 pb-14 sm:px-6 lg:px-8">
       {/* Page Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-[var(--color-line)]">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)] [text-wrap:balance]">
-            {t('memory_page_title')}
-          </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">
-            {t('memory_page_subtitle')}
-          </p>
+        <div className="flex items-start gap-3.5 max-w-2xl">
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+            <AiAssistantIcon className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)] [text-wrap:balance]">
+              {t('memory_page_title')}
+            </h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">
+              {t('memory_page_subtitle')}
+            </p>
+          </div>
         </div>
 
         {isSignedIn && (
@@ -286,7 +292,7 @@ export function MemoryPage() {
             data-testid="memory-refresh-btn"
             disabled={loading || saving || forgetting}
             onClick={() => void loadAll()}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-card)] px-3.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{t('memory_refresh')}</span>
@@ -298,9 +304,9 @@ export function MemoryPage() {
       {!isSignedIn ? (
         <section
           data-testid="memory-signin-gate"
-          className="mt-8 rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/60 p-8 sm:p-10 text-center max-w-xl mx-auto"
+          className="mt-8 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-8 sm:p-10 text-center max-w-xl mx-auto shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
         >
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)]">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
             <Lock className="h-5 w-5" />
           </div>
           <h2 className="mt-4 text-lg font-semibold text-[var(--color-ink)]">
@@ -313,7 +319,7 @@ export function MemoryPage() {
             type="button"
             data-testid="memory-signin-btn"
             onClick={() => openAuthDialog('signIn')}
-            className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-[var(--color-ink)] px-6 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+            className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-[var(--color-accent)] px-6 text-sm font-semibold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
           >
             {t('memory_signin_cta')}
           </button>
@@ -349,7 +355,7 @@ export function MemoryPage() {
                 <button
                   type="button"
                   onClick={() => void loadAll()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--color-ink)] px-4 text-xs font-semibold text-[var(--color-surface)] hover:opacity-90 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--color-accent)] px-4 text-xs font-semibold text-[var(--color-on-accent)] hover:opacity-90 cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>{t('retry')}</span>
@@ -358,7 +364,7 @@ export function MemoryPage() {
                   <button
                     type="button"
                     onClick={() => openAuthDialog('signIn')}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-card)] px-4 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
                   >
                     <span>{t('sign_in')}</span>
                   </button>
@@ -374,7 +380,7 @@ export function MemoryPage() {
           <section
             data-testid="memory-stats-strip"
             aria-label={t('memory_page_title')}
-            className="grid grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--color-line)] rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/60 lg:grid-cols-4"
+            className="grid grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--color-line)] rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_2px_10px_rgba(15,23,42,0.04)] lg:grid-cols-4"
           >
             <div className="p-4 sm:p-5">
               <div className="text-xs font-medium text-[var(--color-muted)]">
@@ -418,7 +424,7 @@ export function MemoryPage() {
               </div>
               <div
                 data-testid="memory-stat-profile"
-                className="mt-2 text-sm font-semibold tabular-nums text-[var(--color-ink)]"
+                className="mt-2 text-sm font-semibold tabular-nums text-[var(--color-badge)]"
               >
                 {stats.hasLongTermProfile
                   ? t('memory_stats_profile_active', {
@@ -435,7 +441,7 @@ export function MemoryPage() {
             <form
               onSubmit={handleSaveSettings}
               data-testid="memory-settings-form"
-              className="lg:col-span-7 rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/50"
+              className="lg:col-span-7 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
             >
               <div className="border-b border-[var(--color-line)] px-5 py-4 sm:px-6">
                 <h2 className="text-base font-semibold text-[var(--color-ink)]">
@@ -484,12 +490,12 @@ export function MemoryPage() {
                     }
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] cursor-pointer disabled:opacity-50 ${
                       settings.memoryEnabled
-                        ? 'bg-[var(--color-ink)]'
+                        ? 'bg-[var(--color-accent)]'
                         : 'bg-[var(--color-line)]'
                     }`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 rounded-full bg-[var(--color-surface)] shadow-sm transition-transform duration-150 ${
+                      className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${
                         settings.memoryEnabled ? 'translate-x-6' : 'translate-x-1'
                       }`}
                     />
@@ -507,7 +513,7 @@ export function MemoryPage() {
                     </label>
                     <span
                       data-testid="memory-strength-value"
-                      className="text-xs font-semibold tabular-nums text-[var(--color-ink)]"
+                      className="text-xs font-semibold tabular-nums text-[var(--color-badge)]"
                     >
                       {formatStrengthPercent(settings.personalizationStrength)} · {strengthLabel}
                     </span>
@@ -533,7 +539,7 @@ export function MemoryPage() {
                           ),
                         }))
                       }
-                      className="w-full accent-[var(--color-ink)] cursor-pointer disabled:opacity-50"
+                      className="w-full accent-[var(--color-accent)] cursor-pointer disabled:opacity-50"
                     />
                     <div className="mt-1 flex justify-between text-[11px] tabular-nums text-[var(--color-muted)]">
                       <span>0%</span>
@@ -580,7 +586,7 @@ export function MemoryPage() {
                             }}
                             className={`rounded-md px-2.5 py-1.5 text-xs font-medium tabular-nums transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
                               active
-                                ? 'bg-[var(--color-ink)] text-[var(--color-surface)]'
+                                ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                                 : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
                             }`}
                           >
@@ -635,12 +641,12 @@ export function MemoryPage() {
                     }
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] cursor-pointer disabled:opacity-50 ${
                       settings.allowCrossSession
-                        ? 'bg-[var(--color-ink)]'
+                        ? 'bg-[var(--color-accent)]'
                         : 'bg-[var(--color-line)]'
                     }`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 rounded-full bg-[var(--color-surface)] shadow-sm transition-transform duration-150 ${
+                      className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${
                         settings.allowCrossSession ? 'translate-x-6' : 'translate-x-1'
                       }`}
                     />
@@ -709,7 +715,7 @@ export function MemoryPage() {
                   type="submit"
                   data-testid="memory-save-btn"
                   disabled={saving || !isDirty}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-sm font-semibold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {saving ? (
                     <>
@@ -730,7 +736,7 @@ export function MemoryPage() {
             <section
               data-testid="memory-profile-panel"
               aria-label={t('memory_profile_heading')}
-              className="lg:col-span-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/50"
+              className="lg:col-span-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
             >
               <div className="border-b border-[var(--color-line)] px-5 py-4 sm:px-6">
                 <div className="flex items-baseline justify-between gap-2">

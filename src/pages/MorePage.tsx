@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
 import { computeNextPageState, mergeUniqueArticles } from '../utils/articleFeedUtils';
+import { AiAssistantIcon } from '../components/AiAssistantIcon';
 import { InFeedAdUnit } from '../components/InFeedAdUnit';
 import { ResultTile } from '../components/ResultTile';
 import { ErrorView, ShimmerResultList } from '../components/StatusViews';
@@ -58,7 +59,7 @@ export function MorePage() {
     setHasMore(true);
 
     try {
-      const res = await NewsRepository.latest(1, PAGE_LIMIT, false);
+      const res = await NewsRepository.latest(1, PAGE_LIMIT, true);
       if (!mountedRef.current) return;
       const list = res.data ?? [];
       const { merged, addedCount } = mergeUniqueArticles([], list);
@@ -101,7 +102,7 @@ export function MorePage() {
     setError(null);
 
     try {
-      const res = await NewsRepository.latest(targetPage, PAGE_LIMIT, false);
+      const res = await NewsRepository.latest(targetPage, PAGE_LIMIT, true);
       if (!mountedRef.current) return;
       const list = res.data ?? [];
       const { merged, addedCount } = mergeUniqueArticles(articlesRef.current, list);
@@ -130,7 +131,7 @@ export function MorePage() {
     }
   }, []);
 
-  // Always load page 1 (?page=1&limit=10&explain=false) when opening the More page
+  // Always load page 1 (?page=1&limit=10&explain=true) when opening the More page
   useEffect(() => {
     void loadFirst(true);
   }, [loadFirst]);
@@ -186,10 +187,15 @@ export function MorePage() {
       className="h-full overflow-y-auto"
     >
       <div className="mx-auto w-full max-w-[900px] px-3 pt-4 pb-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl sm:text-[24px] font-semibold tracking-tight text-[var(--color-ink)] break-words">
-            {t('more_news')}
-          </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)]/70 pb-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+              <AiAssistantIcon className="h-5 w-5" />
+            </div>
+            <h1 className="text-xl sm:text-[24px] font-bold tracking-tight text-[var(--color-ink)] break-words">
+              {t('more_news')}
+            </h1>
+          </div>
           {error && articles.length > 0 && (
             <button
               type="button"
@@ -208,7 +214,7 @@ export function MorePage() {
           ) : error && articles.length === 0 ? (
             <ErrorView message={error} onRetry={() => void loadFirst(true)} />
           ) : articles.length === 0 ? (
-            <div className="flex flex-col items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] py-10 px-4 text-center">
+            <div className="flex flex-col items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] py-10 px-4 text-center">
               <FileText className="h-12 w-12 text-[var(--color-muted)]" />
               <p className="mt-2 text-sm text-[var(--color-ink)]">
                 {t('no_articles_available')}
@@ -225,7 +231,7 @@ export function MorePage() {
           ) : (
             <div
               data-testid="more-articles-list"
-              className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-1 sm:px-2 py-1 divide-y divide-[var(--color-line)]/60 shadow-[0_1px_6px_rgba(0,0,0,0.04)]"
+              className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] px-1 sm:px-2 py-1 divide-y divide-[var(--color-line)]/60 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
             >
               {articles.map((article, idx) => {
                 const itemKey = `${article.id ?? article.url ?? 'more-art'}-${idx}`;

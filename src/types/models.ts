@@ -317,7 +317,8 @@ export function getAuthDisplayName(summary: AuthUserSummary): string {
 }
 
 function parseArticle(raw: unknown): ArticleData {
-  const json = asRecord(raw) ?? {};
+  const rawMap = asRecord(raw) ?? {};
+  const json = asRecord(rawMap.article) ?? rawMap;
   return {
     id: toInt(json.id ?? json.article_id ?? json.articleId),
     source: toStr(json.source),
@@ -337,21 +338,43 @@ function parseArticle(raw: unknown): ArticleData {
 
 export function parseArticlesResponse(raw: unknown): ArticlesResponse {
   const json = asRecord(raw) ?? {};
-  const list = Array.isArray(json.data) ? json.data : [];
+  const nestedData = asRecord(json.data);
+  const rawList = Array.isArray(json.data)
+    ? json.data
+    : Array.isArray(json.items)
+      ? json.items
+      : nestedData && Array.isArray(nestedData.items)
+        ? nestedData.items
+        : Array.isArray(raw)
+          ? raw
+          : [];
+  const list = rawList.filter((item) => asRecord(item) !== null);
+
   const rawPagination = asRecord(json.pagination);
-  const pagination: ArticlesPagination | undefined = rawPagination
+  const paginationSource =
+    rawPagination ??
+    (json.page !== undefined ||
+    json.total !== undefined ||
+    json.total_pages !== undefined ||
+    json.totalPages !== undefined ||
+    json.has_next !== undefined ||
+    json.hasNext !== undefined
+      ? json
+      : null);
+
+  const pagination: ArticlesPagination | undefined = paginationSource
     ? {
-        page: toInt(rawPagination.page),
-        limit: toInt(rawPagination.limit),
-        total: toInt(rawPagination.total),
-        totalPages: toInt(rawPagination.total_pages ?? rawPagination.totalPages),
+        page: toInt(paginationSource.page),
+        limit: toInt(paginationSource.limit),
+        total: toInt(paginationSource.total),
+        totalPages: toInt(paginationSource.total_pages ?? paginationSource.totalPages),
         hasNext:
-          typeof (rawPagination.has_next ?? rawPagination.hasNext) === 'boolean'
-            ? Boolean(rawPagination.has_next ?? rawPagination.hasNext)
+          typeof (paginationSource.has_next ?? paginationSource.hasNext) === 'boolean'
+            ? Boolean(paginationSource.has_next ?? paginationSource.hasNext)
             : undefined,
         hasPrev:
-          typeof (rawPagination.has_prev ?? rawPagination.hasPrev) === 'boolean'
-            ? Boolean(rawPagination.has_prev ?? rawPagination.hasPrev)
+          typeof (paginationSource.has_prev ?? paginationSource.hasPrev) === 'boolean'
+            ? Boolean(paginationSource.has_prev ?? paginationSource.hasPrev)
             : undefined,
       }
     : undefined;

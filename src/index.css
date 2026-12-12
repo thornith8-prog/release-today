@@ -31,32 +31,36 @@
 }
 
 :root {
-  --color-ink: #0B0B0D;
-  --color-muted: #63636B;
-  --color-line: #E2E2E6;
-  --color-field: #F2F2F4;
-  --color-sidebar: #F7F7F8;
-  --color-surface: #FFFFFF;
-  --color-accent: #111114;
+  --color-ink: #0F172A;
+  --color-muted: #5B657E;
+  --color-line: #DCE3F0;
+  --color-field: #EBF0F8;
+  --color-sidebar: #F1F4FA;
+  --color-surface: #F8FAFD;
+  --color-card: #FFFFFF;
+  --color-accent: #4F46E5;
+  --color-ai-cyan: #0284C7;
   --color-on-accent: #FFFFFF;
-  --color-accent-soft: #EBEBEF;
-  --color-badge: #18181B;
-  --color-avatar: #18181B;
+  --color-accent-soft: #E8ECFE;
+  --color-badge: #3730A3;
+  --color-avatar: #1E1B4B;
   --color-danger: #DC2626;
 }
 
 .dark {
-  --color-ink: #F4F4F6;
-  --color-muted: #A1A1AA;
-  --color-line: #2E2E34;
-  --color-field: #1E1E22;
-  --color-sidebar: #0B0B0D;
-  --color-surface: #141417;
-  --color-accent: #F4F4F6;
-  --color-on-accent: #0B0B0D;
-  --color-accent-soft: #222227;
-  --color-badge: #F4F4F6;
-  --color-avatar: #27272D;
+  --color-ink: #F1F5F9;
+  --color-muted: #94A3B8;
+  --color-line: #222B3E;
+  --color-field: #151C2B;
+  --color-sidebar: #06090F;
+  --color-surface: #0A0E16;
+  --color-card: #101623;
+  --color-accent: #818CF8;
+  --color-ai-cyan: #38BDF8;
+  --color-on-accent: #0A0E16;
+  --color-accent-soft: #1B2340;
+  --color-badge: #A5B4FC;
+  --color-avatar: #1E2542;
   --color-danger: #F87171;
 }
 
@@ -70,6 +74,34 @@ body,
   background-color: var(--color-surface);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
+}
+
+.ai-canvas-backdrop {
+  background-image:
+    radial-gradient(
+      ellipse 72% 42% at 50% -12%,
+      color-mix(in srgb, var(--color-accent) 9%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 45% 28% at 90% 8%,
+      color-mix(in srgb, var(--color-ai-cyan) 6%, transparent),
+      transparent 70%
+    );
+}
+
+.ai-command-bar {
+  background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
+  box-shadow:
+    0 8px 28px -8px color-mix(in srgb, var(--color-accent) 12%, rgba(15, 23, 42, 0.08)),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .ai-command-bar {
+  background-color: color-mix(in srgb, var(--color-card) 94%, transparent);
+  box-shadow:
+    0 12px 32px -10px rgba(0, 0, 0, 0.65),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 @keyframes shimmer-sweep {
@@ -126,11 +158,11 @@ body,
   display: inline-block;
   background-image: linear-gradient(
     110deg,
-    color-mix(in srgb, var(--color-muted) 68%, transparent) 0%,
-    color-mix(in srgb, var(--color-muted) 72%, transparent) 38%,
-    var(--color-ink) 50%,
-    color-mix(in srgb, var(--color-muted) 72%, transparent) 62%,
-    color-mix(in srgb, var(--color-muted) 68%, transparent) 100%
+    color-mix(in srgb, var(--color-muted) 70%, transparent) 0%,
+    color-mix(in srgb, var(--color-muted) 74%, transparent) 36%,
+    var(--color-accent) 50%,
+    color-mix(in srgb, var(--color-muted) 74%, transparent) 64%,
+    color-mix(in srgb, var(--color-muted) 70%, transparent) 100%
   );
   background-size: 260% 100%;
   -webkit-background-clip: text;

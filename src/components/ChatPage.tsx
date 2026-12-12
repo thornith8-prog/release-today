@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowDown, History } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ChatTurn } from '../types/models';
-import { BrandLogo } from './BrandLogo';
+import { AiAssistantIcon } from './AiAssistantIcon';
 import {
   ChatBubble,
   ChatEmpty,
@@ -57,8 +57,10 @@ export function ChatPage({
   return (
     <div className="mx-auto flex h-full w-full max-w-[900px] flex-col">
       {/* Conversation Header */}
-      <div className="flex items-start gap-3 border-b border-[var(--color-line)]/60 px-4 py-3 sm:px-6">
-        <BrandLogo className="mt-0.5 h-8 w-8" />
+      <div className="flex items-start gap-3 border-b border-[var(--color-line)]/70 px-4 py-3.5 sm:px-6">
+        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+          <AiAssistantIcon className="h-5 w-5" />
+        </div>
         <div className="min-w-0 flex-1">
           <h1 className="text-[15px] sm:text-base font-bold leading-snug text-[var(--color-ink)]">
             Release Today
@@ -85,7 +87,7 @@ export function ChatPage({
                 type="button"
                 disabled={isLoadingMore}
                 onClick={onLoadMore}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 px-3.5 py-2 text-[13px] font-medium text-[var(--color-badge)] hover:bg-[var(--color-field)] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] px-3.5 py-2 text-[13px] font-medium text-[var(--color-badge)] hover:bg-[var(--color-field)] disabled:opacity-60 cursor-pointer transition-colors"
               >
                 {isLoadingMore ? (
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--color-badge)] border-t-transparent" />
@@ -138,7 +140,7 @@ export function ChatPage({
           title={t('scroll_to_latest')}
           aria-label={t('scroll_to_latest')}
           onClick={scrollToBottom}
-          className={`absolute right-4 sm:right-6 bottom-4 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] shadow-md transition-all duration-150 cursor-pointer ${
+          className={`absolute right-4 sm:right-6 bottom-4 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-card)] text-[var(--color-ink)] shadow-md transition-all duration-150 cursor-pointer hover:border-[var(--color-accent)]/50 ${
             showJumpToLatest
               ? 'scale-100 opacity-100 pointer-events-auto'
               : 'scale-75 opacity-0 pointer-events-none'

@@ -178,7 +178,7 @@ class TopBar extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
                   decoration: BoxDecoration(
-                    color: c.field,
+                    color: c.card,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: c.line),
                   ),
@@ -239,7 +239,7 @@ class _LangPill extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: active ? c.surface : Colors.transparent,
+          color: active ? c.card : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -247,7 +247,7 @@ class _LangPill extends StatelessWidget {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? c.ink : c.muted,
+            color: active ? c.badge : c.muted,
           ),
         ),
       ),

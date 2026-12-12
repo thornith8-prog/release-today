@@ -9,6 +9,7 @@ import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../utils/article_feed_utils.dart';
+import '../widgets/ai_assistant_icon.dart';
 import '../widgets/display_ad_slot.dart';
 import '../widgets/result_tile.dart';
 import '../widgets/status_views.dart';
@@ -107,7 +108,7 @@ class _MoreScreenState extends State<MoreScreen> {
       final res = await NewsRepository.latest(
         page: 1,
         limit: _pageLimit,
-        explain: false,
+        explain: true,
       );
       if (!mounted) return;
       final incoming = res.data;
@@ -162,7 +163,7 @@ class _MoreScreenState extends State<MoreScreen> {
       final res = await NewsRepository.latest(
         page: targetPage,
         limit: _pageLimit,
-        explain: false,
+        explain: true,
       );
       if (!mounted) return;
       final incoming = res.data;
@@ -237,6 +238,20 @@ class _MoreScreenState extends State<MoreScreen> {
                             visualDensity: VisualDensity.compact,
                           ),
                           const SizedBox(width: 4),
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: c.accentSoft,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: c.accent.withAlpha(70),
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: AiAssistantIcon(size: 18, color: c.accent),
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               state.t('more_news'),
@@ -283,7 +298,7 @@ class _MoreScreenState extends State<MoreScreen> {
                             horizontal: 20,
                           ),
                           decoration: BoxDecoration(
-                            color: c.surface,
+                            color: c.card,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: c.line),
                           ),
@@ -393,7 +408,7 @@ class _MoreScreenState extends State<MoreScreen> {
                           margin: const EdgeInsets.only(top: 12),
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: c.surface,
+                            color: c.card,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: c.line),
                           ),

@@ -22,6 +22,7 @@ import '../utils/audio_file_saver.dart';
 import '../utils/file_bytes_reader.dart';
 import '../utils/meeting_recording_path.dart';
 import '../utils/meeting_utils.dart';
+import '../widgets/ai_assistant_icon.dart';
 import '../widgets/meeting_recorder_visualizer.dart';
 
 class _CapturedAudioClip {
@@ -1194,7 +1195,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        color: c.field.withAlpha(150),
+                        color: c.card,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: c.line),
                       ),
@@ -1205,15 +1206,17 @@ class _MeetingScreenState extends State<MeetingScreen> {
                             width: 46,
                             height: 46,
                             decoration: BoxDecoration(
-                              color: c.surface,
+                              color: c.accentSoft,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: c.line),
+                              border: Border.all(
+                                color: c.accent.withAlpha(70),
+                              ),
                             ),
                             alignment: Alignment.center,
                             child: Icon(
                               Icons.lock_outline_rounded,
                               size: 22,
-                              color: c.ink,
+                              color: c.accent,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -1242,8 +1245,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                               mode: AuthDialogMode.signIn,
                             ),
                             style: FilledButton.styleFrom(
-                              backgroundColor: c.ink,
-                              foregroundColor: c.surface,
+                              backgroundColor: c.accent,
+                              foregroundColor: c.onAccent,
                               shape: const StadiumBorder(),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 24,
@@ -1315,38 +1318,58 @@ class _MeetingScreenState extends State<MeetingScreen> {
                 decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: c.line)),
                 ),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      state.t('meeting_title'),
-                      style: TextStyle(
-                        fontSize: isWide ? 28 : 23,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
-                        color: c.ink,
-                        height: 1.2,
+                    Container(
+                      width: 42,
+                      height: 42,
+                      margin: const EdgeInsets.only(top: 2),
+                      decoration: BoxDecoration(
+                        color: c.accentSoft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: c.accent.withAlpha(70)),
                       ),
+                      alignment: Alignment.center,
+                      child: AiAssistantIcon(size: 20, color: c.accent),
                     ),
-                    const SizedBox(height: 6),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: Text(
-                        state.t('meeting_subtitle'),
-                        style: TextStyle(
-                          fontSize: isWide ? 14.5 : 13.5,
-                          color: c.muted,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      state.t('meeting_meta_line'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: c.muted,
-                        letterSpacing: 0.2,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.t('meeting_title'),
+                            style: TextStyle(
+                              fontSize: isWide ? 28 : 23,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                              color: c.ink,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: Text(
+                              state.t('meeting_subtitle'),
+                              style: TextStyle(
+                                fontSize: isWide ? 14.5 : 13.5,
+                                color: c.muted,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            state.t('meeting_meta_line'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: c.muted,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -2064,7 +2087,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
         Container(
           constraints: const BoxConstraints(minHeight: 320),
           decoration: BoxDecoration(
-            color: c.surface,
+            color: c.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: c.line),
           ),
@@ -2136,8 +2159,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                               ? null
                               : _handleSummarizeTranscript,
                           style: FilledButton.styleFrom(
-                            backgroundColor: c.ink,
-                            foregroundColor: c.surface,
+                            backgroundColor: c.accent,
+                            foregroundColor: c.onAccent,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 7,
@@ -2153,7 +2176,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                                   height: 12,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 1.8,
-                                    color: c.surface,
+                                    color: c.onAccent,
                                   ),
                                 )
                               : const Icon(Icons.summarize_outlined, size: 14),
@@ -2319,9 +2342,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: c.field.withAlpha(140),
+              color: c.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: c.line),
+              border: Border.all(color: c.accent.withAlpha(90)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2329,6 +2352,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(18, 13, 14, 13),
                   decoration: BoxDecoration(
+                    color: c.accentSoft.withAlpha(65),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(17),
+                    ),
                     border: Border(bottom: BorderSide(color: c.line)),
                   ),
                   child: Wrap(

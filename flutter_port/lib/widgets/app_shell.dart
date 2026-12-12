@@ -66,6 +66,9 @@ class AppShell extends StatelessWidget {
       });
     }
 
+    final effectiveBottomSearch =
+        showBottomSearch && state.currentRoute.type != AppRouteType.agent;
+
     final hasDismissibleOverlay = state.mobileDrawerOpen ||
         state.contactDialogOpen ||
         state.profileDialogOpen ||
@@ -156,7 +159,7 @@ class AppShell extends StatelessWidget {
                                 child: child,
                               ),
                             ),
-                            if (showBottomSearch)
+                            if (effectiveBottomSearch)
                               SafeArea(
                                 top: false,
                                 child: Container(
@@ -215,7 +218,7 @@ class AppShell extends StatelessWidget {
 
                   // Floating toast overlay positioned cleanly above bottom composer
                   _ToastStackOverlay(
-                    bottomOffset: showBottomSearch ? 96 : 20,
+                    bottomOffset: effectiveBottomSearch ? 96 : 20,
                   ),
                 ],
               ),
@@ -347,7 +350,7 @@ class _ToastStackOverlay extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Material(
-                    color: c.surface,
+                    color: c.card,
                     elevation: 6,
                     borderRadius: BorderRadius.circular(14),
                     child: Container(

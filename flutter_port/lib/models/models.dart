@@ -63,7 +63,8 @@ class ArticleData {
   final bool? status;
 
   factory ArticleData.fromJson(Object? raw) {
-    final json = asMap(raw) ?? const <String, dynamic>{};
+    final rawMap = asMap(raw) ?? const <String, dynamic>{};
+    final json = asMap(rawMap['article']) ?? rawMap;
     return ArticleData(
       id: toInt(json['id'] ?? json['article_id'] ?? json['articleId']),
       source: toStr(json['source']),
@@ -150,16 +151,35 @@ class ArticlesResponse {
 
   factory ArticlesResponse.fromJson(Object? raw) {
     final json = asMap(raw) ?? const <String, dynamic>{};
-    final list = json['data'] is List ? json['data'] as List : const [];
+    final nestedData = asMap(json['data']);
+    final List<dynamic> rawList = json['data'] is List
+        ? json['data'] as List
+        : json['items'] is List
+            ? json['items'] as List
+            : (nestedData != null && nestedData['items'] is List)
+                ? nestedData['items'] as List
+                : raw is List
+                    ? raw
+                    : const [];
+    final list = rawList.where((item) => asMap(item) != null).toList();
     final rawPagination = asMap(json['pagination']);
+    final paginationSource = rawPagination ??
+        ((json['page'] != null ||
+                json['total'] != null ||
+                json['total_pages'] != null ||
+                json['totalPages'] != null ||
+                json['has_next'] != null ||
+                json['hasNext'] != null)
+            ? json
+            : null);
     return ArticlesResponse(
       code: toInt(json['code']),
       status: toStr(json['status']),
       message: toStr(json['message']),
       topicId: toInt(json['topicId'] ?? json['topic_id']),
       data: list.map(ArticleData.fromJson).toList(),
-      pagination: rawPagination != null
-          ? ArticlesPagination.fromJson(rawPagination)
+      pagination: paginationSource != null
+          ? ArticlesPagination.fromJson(paginationSource)
           : null,
     );
   }
@@ -1395,6 +1415,312 @@ class MemoryStats {
       profileVersion: nonNegInt(
         json['profile_version'] ?? json['profileVersion'] ?? json['version'],
       ),
+    );
+  }
+}
+
+enum TimeOfDaySlot { morning, afternoon, evening, night }
+
+extension TimeOfDaySlotX on TimeOfDaySlot {
+  String get key {
+    switch (this) {
+      case TimeOfDaySlot.morning:
+        return 'morning';
+      case TimeOfDaySlot.afternoon:
+        return 'afternoon';
+      case TimeOfDaySlot.evening:
+        return 'evening';
+      case TimeOfDaySlot.night:
+        return 'night';
+    }
+  }
+
+  static TimeOfDaySlot? tryParse(Object? raw) {
+    if (raw is! String) return null;
+    switch (raw.trim().toLowerCase()) {
+      case 'morning':
+        return TimeOfDaySlot.morning;
+      case 'afternoon':
+        return TimeOfDaySlot.afternoon;
+      case 'evening':
+        return TimeOfDaySlot.evening;
+      case 'night':
+        return TimeOfDaySlot.night;
+      default:
+        return null;
+    }
+  }
+}
+
+Map<TimeOfDaySlot, UserPromptItem?> createEmptyPromptSlots() => {
+      for (final slot in TimeOfDaySlot.values) slot: null,
+    };
+
+class UserPromptItem {
+  const UserPromptItem({
+    required this.id,
+    required this.userId,
+    required this.timeOfDay,
+    required this.prompt,
+    required this.isActive,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final int id;
+  final String userId;
+  final TimeOfDaySlot timeOfDay;
+  final String prompt;
+  final bool isActive;
+  final String? createdAt;
+  final String? updatedAt;
+
+  static UserPromptItem? tryFromJson(Object? raw) {
+    final top = asMap(raw);
+    if (top == null) return null;
+    final nested = asMap(top['data']);
+    final json =
+        nested != null &&
+                (nested.containsKey('time_of_day') ||
+                    nested.containsKey('timeOfDay'))
+            ? nested
+            : top;
+
+    final slot =
+        TimeOfDaySlotX.tryParse(json['time_of_day'] ?? json['timeOfDay']);
+    if (slot == null) return null;
+
+    final rawActive = json['is_active'] ?? json['isActive'];
+    return UserPromptItem(
+      id: toInt(json['id']) ?? 0,
+      userId: toStr(json['user_id'] ?? json['userId']) ?? '',
+      timeOfDay: slot,
+      prompt: toStr(json['prompt']) ?? '',
+      isActive: rawActive is bool ? rawActive : true,
+      createdAt: toStr(json['created_at'] ?? json['createdAt']),
+      updatedAt: toStr(json['updated_at'] ?? json['updatedAt']),
+    );
+  }
+}
+
+class UserPromptListData {
+  const UserPromptListData({
+    required this.items,
+    required this.slots,
+  });
+
+  final List<UserPromptItem> items;
+  final Map<TimeOfDaySlot, UserPromptItem?> slots;
+
+  factory UserPromptListData.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    final slots = createEmptyPromptSlots();
+    final items = <UserPromptItem>[];
+
+    final rawItems = json['items'] is List ? json['items'] as List : const [];
+    for (final entry in rawItems) {
+      final parsed = UserPromptItem.tryFromJson(entry);
+      if (parsed != null) {
+        items.add(parsed);
+        slots[parsed.timeOfDay] = parsed;
+      }
+    }
+
+    final rawSlots = asMap(json['slots']);
+    if (rawSlots != null) {
+      for (final slot in TimeOfDaySlot.values) {
+        final parsed = UserPromptItem.tryFromJson(rawSlots[slot.key]);
+        if (parsed != null) {
+          slots[slot] = parsed;
+          if (!items.any((item) => item.timeOfDay == slot)) {
+            items.add(parsed);
+          }
+        }
+      }
+    }
+
+    return UserPromptListData(items: items, slots: slots);
+  }
+}
+
+class CurrentUserPromptData {
+  const CurrentUserPromptData({
+    required this.timeOfDay,
+    required this.timezone,
+    this.prompt,
+  });
+
+  final TimeOfDaySlot timeOfDay;
+  final String timezone;
+  final UserPromptItem? prompt;
+
+  factory CurrentUserPromptData.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    final slot =
+        TimeOfDaySlotX.tryParse(json['time_of_day'] ?? json['timeOfDay']) ??
+            TimeOfDaySlot.morning;
+    final tz = toStr(json['timezone'])?.trim();
+    return CurrentUserPromptData(
+      timeOfDay: slot,
+      timezone: (tz != null && tz.isNotEmpty) ? tz : 'Asia/Phnom_Penh',
+      prompt: UserPromptItem.tryFromJson(json['prompt']),
+    );
+  }
+}
+
+class UserPromptSlotUpsertPayload {
+  const UserPromptSlotUpsertPayload({
+    required this.timeOfDay,
+    required this.prompt,
+    this.isActive = true,
+  });
+
+  final TimeOfDaySlot timeOfDay;
+  final String prompt;
+  final bool isActive;
+}
+
+class BotMembershipItem {
+  const BotMembershipItem({
+    required this.telegramUserId,
+    this.userId,
+    this.username,
+    this.firstName,
+    this.lastName,
+    this.chatId,
+    this.startParam,
+    required this.status,
+    this.joinedAt,
+    this.leftAt,
+    this.updatedAt,
+  });
+
+  final int telegramUserId;
+  final String? userId;
+  final String? username;
+  final String? firstName;
+  final String? lastName;
+  final int? chatId;
+  final String? startParam;
+  final String status; // 'joined' or 'left'
+  final String? joinedAt;
+  final String? leftAt;
+  final String? updatedAt;
+
+  static BotMembershipItem? tryFromJson(Object? raw) {
+    final json = asMap(raw);
+    if (json == null) return null;
+    final telegramUserId =
+        toInt(json['telegram_user_id'] ?? json['telegramUserId']);
+    if (telegramUserId == null) return null;
+
+    final rawStatus = toStr(json['status'])?.trim().toLowerCase();
+    return BotMembershipItem(
+      telegramUserId: telegramUserId,
+      userId: toStr(json['user_id'] ?? json['userId']),
+      username: toStr(json['username']),
+      firstName: toStr(json['first_name'] ?? json['firstName']),
+      lastName: toStr(json['last_name'] ?? json['lastName']),
+      chatId: toInt(json['chat_id'] ?? json['chatId']),
+      startParam: toStr(json['start_param'] ?? json['startParam']),
+      status: rawStatus == 'left' ? 'left' : 'joined',
+      joinedAt: toStr(json['joined_at'] ?? json['joinedAt']),
+      leftAt: toStr(json['left_at'] ?? json['leftAt']),
+      updatedAt: toStr(json['updated_at'] ?? json['updatedAt']),
+    );
+  }
+}
+
+class BotStatusData {
+  const BotStatusData({
+    required this.userId,
+    required this.joined,
+    required this.memberships,
+  });
+
+  final String userId;
+  final bool joined;
+  final List<BotMembershipItem> memberships;
+
+  factory BotStatusData.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    final rawMemberships =
+        json['memberships'] is List ? json['memberships'] as List : const [];
+    final memberships = <BotMembershipItem>[];
+    for (final item in rawMemberships) {
+      final parsed = BotMembershipItem.tryFromJson(item);
+      if (parsed != null) memberships.add(parsed);
+    }
+
+    return BotStatusData(
+      userId: toStr(json['user_id'] ?? json['userId']) ?? '',
+      joined: json['joined'] == true,
+      memberships: memberships,
+    );
+  }
+}
+
+class BotJoinData {
+  const BotJoinData({required this.redirectUrl});
+
+  final String redirectUrl;
+
+  factory BotJoinData.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+    return BotJoinData(
+      redirectUrl:
+          toStr(json['redirect_url'] ?? json['redirectUrl'] ?? json['url']) ??
+              '',
+    );
+  }
+}
+
+class BotLeaveData {
+  const BotLeaveData({
+    required this.userId,
+    required this.removedCount,
+    required this.deletedMessagesCount,
+    required this.removed,
+  });
+
+  final String userId;
+  final int removedCount;
+  final int deletedMessagesCount;
+  final List<BotMembershipItem> removed;
+
+  factory BotLeaveData.fromJson(Object? raw) {
+    final top = asMap(raw) ?? const <String, dynamic>{};
+    final nested = asMap(top['data']);
+    final json = nested ?? top;
+
+    final rawRemoved =
+        json['removed'] is List ? json['removed'] as List : const [];
+    final removed = <BotMembershipItem>[];
+    for (final item in rawRemoved) {
+      final parsed = BotMembershipItem.tryFromJson(item);
+      if (parsed != null) removed.add(parsed);
+    }
+
+    return BotLeaveData(
+      userId: toStr(json['user_id'] ?? json['userId']) ?? '',
+      removedCount: toInt(json['removed_count'] ?? json['removedCount']) ??
+          removed.length,
+      deletedMessagesCount: toInt(
+            json['deleted_messages_count'] ?? json['deletedMessagesCount'],
+          ) ??
+          0,
+      removed: removed,
     );
   }
 }

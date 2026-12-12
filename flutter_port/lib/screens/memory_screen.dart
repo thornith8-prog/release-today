@@ -8,6 +8,7 @@ import '../services/api_client.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/memory_utils.dart';
+import '../widgets/ai_assistant_icon.dart';
 
 class MemoryScreen extends StatefulWidget {
   const MemoryScreen({super.key});
@@ -355,25 +356,47 @@ class _MemoryScreenState extends State<MemoryScreen> {
                   children: [
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 680),
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            state.t('memory_page_title'),
-                            style: TextStyle(
-                              fontSize: isWide ? 28 : 23,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                              color: c.ink,
+                          Container(
+                            width: 42,
+                            height: 42,
+                            margin: const EdgeInsets.only(top: 2),
+                            decoration: BoxDecoration(
+                              color: c.accentSoft,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: c.accent.withAlpha(70),
+                              ),
                             ),
+                            alignment: Alignment.center,
+                            child: AiAssistantIcon(size: 20, color: c.accent),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            state.t('memory_page_subtitle'),
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.5,
-                              color: c.muted,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  state.t('memory_page_title'),
+                                  style: TextStyle(
+                                    fontSize: isWide ? 28 : 23,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.4,
+                                    color: c.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  state.t('memory_page_subtitle'),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    height: 1.5,
+                                    color: c.muted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -515,7 +538,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: c.field.withAlpha(140),
+        color: c.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.line),
       ),
@@ -617,7 +640,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       const SizedBox(width: 12),
                       Switch.adaptive(
                         value: _settings.memoryEnabled,
-                        activeColor: c.ink,
+                        activeColor: c.accent,
                         onChanged: _saving
                             ? null
                             : (val) => setState(() {
@@ -671,10 +694,10 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       const SizedBox(height: 8),
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: c.ink,
+                          activeTrackColor: c.accent,
                           inactiveTrackColor: c.line,
-                          thumbColor: c.ink,
-                          overlayColor: c.ink.withAlpha(24),
+                          thumbColor: c.accent,
+                          overlayColor: c.accent.withAlpha(24),
                         ),
                         child: Slider(
                           min: 0,
@@ -779,7 +802,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: active
-                                          ? c.ink
+                                          ? c.accent
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(7),
                                     ),
@@ -789,7 +812,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: active ? c.surface : c.muted,
+                                        color: active ? c.onAccent : c.muted,
                                       ),
                                     ),
                                   ),
@@ -877,7 +900,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       const SizedBox(width: 12),
                       Switch.adaptive(
                         value: _settings.allowCrossSession,
-                        activeColor: c.ink,
+                        activeColor: c.accent,
                         onChanged: _saving
                             ? null
                             : (val) => setState(() {
@@ -966,10 +989,10 @@ class _MemoryScreenState extends State<MemoryScreen> {
                   onPressed:
                       (_saving || !isDirty) ? null : _handleSaveSettings,
                   style: FilledButton.styleFrom(
-                    backgroundColor: c.ink,
-                    foregroundColor: c.surface,
-                    disabledBackgroundColor: c.ink.withAlpha(90),
-                    disabledForegroundColor: c.surface.withAlpha(200),
+                    backgroundColor: c.accent,
+                    foregroundColor: c.onAccent,
+                    disabledBackgroundColor: c.accent.withAlpha(90),
+                    disabledForegroundColor: c.onAccent.withAlpha(200),
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -982,7 +1005,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                           height: 14,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: c.surface,
+                            color: c.onAccent,
                           ),
                         )
                       : const Icon(Icons.save_outlined, size: 16),
@@ -1015,7 +1038,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: c.field.withAlpha(140),
+        color: c.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.line),
       ),
@@ -1252,7 +1275,7 @@ class _MemoryStatsStrip extends StatelessWidget {
         if (isRow) {
           return Container(
             decoration: BoxDecoration(
-              color: c.field.withAlpha(155),
+              color: c.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: c.line),
             ),
@@ -1311,7 +1334,7 @@ class _MemoryStatsStrip extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: c.field.withAlpha(155),
+                color: c.card,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: c.line),
               ),
@@ -1610,7 +1633,7 @@ class _WeightedSignalList extends StatelessWidget {
                         value: (entry.percent / 100.0).clamp(0.04, 1.0),
                         minHeight: 5,
                         backgroundColor: c.line.withAlpha(140),
-                        valueColor: AlwaysStoppedAnimation<Color>(c.ink),
+                        valueColor: AlwaysStoppedAnimation<Color>(c.accent),
                       ),
                     ),
                   ],
@@ -1645,7 +1668,7 @@ class _SignedOutGate extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: c.field.withAlpha(150),
+            color: c.card,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: c.line),
           ),
@@ -1656,12 +1679,12 @@ class _SignedOutGate extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: c.surface,
+                  color: c.accentSoft,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: c.line),
+                  border: Border.all(color: c.accent.withAlpha(70)),
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icons.lock_outline_rounded, size: 22, color: c.ink),
+                child: Icon(Icons.lock_outline_rounded, size: 22, color: c.accent),
               ),
               const SizedBox(height: 16),
               Text(
@@ -1687,8 +1710,8 @@ class _SignedOutGate extends StatelessWidget {
               FilledButton(
                 onPressed: onSignIn,
                 style: FilledButton.styleFrom(
-                  backgroundColor: c.ink,
-                  foregroundColor: c.surface,
+                  backgroundColor: c.accent,
+                  foregroundColor: c.onAccent,
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
@@ -1721,7 +1744,7 @@ class _MemoryLoadingSkeleton extends StatelessWidget {
         Container(
           height: 88,
           decoration: BoxDecoration(
-            color: c.field,
+            color: c.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: c.line),
           ),
@@ -1729,14 +1752,14 @@ class _MemoryLoadingSkeleton extends StatelessWidget {
           child: SizedBox(
             width: 22,
             height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.2, color: c.muted),
+            child: CircularProgressIndicator(strokeWidth: 2.2, color: c.accent),
           ),
         ),
         const SizedBox(height: 20),
         Container(
           height: 280,
           decoration: BoxDecoration(
-            color: c.field.withAlpha(140),
+            color: c.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: c.line),
           ),
@@ -1804,8 +1827,8 @@ class _MemoryLoadErrorCard extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onRetry,
                   style: FilledButton.styleFrom(
-                    backgroundColor: c.ink,
-                    foregroundColor: c.surface,
+                    backgroundColor: c.accent,
+                    foregroundColor: c.onAccent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),

@@ -136,13 +136,13 @@ export const AppSidebar = memo(function AppSidebar({
   const navItemClass = (selected: boolean, dense = false) =>
     `${tileBase} ${dense ? 'py-2.5' : 'py-2.5'} ${
       selected
-        ? 'bg-[var(--color-ink)]/[0.08] font-semibold text-[var(--color-ink)]'
+        ? 'bg-[var(--color-accent)]/[0.11] font-semibold text-[var(--color-badge)]'
         : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)]'
     }`;
 
   const iconTone = (selected: boolean) =>
     selected
-      ? 'sidebar-icon-active h-5 w-5 shrink-0 text-[var(--color-ink)] transition-transform duration-150 group-hover:scale-[1.06]'
+      ? 'sidebar-icon-active h-5 w-5 shrink-0 text-[var(--color-accent)] transition-transform duration-150 group-hover:scale-[1.06]'
       : 'h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:scale-[1.06] group-hover:text-[var(--color-ink)]';
 
   const activeIndicator = (selected: boolean) =>
@@ -165,7 +165,7 @@ export const AppSidebar = memo(function AppSidebar({
 
   return (
     <aside className="flex h-full w-full flex-col bg-[var(--color-sidebar)]">
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/60 px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/70 px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandLogo className="h-8 w-8" />
           <span className="truncate text-sm font-bold tracking-tight text-[var(--color-ink)]">
@@ -180,7 +180,7 @@ export const AppSidebar = memo(function AppSidebar({
           }}
           title={t('new_chat')}
           aria-label={t('new_chat')}
-          className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[var(--color-muted)] transition-[transform,background-color,color] duration-150 hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] active:scale-[0.94] cursor-pointer"
+          className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-transparent text-[var(--color-muted)] transition-[transform,background-color,color,border-color] duration-150 hover:border-[var(--color-line)] hover:bg-[var(--color-card)] hover:text-[var(--color-accent)] active:scale-[0.94] cursor-pointer"
         >
           <NewChatIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-[1.06]" />
         </button>

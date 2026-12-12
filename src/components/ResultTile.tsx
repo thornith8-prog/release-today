@@ -141,13 +141,13 @@ export const ResultTile = memo(function ResultTile({
           handleOpen();
         }
       }}
-      className={`result-tile-item group rounded-xl p-3 sm:p-4 transition-colors duration-150 hover:bg-[var(--color-field)]/60 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
+      className={`result-tile-item group rounded-xl p-3 sm:p-4 transition-colors duration-150 hover:bg-[var(--color-field)]/65 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
         article.url ? 'cursor-pointer' : ''
       }`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
         {imageUrl && (
-          <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-[var(--color-field)] sm:h-[94px] sm:w-[152px] md:w-[168px]">
+          <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--color-line)]/60 bg-[var(--color-field)] sm:h-[94px] sm:w-[152px] md:w-[168px]">
             <ArticleImage
               src={imageUrl}
               alt={title || 'Article'}
@@ -161,7 +161,7 @@ export const ResultTile = memo(function ResultTile({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2.5">
-            <h3 className="min-w-0 flex-1 text-[15px] sm:text-base font-semibold leading-[1.45] text-[var(--color-ink)] break-words [overflow-wrap:anywhere] whitespace-normal">
+            <h3 className="min-w-0 flex-1 text-[15px] sm:text-base font-semibold leading-[1.45] text-[var(--color-ink)] transition-colors group-hover:text-[var(--color-accent)] break-words [overflow-wrap:anywhere] whitespace-normal">
               <StreamingText
                 text={title}
                 streamKey={`title_${itemKey}`}

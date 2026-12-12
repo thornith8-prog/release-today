@@ -4,6 +4,8 @@ class Env {
   static const String _defaultApiUrl =
       'https://news-ai-d115c798.fastapicloud.dev';
   static const String _defaultShareUrl = 'https://www.releasetoday.online';
+  static const String _defaultTelegramBotUrl =
+      'https://bot.releasetoday.online';
 
   static String _clean(String value, String fallback) {
     final trimmed = value.trim();
@@ -12,6 +14,15 @@ class Env {
 
   static String _stripTrailingSlash(String url) {
     return url.replaceAll(RegExp(r'/+$'), '');
+  }
+
+  static String _normalizeTelegramBotUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return _defaultTelegramBotUrl;
+    return _stripTrailingSlash(trimmed).replaceFirst(
+      RegExp(r'/v1/(status|join|leave)/?$', caseSensitive: false),
+      '',
+    );
   }
 
   static final String apiUrl = _stripTrailingSlash(
@@ -26,6 +37,31 @@ class Env {
       const String.fromEnvironment('SHARE_BASE_URL', defaultValue: ''),
       _defaultShareUrl,
     ),
+  );
+
+  static final String telegramBotUrl = _normalizeTelegramBotUrl(
+    const String.fromEnvironment(
+      'TELEGRAM_BOT_API_URL',
+      defaultValue: String.fromEnvironment(
+        'TELEGRAM_BOT_URL',
+        defaultValue: _defaultTelegramBotUrl,
+      ),
+    ),
+  );
+
+  static final String botStatusPath = _clean(
+    const String.fromEnvironment('TELEGRAM_BOT_STATUS_PATH', defaultValue: ''),
+    '/v1/status',
+  );
+
+  static final String botJoinPath = _clean(
+    const String.fromEnvironment('TELEGRAM_BOT_JOIN_PATH', defaultValue: ''),
+    '/v1/join',
+  );
+
+  static final String botLeavePath = _clean(
+    const String.fromEnvironment('TELEGRAM_BOT_LEAVE_PATH', defaultValue: ''),
+    '/v1/leave',
   );
 
   static final String latestPath = _clean(
@@ -122,6 +158,14 @@ class Env {
   static final String memoryPath = _clean(
     const String.fromEnvironment('NEWS_API_MEMORY_PATH', defaultValue: ''),
     '/memory',
+  );
+
+  static final String userPromptsPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_USER_PROMPTS_PATH',
+      defaultValue: '',
+    ),
+    '/user-prompts',
   );
 
   static final String telegramUrl = _clean(

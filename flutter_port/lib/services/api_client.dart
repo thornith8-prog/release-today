@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -635,6 +636,133 @@ class ApiClient {
         await AuthStorage.clear();
         onSessionExpired?.call(tokenExpiredHint: tokenExpired);
       }
+
+      throw ApiException(
+        statusCode: status,
+        body: decoded,
+        code: 'TOKEN_EXPIRED',
+        isTokenExpired: true,
+        message: extractErrorMessage(
+          decoded,
+          statusCode: status,
+          fallback: 'Your session expired. Please sign in again.',
+        ),
+      );
+    }
+
+    throw ApiException(
+      statusCode: status,
+      body: decoded,
+      message: extractErrorMessage(decoded, statusCode: status),
+    );
+  }
+
+  static Future<Object?> getBotEndpoint(
+    String path, {
+    bool captureRedirect = false,
+    bool isRetry = false,
+  }) async {
+    var token = AuthStorage.accessToken;
+    if (token == null || token.isEmpty) {
+      if (!isRetry &&
+          AuthStorage.refreshToken != null &&
+          !AuthStorage.mustChangePassword) {
+        final refreshed = await refreshAccessToken();
+        if (refreshed) {
+          token = AuthStorage.accessToken;
+        }
+      }
+    }
+    if (token == null || token.isEmpty) {
+      throw const ApiException(
+        statusCode: 401,
+        isTokenExpired: true,
+        message: 'Your session expired. Please sign in again.',
+      );
+    }
+
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
+    final uri = captureRedirect && kIsWeb
+        ? Uri.parse('${Env.shareBaseUrl}/api/bot').replace(
+            queryParameters: {'action': 'join'},
+          )
+        : Uri.parse('${Env.telegramBotUrl}$normalizedPath');
+
+    final reqHeaders = _buildHeaders(
+      includeAuth: false,
+      jsonBody: false,
+      extra: {
+        'Authorization': 'Bearer $token',
+        if (AuthStorage.userId != null && AuthStorage.userId!.isNotEmpty)
+          'X-User-Id': AuthStorage.userId!,
+      },
+    );
+
+    int status;
+    String bodyText;
+    String? locationHeader;
+
+    try {
+      if (captureRedirect && !kIsWeb) {
+        final request = http.Request('GET', uri)..followRedirects = false;
+        request.headers.addAll(reqHeaders);
+        final streamed = await _http.send(request).timeout(Env.timeout);
+        status = streamed.statusCode;
+        locationHeader = streamed.headers['location'] ??
+            streamed.headers['Location'];
+        bodyText = await streamed.stream.bytesToString();
+      } else {
+        final response =
+            await _http.get(uri, headers: reqHeaders).timeout(Env.timeout);
+        status = response.statusCode;
+        locationHeader = response.headers['location'] ??
+            response.headers['Location'];
+        bodyText = response.body;
+      }
+    } catch (err) {
+      final networkErr = isLikelyNetworkError(err);
+      if (networkErr) {
+        onNetworkStatus?.call(false);
+      }
+      throw ApiException(
+        message: networkErr
+            ? 'Network error. Please check your internet connection.'
+            : err.toString(),
+        isNetworkError: networkErr,
+      );
+    }
+
+    onNetworkStatus?.call(true);
+
+    if (captureRedirect &&
+        status >= 300 &&
+        status < 400 &&
+        locationHeader != null &&
+        locationHeader.trim().isNotEmpty) {
+      return {'redirect_url': locationHeader.trim()};
+    }
+
+    final decoded = _decodeBody(bodyText);
+
+    if (status >= 200 && status < 300) {
+      return decoded;
+    }
+
+    if (status == 401) {
+      if (!isRetry && !AuthStorage.mustChangePassword) {
+        final refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return getBotEndpoint(
+            path,
+            captureRedirect: captureRedirect,
+            isRetry: true,
+          );
+        }
+      }
+
+      final tokenExpired = isTokenExpiredResponse(status, decoded);
+      await AuthStorage.clear();
+      onSessionExpired?.call(tokenExpiredHint: tokenExpired);
 
       throw ApiException(
         statusCode: status,

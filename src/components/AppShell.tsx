@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col h-full">
+      <div className="ai-canvas-backdrop flex min-w-0 flex-1 flex-col h-full">
         <TopBar wide={isWide} onMenu={handleMenu} />
         {(!isOnline || justReconnected) && (
           <div
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className="rounded-xl bg-[var(--color-ink)] px-4 py-2.5 text-sm font-medium text-[var(--color-surface)] shadow-lg"
+              className="rounded-xl border border-[var(--color-line)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-medium text-[var(--color-surface)] shadow-lg"
             >
               {toast.message}
             </div>

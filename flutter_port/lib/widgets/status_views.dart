@@ -23,7 +23,7 @@ class ErrorView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: c.field,
+        color: c.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.line),
       ),
@@ -123,7 +123,7 @@ class ShimmerResultList extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: c.surface,
+            color: c.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: c.line),
           ),

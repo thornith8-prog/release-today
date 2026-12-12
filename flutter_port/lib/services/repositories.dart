@@ -169,7 +169,7 @@ class NewsRepository {
   static Future<ArticlesResponse> latest({
     int page = 1,
     int limit = 10,
-    bool explain = false,
+    bool explain = true,
   }) async {
     final safePage = page < 1 ? 1 : page;
     final res = await ApiClient.get(
@@ -568,5 +568,183 @@ class MemoryRepository {
     );
     final ok = _ensureMemoryOk(res, 'Failed to load memory statistics');
     return MemoryStats.fromJson(ok);
+  }
+}
+
+class UserPromptsRepository {
+  UserPromptsRepository._();
+
+  static const int maxPromptLength = 2000;
+
+  static Object? _ensureEnvelopeOk(Object? raw, String fallbackPrefix) {
+    final map = asMap(raw);
+    final statusStr = (toStr(map?['status']) ?? '').trim().toLowerCase();
+    final codeNum = toInt(map?['code']) ?? 0;
+    if (statusStr == 'error' ||
+        (codeNum != 0 && (codeNum < 200 || codeNum >= 300))) {
+      final msg = toStr(map?['message'] ?? map?['detail'])?.trim();
+      final resolved =
+          (msg != null && msg.isNotEmpty) ? msg : fallbackPrefix;
+      final isAuthErr = RegExp(
+        r'auth|sign in|login|token|unauthori',
+        caseSensitive: false,
+      ).hasMatch(resolved);
+      throw ApiException(
+        message: resolved,
+        statusCode: isAuthErr ? 401 : (codeNum != 0 ? codeNum : null),
+      );
+    }
+    return raw;
+  }
+
+  static String _validatePromptText(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      throw const ApiException(
+        message: 'Prompt cannot be empty.',
+        statusCode: 400,
+      );
+    }
+    if (trimmed.length > maxPromptLength) {
+      throw const ApiException(
+        message: 'Prompt must be $maxPromptLength characters or fewer.',
+        statusCode: 400,
+      );
+    }
+    return trimmed;
+  }
+
+  static Future<UserPromptListData> list() async {
+    final res = await ApiClient.get(
+      Env.userPromptsPath,
+      includeAuth: true,
+      deduplicate: false,
+    );
+    final ok = _ensureEnvelopeOk(res, 'Failed to load assistant prompts');
+    return UserPromptListData.fromJson(ok);
+  }
+
+  static Future<UserPromptListData> batchUpsert(
+    List<UserPromptSlotUpsertPayload> items,
+  ) async {
+    if (items.isEmpty || items.length > 4) {
+      throw const ApiException(
+        message: 'Provide between 1 and 4 time-of-day prompts to save.',
+        statusCode: 400,
+      );
+    }
+    final normalized = items.map((entry) {
+      return {
+        'time_of_day': entry.timeOfDay.key,
+        'prompt': _validatePromptText(entry.prompt),
+        'is_active': entry.isActive,
+      };
+    }).toList();
+    final res = await ApiClient.put(
+      Env.userPromptsPath,
+      includeAuth: true,
+      body: {'items': normalized},
+    );
+    final ok = _ensureEnvelopeOk(res, 'Failed to save assistant prompts');
+    return UserPromptListData.fromJson(ok);
+  }
+
+  static Future<CurrentUserPromptData> getCurrent({String? timezone}) async {
+    final tz = timezone?.trim();
+    final res = await ApiClient.get(
+      '${Env.userPromptsPath}/current',
+      query: (tz != null && tz.isNotEmpty) ? {'timezone': tz} : null,
+      includeAuth: true,
+      deduplicate: false,
+    );
+    final ok =
+        _ensureEnvelopeOk(res, 'Failed to load current assistant prompt');
+    return CurrentUserPromptData.fromJson(ok);
+  }
+
+  static Future<UserPromptItem?> getBySlot(TimeOfDaySlot slot) async {
+    try {
+      final res = await ApiClient.get(
+        '${Env.userPromptsPath}/${slot.key}',
+        includeAuth: true,
+        deduplicate: false,
+      );
+      final ok = _ensureEnvelopeOk(res, 'Failed to load assistant prompt');
+      return UserPromptItem.tryFromJson(ok);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  static Future<UserPromptItem> upsert(
+    TimeOfDaySlot slot, {
+    required String prompt,
+    bool isActive = true,
+  }) async {
+    final validPrompt = _validatePromptText(prompt);
+    final res = await ApiClient.put(
+      '${Env.userPromptsPath}/${slot.key}',
+      includeAuth: true,
+      body: {
+        'prompt': validPrompt,
+        'is_active': isActive,
+      },
+    );
+    final ok = _ensureEnvelopeOk(res, 'Failed to save assistant prompt');
+    final parsed = UserPromptItem.tryFromJson(ok);
+    if (parsed == null) {
+      throw const ApiException(
+        message: 'Invalid response when saving assistant prompt',
+      );
+    }
+    return parsed;
+  }
+
+  static Future<String> remove(TimeOfDaySlot slot) async {
+    final res = await ApiClient.delete(
+      '${Env.userPromptsPath}/${slot.key}',
+      includeAuth: true,
+    );
+    final ok = _ensureEnvelopeOk(res, 'Failed to delete assistant prompt');
+    final map = asMap(ok);
+    final dataMap = asMap(map?['data']);
+    final msg = toStr(dataMap?['message'] ?? map?['message'])?.trim();
+    if (msg != null && msg.isNotEmpty) return msg;
+    return 'Assistant prompt deleted.';
+  }
+}
+
+class BotRepository {
+  BotRepository._();
+
+  static Future<BotStatusData> getStatus() async {
+    final res = await ApiClient.getBotEndpoint(Env.botStatusPath);
+    final ok = UserPromptsRepository._ensureEnvelopeOk(
+      res,
+      'Failed to check Telegram bot status',
+    );
+    return BotStatusData.fromJson(ok);
+  }
+
+  static Future<BotJoinData> join() async {
+    final res = await ApiClient.getBotEndpoint(
+      Env.botJoinPath,
+      captureRedirect: true,
+    );
+    final ok = UserPromptsRepository._ensureEnvelopeOk(
+      res,
+      'Failed to start Telegram bot join',
+    );
+    return BotJoinData.fromJson(ok);
+  }
+
+  static Future<BotLeaveData> leave() async {
+    final res = await ApiClient.getBotEndpoint(Env.botLeavePath);
+    final ok = UserPromptsRepository._ensureEnvelopeOk(
+      res,
+      'Failed to leave Telegram bot',
+    );
+    return BotLeaveData.fromJson(ok);
   }
 }

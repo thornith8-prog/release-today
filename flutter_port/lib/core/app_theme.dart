@@ -9,7 +9,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.field,
     required this.sidebar,
     required this.surface,
+    required this.card,
     required this.accent,
+    required this.aiCyan,
     required this.onAccent,
     required this.accentSoft,
     required this.badge,
@@ -23,7 +25,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color field;
   final Color sidebar;
   final Color surface;
+  final Color card;
   final Color accent;
+  final Color aiCyan;
   final Color onAccent;
   final Color accentSoft;
   final Color badge;
@@ -31,32 +35,36 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color danger;
 
   static const AppColors light = AppColors(
-    ink: Color(0xFF0B0B0D),
-    muted: Color(0xFF63636B),
-    line: Color(0xFFE2E2E6),
-    field: Color(0xFFF2F2F4),
-    sidebar: Color(0xFFF7F7F8),
-    surface: Color(0xFFFFFFFF),
-    accent: Color(0xFF111114),
+    ink: Color(0xFF0F172A),
+    muted: Color(0xFF5B657E),
+    line: Color(0xFFDCE3F0),
+    field: Color(0xFFEBF0F8),
+    sidebar: Color(0xFFF1F4FA),
+    surface: Color(0xFFF8FAFD),
+    card: Color(0xFFFFFFFF),
+    accent: Color(0xFF4F46E5),
+    aiCyan: Color(0xFF0284C7),
     onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0xFFEBEBEF),
-    badge: Color(0xFF18181B),
-    avatar: Color(0xFF18181B),
+    accentSoft: Color(0xFFE8ECFE),
+    badge: Color(0xFF3730A3),
+    avatar: Color(0xFF1E1B4B),
     danger: Color(0xFFDC2626),
   );
 
   static const AppColors dark = AppColors(
-    ink: Color(0xFFF4F4F6),
-    muted: Color(0xFFA1A1AA),
-    line: Color(0xFF2E2E34),
-    field: Color(0xFF1E1E22),
-    sidebar: Color(0xFF0B0B0D),
-    surface: Color(0xFF141417),
-    accent: Color(0xFFF4F4F6),
-    onAccent: Color(0xFF0B0B0D),
-    accentSoft: Color(0xFF222227),
-    badge: Color(0xFFF4F4F6),
-    avatar: Color(0xFF27272D),
+    ink: Color(0xFFF1F5F9),
+    muted: Color(0xFF94A3B8),
+    line: Color(0xFF222B3E),
+    field: Color(0xFF151C2B),
+    sidebar: Color(0xFF06090F),
+    surface: Color(0xFF0A0E16),
+    card: Color(0xFF101623),
+    accent: Color(0xFF818CF8),
+    aiCyan: Color(0xFF38BDF8),
+    onAccent: Color(0xFF0A0E16),
+    accentSoft: Color(0xFF1B2340),
+    badge: Color(0xFFA5B4FC),
+    avatar: Color(0xFF1E2542),
     danger: Color(0xFFF87171),
   );
 
@@ -68,7 +76,9 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? field,
     Color? sidebar,
     Color? surface,
+    Color? card,
     Color? accent,
+    Color? aiCyan,
     Color? onAccent,
     Color? accentSoft,
     Color? badge,
@@ -82,7 +92,9 @@ class AppColors extends ThemeExtension<AppColors> {
       field: field ?? this.field,
       sidebar: sidebar ?? this.sidebar,
       surface: surface ?? this.surface,
+      card: card ?? this.card,
       accent: accent ?? this.accent,
+      aiCyan: aiCyan ?? this.aiCyan,
       onAccent: onAccent ?? this.onAccent,
       accentSoft: accentSoft ?? this.accentSoft,
       badge: badge ?? this.badge,
@@ -101,7 +113,9 @@ class AppColors extends ThemeExtension<AppColors> {
       field: Color.lerp(field, other.field, t)!,
       sidebar: Color.lerp(sidebar, other.sidebar, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
+      card: Color.lerp(card, other.card, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
+      aiCyan: Color.lerp(aiCyan, other.aiCyan, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       badge: Color.lerp(badge, other.badge, t)!,
@@ -132,7 +146,7 @@ class AppTheme {
       brightness: brightness,
       primary: c.accent,
       onPrimary: c.onAccent,
-      secondary: c.badge,
+      secondary: c.aiCyan,
       onSecondary: c.onAccent,
       error: c.danger,
       onError: Colors.white,
@@ -160,7 +174,7 @@ class AppTheme {
         radius: const Radius.circular(999),
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.hovered)) {
-            return c.ink.withAlpha(82);
+            return c.accent.withAlpha(110);
           }
           return c.ink.withAlpha(51);
         }),
@@ -174,24 +188,24 @@ class AppTheme {
           vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c.accent, width: 1.4),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c.danger, width: 1.4),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c.danger, width: 1.5),
         ),
       ),
     );

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ArticleData, ChatTurn } from '../types/models';
-import { BrandLogo } from './BrandLogo';
+import { AiAssistantIcon } from './AiAssistantIcon';
 import { InFeedAdUnit } from './InFeedAdUnit';
 import { ResultTile } from './ResultTile';
 
@@ -34,8 +34,8 @@ export function ChatBubble({
       <div
         className={
           isUser
-            ? 'max-w-[90%] sm:max-w-[78%] my-0.5 rounded-2xl rounded-br-sm bg-[var(--color-field)] border border-[var(--color-line)]/50'
-            : 'w-full my-0.5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_1px_6px_rgba(0,0,0,0.04)]'
+            ? 'max-w-[90%] sm:max-w-[78%] my-0.5 rounded-2xl rounded-br-sm bg-[var(--color-accent-soft)]/70 border border-[var(--color-accent)]/20'
+            : 'w-full my-0.5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)]'
         }
       >
         {children}
@@ -53,8 +53,10 @@ function ChatAssistantHeader({
 }) {
   const { t } = useApp();
   return (
-    <div className="flex items-center gap-2 border-b border-[var(--color-line)]/60 px-3.5 py-2.5 sm:px-4">
-      <BrandLogo className="h-6 w-6" />
+    <div className="flex items-center gap-2.5 border-b border-[var(--color-line)]/70 px-3.5 py-2.5 sm:px-4">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+        <AiAssistantIcon className="h-4 w-4" />
+      </div>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="text-[13px] font-bold text-[var(--color-ink)]">
           Release Today

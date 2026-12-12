@@ -66,6 +66,81 @@ test('parseArticlesResponse extracts pagination metadata from /recommendations/ 
   });
 });
 
+test('parseArticlesResponse unwraps nested article objects from /recommendations/?explain=true', () => {
+  const parsed = parseArticlesResponse({
+    code: 0,
+    status: 'success',
+    message: 'Recommendations retrieved successfully with explanations.',
+    data: [
+      {
+        article: {
+          id: 9102,
+          source: 'TechCrunch',
+          url: 'https://techcrunch.com/example',
+          title: 'Explained Recommendation',
+          summary: 'Summary text',
+          image_url: 'https://techcrunch.com/image.jpg',
+          published_at: '2026-12-11T10:00:00Z',
+        },
+        explanation: {
+          reason: 'Matches your interest in AI infrastructure',
+          score: 0.92,
+        },
+      },
+    ],
+    pagination: {
+      page: 1,
+      limit: 12,
+      total: 100,
+      total_pages: 9,
+      has_next: true,
+      has_prev: false,
+    },
+  });
+
+  assert.equal(parsed.data.length, 1);
+  assert.equal(parsed.data[0].id, 9102);
+  assert.equal(parsed.data[0].title, 'Explained Recommendation');
+  assert.equal(parsed.data[0].source, 'TechCrunch');
+  assert.equal(parsed.data[0].url, 'https://techcrunch.com/example');
+  assert.equal(parsed.data[0].imageUrl, 'https://techcrunch.com/image.jpg');
+  assert.equal(parsed.pagination?.totalPages, 9);
+  assert.equal(parsed.pagination?.hasNext, true);
+});
+
+test('parseArticlesResponse supports items arrays and top-level pagination from /recommendations/?explain=false', () => {
+  const parsed = parseArticlesResponse({
+    total: 7743,
+    page: 1,
+    limit: 2,
+    total_pages: 3872,
+    has_next: true,
+    has_prev: false,
+    items: [
+      {
+        id: 551,
+        source: 'Reuters',
+        url: 'https://reuters.com/example',
+        title: 'Items Array Headline',
+        image_url: 'https://reuters.com/cover.png',
+      },
+    ],
+  });
+
+  assert.equal(parsed.data.length, 1);
+  assert.equal(parsed.data[0].id, 551);
+  assert.equal(parsed.data[0].title, 'Items Array Headline');
+  assert.equal(parsed.data[0].imageUrl, 'https://reuters.com/cover.png');
+  assert.deepEqual(parsed.pagination, {
+    page: 1,
+    limit: 2,
+    total: 7743,
+    totalPages: 3872,
+    hasNext: true,
+    hasPrev: false,
+  });
+});
+
 test('computeNextPageState advances page 1 -> 2 -> 3 using pagination.hasNext', () => {
   const afterPage1 = computeNextPageState({
     requestedPage: 1,

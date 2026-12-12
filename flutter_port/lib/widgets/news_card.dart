@@ -56,12 +56,13 @@ class _NewsCardState extends State<NewsCard> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: _hovered ? c.accent.withAlpha(110) : c.line,
+              color: _hovered ? c.accent.withAlpha(155) : c.line,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(_hovered ? 42 : 20),
-                blurRadius: _hovered ? 18 : 10,
+                color: (_hovered ? c.accent : Colors.black)
+                    .withAlpha(_hovered ? 46 : 20),
+                blurRadius: _hovered ? 20 : 10,
                 offset: const Offset(0, 6),
               ),
             ],
@@ -154,7 +155,7 @@ class _NewsCardState extends State<NewsCard> {
                       child: Container(
                         padding: const EdgeInsets.all(11),
                         decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(135),
+                          color: const Color(0xFF080D1B).withAlpha(178),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: Colors.white.withAlpha(38),

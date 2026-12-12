@@ -42,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final state = context.appState;
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 768;
-    final isTwoColPrompts = width >= 600;
+    final isTwoColPrompts = width >= 560;
 
     final starters = [
       state.t('starter_prompt_1'),
@@ -71,14 +71,14 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1060),
+              constraints: const BoxConstraints(maxWidth: 1100),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const DisplayAdSlot(placement: AdPlacementArea.homeBanner),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
 
-                  // Latest News Section Header (matching React HomePage top placement)
+                  // Latest News Section Header
                   Row(
                     children: [
                       Expanded(
@@ -207,9 +207,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Divider(color: c.line.withAlpha(200), height: 1),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
                   // Corporate Research by Section
                   Text(
@@ -244,61 +244,60 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                  SizedBox(height: isWide ? 36 : 24),
+                  const SizedBox(height: 16),
+                  const InFeedAdUnit(),
+                  const SizedBox(height: 16),
 
-                  // Chat AI Prompt Focal Section (matching React HomePage center focal block)
+                  // Centered Editorial Prompt Starter Section (previous layout with Cobalt Neural styling)
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
+                      constraints: const BoxConstraints(maxWidth: 720),
                       child: Column(
                         children: [
                           Container(
-                            width: 62,
-                            height: 62,
-                            padding: const EdgeInsets.all(8),
+                            width: 44,
+                            height: 44,
                             decoration: BoxDecoration(
-                              color: c.surface,
-                              borderRadius: BorderRadius.circular(16),
+                              color: c.card,
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: c.line),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black
-                                      .withAlpha(context.isDarkMode ? 50 : 14),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                                  color: c.accent.withAlpha(32),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
-                            child: const Center(child: BrandLogo(size: 44)),
+                            alignment: Alignment.center,
+                            child: const BrandLogo(size: 28),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           Text(
                             state.t('find_latest_news'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: isWide ? 34 : 24,
-                              fontWeight: FontWeight.w600,
+                              fontSize: isWide ? 28 : 22,
+                              fontWeight: FontWeight.w700,
                               color: c.ink,
-                              letterSpacing: -0.5,
+                              letterSpacing: -0.4,
                               height: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 520),
                             child: Text(
                               state.t('ai_news_subtitle'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: isWide ? 15 : 14,
+                                fontSize: isWide ? 14 : 13,
                                 color: c.muted,
                                 height: 1.5,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 20),
-
-                          // 2-column grid on desktop/tablet, 1-column stack on mobile
+                          const SizedBox(height: 18),
                           if (isTwoColPrompts)
                             Column(
                               children: [
@@ -307,16 +306,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Expanded(
                                       child: _StarterPromptCard(
                                         text: starters[0],
-                                        onTap: () =>
-                                            state.openResults(query: starters[0]),
+                                        onTap: () => state.openResults(
+                                            query: starters[0]),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: _StarterPromptCard(
                                         text: starters[1],
-                                        onTap: () =>
-                                            state.openResults(query: starters[1]),
+                                        onTap: () => state.openResults(
+                                            query: starters[1]),
                                       ),
                                     ),
                                   ],
@@ -327,16 +326,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Expanded(
                                       child: _StarterPromptCard(
                                         text: starters[2],
-                                        onTap: () =>
-                                            state.openResults(query: starters[2]),
+                                        onTap: () => state.openResults(
+                                            query: starters[2]),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: _StarterPromptCard(
                                         text: starters[3],
-                                        onTap: () =>
-                                            state.openResults(query: starters[3]),
+                                        onTap: () => state.openResults(
+                                            query: starters[3]),
                                       ),
                                     ),
                                   ],
@@ -363,8 +362,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
-                  const InFeedAdUnit(),
+                  const SizedBox(height: 20),
                   const DisplayAdSlot(placement: AdPlacementArea.articleBottom),
                 ],
               ),
@@ -395,7 +393,7 @@ class _CarouselNavButton extends StatelessWidget {
         width: 30,
         height: 30,
         decoration: BoxDecoration(
-          color: c.field,
+          color: c.card,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: c.line),
         ),
@@ -434,13 +432,20 @@ class _StarterPromptCardState extends State<_StarterPromptCard> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: _hovered ? c.field : c.surface,
+            color: _hovered ? c.accentSoft.withAlpha(140) : c.card,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: _hovered ? c.accent.withAlpha(140) : c.line,
+              color: _hovered ? c.accent.withAlpha(155) : c.line,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(context.isDarkMode ? 48 : 10),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -448,7 +453,7 @@ class _StarterPromptCardState extends State<_StarterPromptCard> {
                 child: Text(
                   widget.text,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: c.ink,
                     height: 1.35,

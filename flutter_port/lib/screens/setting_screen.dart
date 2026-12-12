@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/ai_assistant_icon.dart';
 
 class SettingScreen extends StatelessWidget {
   const SettingScreen({super.key});
@@ -33,25 +34,47 @@ class SettingScreen extends StatelessWidget {
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        state.t('setting_page_title'),
-                        style: TextStyle(
-                          fontSize: isWide ? 28 : 23,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                          color: c.ink,
+                      Container(
+                        width: 42,
+                        height: 42,
+                        margin: const EdgeInsets.only(top: 2),
+                        decoration: BoxDecoration(
+                          color: c.accentSoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: c.accent.withAlpha(70),
+                          ),
                         ),
+                        alignment: Alignment.center,
+                        child: AiAssistantIcon(size: 20, color: c.accent),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        state.t('setting_page_subtitle'),
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.5,
-                          color: c.muted,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              state.t('setting_page_title'),
+                              style: TextStyle(
+                                fontSize: isWide ? 28 : 23,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.4,
+                                color: c.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              state.t('setting_page_subtitle'),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.5,
+                                color: c.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -65,7 +88,7 @@ class SettingScreen extends StatelessWidget {
                   width: double.infinity,
                   padding: EdgeInsets.all(isWide ? 34 : 24),
                   decoration: BoxDecoration(
-                    color: c.field.withAlpha(140),
+                    color: c.card,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: c.line),
                   ),
@@ -76,15 +99,15 @@ class SettingScreen extends StatelessWidget {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: c.surface,
+                          color: c.accentSoft,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: c.line),
+                          border: Border.all(color: c.accent.withAlpha(70)),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.settings_outlined,
                           size: 22,
-                          color: c.ink,
+                          color: c.accent,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -115,8 +138,8 @@ class SettingScreen extends StatelessWidget {
                             onPressed: () =>
                                 state.openPage(AppRouteType.memory),
                             style: FilledButton.styleFrom(
-                              backgroundColor: c.ink,
-                              foregroundColor: c.surface,
+                              backgroundColor: c.accent,
+                              foregroundColor: c.onAccent,
                               shape: const StadiumBorder(),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,

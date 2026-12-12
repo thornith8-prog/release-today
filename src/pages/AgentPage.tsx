@@ -16,11 +16,12 @@ import {
   Tag,
   TrendingUp,
 } from 'lucide-react';
+import aiBriefingBackdropImg from '../assets/images/ai_briefing_backdrop_1797057205099.jpg';
+import aiIntelligenceCoreImg from '../assets/images/ai_intelligence_core_1797057201650.jpg';
 import { useApp } from '../context/AppContext';
 import { NewsRepository } from '../services/repositories';
 import { type ArticleData, getTopicLabel } from '../types/models';
 import { AiAssistantIcon } from '../components/AiAssistantIcon';
-import { BrandLogo } from '../components/BrandLogo';
 import { ChatErrorBanner } from '../components/ChatWidgets';
 import { MyAssistantPanel } from '../components/MyAssistantPanel';
 import { ResultTile } from '../components/ResultTile';
@@ -87,6 +88,8 @@ export function AgentPage() {
   const [activeQuery, setActiveQuery] = useState('');
   const [result, setResult] = useState<AgentRunResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [headerBgFailed, setHeaderBgFailed] = useState(false);
+  const [coreImgFailed, setCoreImgFailed] = useState(false);
 
   const selectTab = useCallback((tab: 'assistant' | 'research') => {
     hasUserSelectedTabRef.current = true;
@@ -138,7 +141,7 @@ export function AgentPage() {
         if (selectedMode === 'trends') {
           updateStep('latest', 'active');
           try {
-            const latestRes = await NewsRepository.latest(1, 12, false);
+            const latestRes = await NewsRepository.latest(1, 12, true);
             if (runId !== runSeqRef.current) return;
             trendingOverlapCount = latestRes.data.length;
           } catch {
@@ -270,58 +273,87 @@ export function AgentPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[920px] flex-col px-3 pt-4 pb-8 sm:px-6">
-        {/* Agent Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-line)]/70 pb-4">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-accent-soft)] text-[var(--color-badge)]">
-              {canAccessAssistant && activeTab === 'assistant' ? (
-                <AiAssistantIcon className="h-5 w-5" />
-              ) : (
-                <BrainCircuit className="h-5 w-5" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-ink)] break-words">
-                {t('agent_title')}
-              </h1>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted)] break-words">
-                {t('agent_subtitle')}
-              </p>
-            </div>
-          </div>
-
-          {activeTab === 'research' && hasSessionOutput && (
-            <button
-              type="button"
-              onClick={resetTask}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-xs sm:text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{t('agent_new_task')}</span>
-            </button>
+      <div className="mx-auto flex w-full max-w-[960px] flex-col px-3 pt-4 pb-10 sm:px-6">
+        {/* Obsidian AI Briefing Console Header */}
+        <header className="relative overflow-hidden rounded-2xl border border-[#24304D] bg-[#080D1B] p-5 sm:p-6 text-white shadow-[0_12px_32px_-12px_rgba(15,23,42,0.42)]">
+          {!headerBgFailed && (
+            <img
+              src={aiBriefingBackdropImg}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              onError={() => setHeaderBgFailed(true)}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50"
+            />
           )}
-        </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(125deg, rgba(8,13,27,0.9) 0%, rgba(15,23,42,0.62) 55%, rgba(8,13,27,0.92) 100%)',
+            }}
+          />
+
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3.5">
+              <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#0F172A]/85 shadow-md">
+                {canAccessAssistant && activeTab === 'assistant' ? (
+                  <AiAssistantIcon className="h-6 w-6 text-[#A5B4FC]" />
+                ) : !coreImgFailed ? (
+                  <img
+                    src={aiIntelligenceCoreImg}
+                    alt={t('agent_title')}
+                    referrerPolicy="no-referrer"
+                    onError={() => setCoreImgFailed(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <BrainCircuit className="h-6 w-6 text-[#A5B4FC]" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white break-words">
+                  {t('agent_title')}
+                </h1>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-300 break-words">
+                  {t('agent_subtitle')}
+                </p>
+              </div>
+            </div>
+
+            {activeTab === 'research' && hasSessionOutput && (
+              <button
+                type="button"
+                onClick={resetTask}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs sm:text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{t('agent_new_task')}</span>
+              </button>
+            )}
+          </div>
+        </header>
 
         {/* Authenticated Section Switcher: My Assistant first, then News Search (hidden for logged-out visitors) */}
         {canAccessAssistant && (
           <div
             role="tablist"
             aria-label={t('agent_title')}
-            className="mt-4 inline-flex w-full sm:w-auto items-center gap-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-1"
+            className="mt-4 inline-flex w-full sm:w-auto self-start items-center gap-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/80 p-1"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'assistant'}
               onClick={() => selectTab('assistant')}
-              className={`inline-flex flex-1 sm:flex-none h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`inline-flex flex-1 sm:flex-none h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === 'assistant'
-                  ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  ? 'bg-[var(--color-card)] text-[var(--color-ink)] shadow-sm ring-1 ring-[var(--color-accent)]/25'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
               }`}
             >
-              <AiAssistantIcon className="h-4 w-4 shrink-0" />
+              <AiAssistantIcon className={`h-4 w-4 shrink-0 ${activeTab === 'assistant' ? 'text-[var(--color-accent)]' : ''}`} />
               <span>{t('agent_tab_assistant')}</span>
             </button>
             <button
@@ -329,13 +361,13 @@ export function AgentPage() {
               role="tab"
               aria-selected={activeTab === 'research'}
               onClick={() => selectTab('research')}
-              className={`inline-flex flex-1 sm:flex-none h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`inline-flex flex-1 sm:flex-none h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === 'research'
-                  ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  ? 'bg-[var(--color-card)] text-[var(--color-ink)] shadow-sm ring-1 ring-[var(--color-accent)]/25'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
               }`}
             >
-              <Search className="h-4 w-4 shrink-0" />
+              <Search className={`h-4 w-4 shrink-0 ${activeTab === 'research' ? 'text-[var(--color-accent)]' : ''}`} />
               <span>{t('agent_tab_research')}</span>
             </button>
           </div>
@@ -351,7 +383,7 @@ export function AgentPage() {
         ) : (
           <>
         {/* Agent Mode Selector */}
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {modeOptions.map((opt) => {
             const active = mode === opt.id;
             return (
@@ -360,10 +392,10 @@ export function AgentPage() {
                 type="button"
                 disabled={isRunning}
                 onClick={() => setMode(opt.id)}
-                className={`flex flex-col items-start rounded-xl border p-3 text-left transition-colors cursor-pointer disabled:opacity-60 ${
+                className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-all cursor-pointer disabled:opacity-60 ${
                   active
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/55'
-                    : 'border-[var(--color-line)] bg-[var(--color-surface)] hover:bg-[var(--color-field)]/60'
+                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/55 shadow-sm'
+                    : 'border-[var(--color-line)] bg-[var(--color-card)] hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-field)]/50'
                 }`}
               >
                 <div
@@ -382,13 +414,15 @@ export function AgentPage() {
           })}
         </div>
 
-        {/* Agent Task Bar */}
+        {/* Agent Command Bar */}
         <form
           onSubmit={handleFormSubmit}
-          className="mt-4 flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-2.5 sm:flex-row sm:items-center sm:p-2"
+          className="ai-command-bar mt-4 flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] p-2.5 sm:flex-row sm:items-center sm:p-2 focus-within:border-[var(--color-accent)] focus-within:ring-2 focus-within:ring-[var(--color-accent)]/15"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2">
-            <BrandLogo className="h-5 w-5" alt="" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+              <AiAssistantIcon className="h-4 w-4" />
+            </div>
             <input
               type="text"
               value={taskInput}
@@ -428,7 +462,7 @@ export function AgentPage() {
                       key={key}
                       type="button"
                       onClick={() => void runAgent(mission)}
-                      className="group flex items-start justify-between gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5 text-left transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-field)]/60 cursor-pointer"
+                      className="group flex items-start justify-between gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-3.5 text-left transition-all hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-accent-soft)]/30 cursor-pointer"
                     >
                       <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-[var(--color-ink)] break-words">
                         {mission}
@@ -453,9 +487,9 @@ export function AgentPage() {
                         key={`${topic.id ?? label}-${idx}`}
                         type="button"
                         onClick={() => void runAgent(label)}
-                        className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-field)] cursor-pointer"
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-field)] cursor-pointer"
                       >
-                        <Tag className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted)]" />
+                        <Tag className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent)]" />
                         <span className="truncate">{label}</span>
                       </button>
                     );
@@ -468,8 +502,8 @@ export function AgentPage() {
 
         {/* Active / Completed Agent Execution Trace */}
         {steps.length > 0 && (
-          <div className="mt-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)]/60 pb-3">
+          <div className="mt-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)]/70 pb-3">
               <div className="flex items-center gap-2">
                 <BrainCircuit className="h-4 w-4 text-[var(--color-accent)]" />
                 <span className="text-sm font-semibold text-[var(--color-ink)]">
@@ -517,10 +551,12 @@ export function AgentPage() {
         {/* Synthesized Agent Report & Citations */}
         {result && (
           <div className="mt-5 space-y-5 animate-chat-appear">
-            <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-[0_1px_6px_rgba(0,0,0,0.04)]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)]/60 pb-3">
+            <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)]/70 pb-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <BrandLogo className="h-7 w-7" />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+                    <AiAssistantIcon className="h-5 w-5" />
+                  </div>
                   <div className="min-w-0">
                     <h2 className="text-sm sm:text-base font-semibold text-[var(--color-ink)]">
                       {t('agent_briefing_heading')}
@@ -611,7 +647,7 @@ export function AgentPage() {
                     {t('agent_articles_count', { count: result.articles.length })}
                   </span>
                 </div>
-                <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] px-1 sm:px-2 py-1 divide-y divide-[var(--color-line)]/60 shadow-[0_1px_6px_rgba(0,0,0,0.04)]">
+                <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] px-1 sm:px-2 py-1 divide-y divide-[var(--color-line)]/60 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
                   {result.articles.map((article, idx) => (
                     <div
                       key={`${article.id ?? article.url ?? 'agent-art'}-${idx}`}

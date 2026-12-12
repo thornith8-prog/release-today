@@ -1,5 +1,5 @@
 name: release_today
-description: Release Today — Bilingual Khmer & English AI News Search, Breaking Headlines, News Research Agent, and Khmer Voice Studio (Flutter port with full feature & animation parity).
+description: Release Today — Bilingual Khmer & English AI News Search, Breaking Headlines, News Assistant Agent, and Khmer Voice Studio (Flutter port with full feature & animation parity).
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -34,6 +34,9 @@ flutter:
   assets:
     - assets/images/brand_logo.png
     - assets/images/ic_news.png
+    - assets/images/ai_intelligence_core.jpg
+    - assets/images/ai_briefing_backdrop.jpg
+    - assets/images/ai_voice_acoustic.jpg
   fonts:
     - family: KantumruyPro
       fonts:

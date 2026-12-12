@@ -33,7 +33,7 @@ export function TopBar({
 
   return (
     <header
-      className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/60 bg-[var(--color-surface)]/95 backdrop-blur-md ${
+      className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/70 bg-[var(--color-surface)]/85 backdrop-blur-xl ${
         wide ? 'px-5' : 'px-2.5 sm:px-4'
       }`}
     >
@@ -71,7 +71,7 @@ export function TopBar({
           aria-label={t('language')}
           value={language}
           onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-          className="h-9 rounded-lg bg-transparent px-1.5 sm:px-2 text-xs font-medium text-[var(--color-ink)] hover:bg-[var(--color-field)] focus:outline-none cursor-pointer"
+          className="h-9 rounded-lg border border-transparent bg-transparent px-1.5 sm:px-2 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-line)] hover:bg-[var(--color-field)] focus:outline-none cursor-pointer"
         >
           <option value="km" className="bg-[var(--color-surface)] text-[var(--color-ink)]">
             KM
@@ -99,7 +99,7 @@ export function TopBar({
             onClick={openProfileDialog}
             title={t('profile_open')}
             aria-label={t('profile_open')}
-            className="flex h-9 max-w-[170px] items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-field)]/70 pl-1 pr-1 sm:pr-3 text-left transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+            className="flex h-9 max-w-[170px] items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-card)] pl-1 pr-1 sm:pr-3 text-left transition-colors hover:border-[var(--color-accent)]/45 hover:bg-[var(--color-field)] cursor-pointer"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-xs font-semibold text-white">
               {user.avatarUrl && !avatarFailed ? (

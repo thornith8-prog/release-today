@@ -90,7 +90,7 @@ class _ChatPageState extends State<ChatPage> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             decoration: BoxDecoration(
-              color: c.surface,
+              color: c.card,
               border: Border(bottom: BorderSide(color: c.line)),
             ),
             child: Center(
@@ -208,7 +208,7 @@ class _ChatPageState extends State<ChatPage> {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             decoration: BoxDecoration(
-              color: c.surface,
+              color: c.card,
               border: Border(top: BorderSide(color: c.line)),
             ),
             child: Center(

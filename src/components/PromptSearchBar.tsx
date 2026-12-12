@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BrandLogo } from './BrandLogo';
+import { AiAssistantIcon } from './AiAssistantIcon';
 
 export const PromptSearchBar = memo(function PromptSearchBar() {
   const { submitSearch, t } = useApp();
@@ -40,9 +40,14 @@ export const PromptSearchBar = memo(function PromptSearchBar() {
     <div className="shrink-0 bg-gradient-to-t from-[var(--color-surface)] via-[var(--color-surface)]/95 to-transparent px-3 pt-2 pb-3 sm:px-6 sm:pb-4">
       <form
         onSubmit={handleSubmit}
-        className="mx-auto flex w-full max-w-[840px] items-end gap-2 rounded-[24px] border border-[var(--color-line)] bg-[var(--color-field)]/90 py-1.5 pl-3.5 pr-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all focus-within:border-[var(--color-accent)] focus-within:ring-2 focus-within:ring-[var(--color-accent)]/15 sm:pl-4 sm:pr-2"
+        className="ai-command-bar mx-auto flex w-full max-w-[840px] items-end gap-2.5 rounded-[22px] border border-[var(--color-line)] py-1.5 pl-3 pr-1.5 backdrop-blur-xl transition-all duration-150 focus-within:border-[var(--color-accent)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/12 sm:pl-3.5 sm:pr-2"
       >
-        <BrandLogo className="mb-2 h-6 w-6" alt="" />
+        <div
+          aria-hidden="true"
+          className="mb-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-soft)] text-[var(--color-badge)]"
+        >
+          <AiAssistantIcon className="h-[18px] w-[18px]" />
+        </div>
         <textarea
           ref={textareaRef}
           rows={1}
@@ -57,8 +62,8 @@ export const PromptSearchBar = memo(function PromptSearchBar() {
           type="submit"
           title={t('search')}
           aria-label={t('search')}
-          className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] transition-opacity cursor-pointer ${
-            hasText ? 'opacity-100 hover:opacity-90' : 'opacity-65 hover:opacity-85'
+          className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] transition-[opacity,transform] duration-150 active:scale-95 cursor-pointer ${
+            hasText ? 'opacity-100 hover:opacity-92 shadow-sm' : 'opacity-70 hover:opacity-90'
           }`}
         >
           <ArrowUp className="h-[18px] w-[18px] sm:h-5 sm:w-5" />

@@ -185,7 +185,7 @@ export function WeightedSignalList({
                 className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-line)]/70"
               >
                 <div
-                  className="h-full rounded-full bg-[var(--color-ink)]/80 transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="h-full rounded-full bg-[var(--color-accent)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   style={{ width: `${entry.percent}%` }}
                 />
               </div>

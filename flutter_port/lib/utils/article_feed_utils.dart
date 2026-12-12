@@ -58,7 +58,7 @@ class PageAdvanceResult {
 }
 
 /// Computes the next 1-based page number and whether additional pages exist
-/// for `/recommendations/?page=<N>&limit=<L>&explain=false`.
+/// for `/recommendations/?page=<N>&limit=<L>&explain=true`.
 PageAdvanceResult computeNextPageState({
   required int requestedPage,
   required int pageLimit,

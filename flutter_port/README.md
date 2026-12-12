@@ -6,7 +6,7 @@ Complete Flutter port of the **Release Today** React web application, preserving
 - **Home**: Breaking headlines carousel, Corporate Research by row, conversational AI search hero with starter prompts, and display ad placements (`GET /ads`).
 - **More News**: Infinite-scroll news feed seeded from cached home headlines with in-feed ad slots every 3 items and fast cached image loading.
 - **Conversational AI Search & Saved Topics**: Multi-turn chat results, streaming typewriter headlines/summaries, rotating AI search shimmer phrases, topic history pagination, retry per turn, and jump-to-latest button.
-- **News Research Agent**: Three research modes (*Deep Briefing*, *Source Check*, *Trend Scan*), live step execution trace, suggested missions, tracked topics, and synthesized publisher briefings.
+- **News Assistant Agent**: Authenticated **My Assistant** tab (default tab with animated AI icon, Telegram Bot `/v1/status`, `/v1/join`, `/v1/leave` gating with `userToken` header, and 4 time-of-day prompt editors via `/user-prompts`) alongside **News Search** (*Deep Briefing*, *Source Check*, *Trend Scan*, live step trace, suggested missions, and tracked topics), with bottom search bar disabled while Agent is open.
 - **For Fun — Khmer Voice Studio**: Ephemeral Khmer text-to-speech generator supporting **Woman** (`Girl`) and **Man** (`Boy`) voices up to **40 seconds** (360 characters), 4 Khmer starter presets, pure Dart PCM WAV waveform decoding and interactive drag/tap scrubber, playback speed (`0.75×`–`1.5×`), local WAV file download, native audio file sharing (`share_plus`), social share links, and zero saved history.
 - **Meeting Voice Notes**: Live microphone recording (`record`) and audio file upload (`WAV`, `MP3`, `M4A`, `WebM`, `OGG`, `FLAC` up to 25 MB) via `/api/meeting`, scaled 3D holographic particle-sphere + striated acoustic ribbon visualizer (`CustomPainter`), bottom-center controls (**Record** → **Pause / Stop** → **Upload Voice**), automatic bilingual microphone permission request dialog with platform-aware setup guide (`permission_handler`), and streaming transcript panel (**អត្ថបទកិច្ចប្រជុំ** / **Transcript**) that appears after text extraction with copy and `.txt` export.
 - **Article Detail & Sharing**: Full article reader with share menu (Copy Link, Telegram, Facebook, LinkedIn, X) and direct publisher launch.
@@ -44,7 +44,8 @@ flutter run \
   --dart-define=NEWS_API_URL=https://news-ai-d115c798.fastapicloud.dev \
   --dart-define=SHARE_BASE_URL=https://www.releasetoday.online \
   --dart-define=KHMER_TTS_URL=https://www.releasetoday.online/api/khmer-tts \
-  --dart-define=MEETING_API_URL=https://www.releasetoday.online/api/meeting
+  --dart-define=MEETING_API_URL=https://www.releasetoday.online/api/meeting \
+  --dart-define=TELEGRAM_BOT_API_URL=https://bot.releasetoday.online
 ```
 
 ### Native Microphone Permissions (Meeting Feature)

@@ -49,13 +49,13 @@ class PartnerCircle extends StatelessWidget {
               height: 60,
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: c.surface,
+                color: c.card,
                 shape: BoxShape.circle,
                 border: Border.all(color: c.line),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withAlpha(14),
-                    blurRadius: 8,
+                    blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
                 ],

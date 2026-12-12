@@ -194,7 +194,7 @@ class ArticleDetailScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: c.field,
+                      color: c.card,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: c.line),
                     ),

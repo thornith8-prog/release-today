@@ -75,7 +75,7 @@ class ThemeMenuTile extends StatelessWidget {
                       duration: const Duration(milliseconds: 160),
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
-                        color: selected ? c.surface : Colors.transparent,
+                        color: selected ? c.card : Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
                         border: selected
                             ? Border.all(color: c.line)
@@ -87,7 +87,7 @@ class ThemeMenuTile extends StatelessWidget {
                           Icon(
                             _iconFor(pref),
                             size: 14,
-                            color: selected ? c.ink : c.muted,
+                            color: selected ? c.accent : c.muted,
                           ),
                           const SizedBox(height: 2),
                           Text(

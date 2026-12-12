@@ -1539,9 +1539,9 @@ export function MeetingPage() {
 
           <section
             data-testid="meeting-signin-gate"
-            className="mt-8 mx-auto max-w-xl rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)]/60 p-8 sm:p-10 text-center"
+            className="mt-8 mx-auto max-w-xl rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-8 sm:p-10 text-center shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
           >
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)]">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
               <Lock className="h-5 w-5" />
             </div>
             <h2 className="mt-4 text-lg font-semibold text-[var(--color-ink)]">
@@ -1554,7 +1554,7 @@ export function MeetingPage() {
               type="button"
               data-testid="meeting-signin-btn"
               onClick={() => openAuthDialog('signIn')}
-              className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-[var(--color-ink)] px-6 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+              className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-[var(--color-accent)] px-6 text-sm font-semibold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
             >
               {t('meeting_signin_cta')}
             </button>
@@ -1569,7 +1569,7 @@ export function MeetingPage() {
       className={
         isImmersiveFullScreen && !isFullscreen
           ? 'relative h-full w-full overflow-hidden bg-[#040424] text-white'
-          : 'h-full w-full overflow-y-auto bg-[var(--color-surface)] text-[var(--color-ink)]'
+          : 'h-full w-full overflow-y-auto text-[var(--color-ink)]'
       }
     >
       {/* Shared hidden file input & audio element */}
@@ -1732,10 +1732,10 @@ export function MeetingPage() {
               <section
                 data-testid="meeting-transcript-panel"
                 aria-label={t('meeting_transcript_title')}
-                className="page-enter flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)] min-h-[340px] overflow-hidden"
+                className="page-enter flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] min-h-[340px] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
               >
                 {/* Panel Header */}
-                <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-surface)]/70">
+                <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-surface)]/80">
                   <div className="flex items-baseline gap-2.5 min-w-0">
                     <h2 className="text-sm font-semibold text-[var(--color-ink)]">
                       {t('meeting_transcript_title')}
@@ -1756,7 +1756,7 @@ export function MeetingPage() {
                       data-testid="meeting-summarize-btn"
                       disabled={isSummarizing || !(fullTranscript || displayedTranscript).trim()}
                       onClick={() => void handleSummarizeTranscript()}
-                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--color-ink)] text-[var(--color-surface)] text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {isSummarizing ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -1850,9 +1850,9 @@ export function MeetingPage() {
                 <section
                   data-testid="meeting-summary-panel"
                   aria-label={t('meeting_summary_title')}
-                  className="page-enter flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-field)] overflow-hidden"
+                  className="page-enter flex flex-col rounded-2xl border border-[var(--color-accent)]/30 bg-[var(--color-card)] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
                 >
-                  <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-surface)]/70">
+                  <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 border-b border-[var(--color-line)] bg-[var(--color-accent-soft)]/35">
                     <div className="flex items-baseline gap-2.5 min-w-0">
                       <h2 className="text-sm font-semibold text-[var(--color-ink)]">
                         {t('meeting_summary_title')}

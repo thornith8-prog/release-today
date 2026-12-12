@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import 'ai_assistant_icon.dart';
 import 'animations.dart';
-import 'brand_logo.dart';
 import 'display_ad_slot.dart';
 import 'pill_button.dart';
 import 'result_tile.dart';
@@ -27,19 +27,21 @@ class ChatBubble extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           decoration: BoxDecoration(
-            color: c.accent,
+            color: c.accentSoft,
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18),
               topRight: Radius.circular(18),
               bottomLeft: Radius.circular(18),
               bottomRight: Radius.circular(6),
             ),
+            border: Border.all(color: c.accent.withAlpha(70)),
           ),
           child: Text(
             prompt,
             style: TextStyle(
               fontSize: 14,
-              color: c.onAccent,
+              fontWeight: FontWeight.w500,
+              color: c.ink,
               height: 1.45,
             ),
           ),
@@ -70,12 +72,12 @@ class ChatAssistantHeader extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            color: c.field,
+            color: c.accentSoft,
             shape: BoxShape.circle,
-            border: Border.all(color: c.line),
+            border: Border.all(color: c.accent.withAlpha(65)),
           ),
           alignment: Alignment.center,
-          child: const BrandLogo(size: 18),
+          child: AiAssistantIcon(size: 16, color: c.accent),
         ),
         const SizedBox(width: 8),
         Text(
@@ -99,7 +101,7 @@ class ChatAssistantHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: c.muted,
+                color: c.badge,
               ),
             ),
           ),
@@ -128,14 +130,14 @@ class ChatTypingIndicator extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: c.field,
+        color: c.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.line),
+        border: Border.all(color: c.accent.withAlpha(70)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const TypingDotsIndicator(),
+          TypingDotsIndicator(color: c.accent),
           const SizedBox(width: 12),
           Flexible(child: AiTextShimmer(phrases: phrases)),
         ],

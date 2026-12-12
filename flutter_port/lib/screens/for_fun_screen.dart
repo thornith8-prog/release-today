@@ -515,70 +515,135 @@ class _ForFunScreenState extends State<ForFunScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Editorial Studio Header
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: c.field,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: c.line),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.graphic_eq_rounded,
-                        size: 22,
-                        color: c.ink,
-                      ),
+                // Obsidian AI Acoustic Studio Banner
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF070B18),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: const Color(0xFF334155).withAlpha(140),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            state.t('fun_title'),
-                            style: TextStyle(
-                              fontSize: isWide ? 24 : 20,
-                              fontWeight: FontWeight.w700,
-                              color: c.ink,
-                              letterSpacing: -0.3,
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.accent.withAlpha(24),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: 0.45,
+                          child: Image.asset(
+                            'assets/images/ai_voice_acoustic.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                const Color(0xFF070B18).withAlpha(235),
+                                const Color(0xFF0F172A).withAlpha(195),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            state.t('fun_meta_line'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: c.muted,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  state.t('fun_subtitle'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.6,
-                    color: c.muted,
+                      Padding(
+                        padding: EdgeInsets.all(isWide ? 24 : 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [c.accent, c.aiCyan],
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: c.accent.withAlpha(90),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.graphic_eq_rounded,
+                                    size: 24,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        state.t('fun_title'),
+                                        style: TextStyle(
+                                          fontSize: isWide ? 24 : 20,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                          letterSpacing: -0.3,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        state.t('fun_meta_line'),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: c.aiCyan,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              state.t('fun_subtitle'),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                height: 1.6,
+                                color: Color(0xFFCBD5E1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 20),
 
                 // Khmer Text Composer Card
                 Container(
                   padding: EdgeInsets.all(isWide ? 20 : 16),
                   decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: c.line),
                   ),
                   child: Column(
@@ -1035,8 +1100,8 @@ class _ForFunScreenState extends State<ForFunScreen>
                 Container(
                   padding: EdgeInsets.all(isWide ? 20 : 16),
                   decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: c.line),
                   ),
                   child: clip == null

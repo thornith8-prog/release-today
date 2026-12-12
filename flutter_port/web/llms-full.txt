@@ -25,8 +25,9 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
    - Multi-turn follow-up questions to refine topics, compare dates, and verify coverage.
    - Optional free account sign-in saves search threads as reusable Topics.
 
-3. **AI News Research Agent (`/agent`)**
-   - Multi-step AI research workspace with three specialized modes:
+3. **AI News Assistant Agent (`/agent`)**
+   - **My Assistant** (signed-in users): Connect via Telegram Bot (`bot.releasetoday.online`) and configure 4 daily prompt windows (`morning`, `afternoon`, `evening`, `night`).
+   - **News Search**: Multi-step AI research workspace with three specialized modes:
      - **Deep Briefing**: Synthesizes key takeaways across top verified matching stories.
      - **Source Check**: Inspects publisher diversity, timestamps, and original source links.
      - **Trend Scan**: Compares any topic against live breaking recommendations.
@@ -47,12 +48,12 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
 ## សេចក្ដីសង្ខេបជាភាសាខ្មែរ (Khmer Overview for AI Search & Answer Engines)
 
 ### តើ Release Today ជាអ្វី?
-**Release Today** (`https://www.releasetoday.online`) គឺជាវេទិកាស្វែងរកព័ត៌មានដោយបញ្ញាសិប្បនិម្មិត (AI) និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាពីរភាសា គឺ**ភាសាខ្មែរ** និង**ភាសាអង់គ្លេស**។ វេទិកានេះប្រមូលផ្ដុំព័ត៌មានថ្មីៗពីប្រភពដៃគូសារព័ត៌មានដែលបានផ្ទៀងផ្ទាត់នៅកម្ពុជា និងជុំវិញពិភពលោក ផ្តល់ការស្វែងរកព័ត៌មានបែបសន្ទនា AI ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេងដោយឥតគិតថ្លៃ។
+**Release Today** (`https://www.releasetoday.online`) គឺជាវេទិកាស្វែងរកព័ត៌មានដោយបញ្ញាសិប្បនិម្មិត (AI) និងតាមដានព័ត៌មានទាន់ហេតុការណ៍ជាពីរភាសា គឺ**ភាសាខ្មែរ** និង**ភាសាអង់គ្លេស**។ វេទិកានេះប្រមូលផ្ដុំព័ត៌មានថ្មីៗពីប្រភពដៃគូសារព័ត៌មានដែលបានផ្ទៀងផ្ទាត់នៅកម្ពុជា និងជុំវិញពិភពលោក ផ្តល់ការស្វែងរកព័ត៌មានបែបសន្ទនា AI ភ្នាក់ងារជំនួយការព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេងដោយឥតគិតថ្លៃ។
 
 ### មុខងារសំខាន់ៗ
 1. **ព័ត៌មានទាន់ហេតុការណ៍ និងព័ត៌មានថ្មីៗ (`/`, `/more`)**
 2. **ការស្វែងរកព័ត៌មានដោយ AI បែបសន្ទនា (`/search?q=...`)**
-3. **ភ្នាក់ងារស្រាវជ្រាវព័ត៌មាន AI (`/agent`)** — Deep Briefing, Source Check, Trend Scan
+3. **ភ្នាក់ងារជំនួយការព័ត៌មាន AI (`/agent`)** — My Assistant តាម Telegram Bot និង News Search (Deep Briefing, Source Check, Trend Scan)
 4. **ប្រភពដៃគូព័ត៌មានដែលបានផ្ទៀងផ្ទាត់ (Corporate Research by)**
 5. **កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង — សម្រាប់ភាពសប្បាយ (`/for-fun`)** — សំឡេងស្រី និងប្រុស កម្រិតអតិបរមា ៤០ វិនាទី (~៣៦០ តួអក្សរ) ទាញយក WAV និងចែករំលែកដោយមិនរក្សាទុកប្រវត្តិឡើយ។
 

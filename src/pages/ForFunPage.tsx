@@ -15,6 +15,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import aiVoiceAcousticImg from '../assets/images/ai_voice_acoustic_1797057205647.jpg';
 import { useApp } from '../context/AppContext';
 import { ForFunVoiceIcon } from '../components/SidebarIcons';
 import {
@@ -138,6 +139,7 @@ export function ForFunPage() {
   const [playbackRate, setPlaybackRate] = useState<(typeof PLAYBACK_RATES)[number]>(1);
   const [isMuted, setIsMuted] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [acousticBgFailed, setAcousticBgFailed] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
@@ -487,32 +489,53 @@ export function ForFunPage() {
     : '';
 
   return (
-    <div className="h-full overflow-y-auto bg-[var(--color-surface)]">
+    <div className="h-full overflow-y-auto">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Editorial Studio Header */}
-        <header className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-field)] text-[var(--color-ink)]">
-              <ForFunVoiceIcon active className="h-5 w-5" />
+        {/* Obsidian AI Acoustic Studio Header */}
+        <header className="relative overflow-hidden rounded-2xl border border-[#24304D] bg-[#070B18] p-5 sm:p-6 text-white shadow-[0_12px_32px_-12px_rgba(15,23,42,0.42)]">
+          {!acousticBgFailed && (
+            <img
+              src={aiVoiceAcousticImg}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              onError={() => setAcousticBgFailed(true)}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-60"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(125deg, rgba(7,11,24,0.9) 0%, rgba(15,23,42,0.58) 55%, rgba(7,11,24,0.92) 100%)',
+            }}
+          />
+
+          <div className="relative z-10 space-y-2.5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-[#A5B4FC]">
+                <ForFunVoiceIcon active className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                  {t('fun_title')}
+                </h1>
+                <p className="mt-0.5 text-xs font-medium text-[#A5B4FC]">
+                  {t('fun_meta_line')}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-[var(--color-ink)] sm:text-2xl">
-                {t('fun_title')}
-              </h1>
-              <p className="mt-0.5 text-xs font-medium text-[var(--color-muted)]">
-                {t('fun_meta_line')}
-              </p>
-            </div>
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
+              {t('fun_subtitle')}
+            </p>
           </div>
-          <p className="text-sm leading-relaxed text-[var(--color-muted)]">
-            {t('fun_subtitle')}
-          </p>
         </header>
 
         {/* Khmer Text Composer Card */}
         <section
           aria-labelledby="khmer-tts-input-label"
-          className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-5"
+          className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
         >
           {/* Starter Presets */}
           <div className="mb-4">
@@ -736,7 +759,7 @@ export function ForFunPage() {
         {/* Interactive Voice Studio Player */}
         <section
           aria-label={t('fun_player_title')}
-          className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-5"
+          className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
         >
           {!clip ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
@@ -749,8 +772,8 @@ export function ForFunPage() {
                     key={idx}
                     className={`w-1 rounded-full transition-all duration-300 ${
                       generating
-                        ? 'animate-pulse bg-[var(--color-accent)]/55'
-                        : 'bg-[var(--color-ink)]/12'
+                        ? 'animate-pulse bg-[var(--color-accent)]/60'
+                        : 'bg-[var(--color-line)]'
                     }`}
                     style={{ height: `${Math.round(height * 40)}px` }}
                   />
