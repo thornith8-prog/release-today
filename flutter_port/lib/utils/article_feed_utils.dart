@@ -111,3 +111,22 @@ bool haveArticlesChanged(
   return false;
 }
 
+/// Returns true if the partner list changed in order, identity, name, URL, or logo.
+bool havePartnersChanged(
+  List<PartnerItem> prev,
+  List<PartnerItem> next,
+) {
+  if (prev.length != next.length) return true;
+  for (var i = 0; i < prev.length; i += 1) {
+    final a = prev[i];
+    final b = next[i];
+    if (a.id != b.id) return true;
+    if ((a.name ?? '') != (b.name ?? '')) return true;
+    if ((a.url ?? '') != (b.url ?? '')) return true;
+    if ((a.logoUrl ?? '') != (b.logoUrl ?? '')) return true;
+    if (a.displayOrder != b.displayOrder) return true;
+  }
+  return false;
+}
+
+

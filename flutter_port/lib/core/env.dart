@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 class Env {
   Env._();
 
-  static const String _defaultApiUrl =
+  static const String _defaultDirectApiUrl =
       'https://news-ai-d115c798.fastapicloud.dev';
   static const String _defaultShareUrl = 'https://www.releasetoday.online';
+  static const String _defaultEdgeProxyApiUrl =
+      'https://www.releasetoday.online/api';
   static const String _defaultTelegramBotUrl =
       'https://bot.releasetoday.online';
 
@@ -25,10 +29,39 @@ class Env {
     );
   }
 
+  static String _resolveDefaultApiUrl() {
+    const useProxyOverride = String.fromEnvironment(
+      'USE_API_PROXY',
+      defaultValue: '',
+    );
+    final normalizedOverride = useProxyOverride.trim().toLowerCase();
+    if (normalizedOverride == 'false' || normalizedOverride == '0') {
+      return _defaultDirectApiUrl;
+    }
+    if (normalizedOverride == 'true' || normalizedOverride == '1') {
+      if (kIsWeb && Uri.base.scheme.startsWith('http')) {
+        return '${Uri.base.origin}/api';
+      }
+      return _defaultEdgeProxyApiUrl;
+    }
+
+    if (kIsWeb) {
+      final host = Uri.base.host.toLowerCase();
+      if (host.endsWith('releasetoday.online') ||
+          host.endsWith('.vercel.app') ||
+          host.endsWith('.run.app')) {
+        return '${Uri.base.origin}/api';
+      }
+      return _defaultDirectApiUrl;
+    }
+
+    return _defaultEdgeProxyApiUrl;
+  }
+
   static final String apiUrl = _stripTrailingSlash(
     _clean(
       const String.fromEnvironment('NEWS_API_URL', defaultValue: ''),
-      _defaultApiUrl,
+      _resolveDefaultApiUrl(),
     ),
   );
 

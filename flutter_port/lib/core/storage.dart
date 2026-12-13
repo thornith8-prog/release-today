@@ -288,10 +288,10 @@ class FeedCacheStorage {
     );
     if (scoped != null) return scoped;
 
-    final fallback = _parseArticlesEntry(
-          AppStorage.prefs.getString('${_kHomeArticles}_anon'),
-        ) ??
-        _parseArticlesEntry(AppStorage.prefs.getString(_kHomeArticles));
+    final anonRaw = AppStorage.prefs.getString('${_kHomeArticles}_anon');
+    final fallback = anonRaw != null
+        ? _parseArticlesEntry(anonRaw)
+        : _parseArticlesEntry(AppStorage.prefs.getString(_kHomeArticles));
 
     if (fallback == null) return null;
     if (scope == 'anon') return fallback;
@@ -312,7 +312,7 @@ class FeedCacheStorage {
         serializeCacheEnvelope(items.map((a) => a.toJson()).toList());
     await AppStorage.prefs.setString('${_kHomeArticles}_$scope', serialized);
     if (scope == 'anon') {
-      await AppStorage.prefs.setString(_kHomeArticles, serialized);
+      await AppStorage.prefs.remove(_kHomeArticles);
     }
   }
 

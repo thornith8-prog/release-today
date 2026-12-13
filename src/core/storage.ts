@@ -242,18 +242,20 @@ export const FeedCacheStorage = {
     );
     if (scoped) return scoped;
 
-    // Backward-compatible fallback to legacy unscoped or anonymous cache so first render is instant
+    // Backward-compatible fallback to anonymous or unmigrated legacy cache so first render is instant
+    const anonRaw = readRaw(`${KEYS.homeArticlesCache}.anon`);
     const legacyOrAnon =
-      parseCacheEnvelope<ArticleData[]>(readRaw(`${KEYS.homeArticlesCache}.anon`), {
-        ttlMs: HOME_ARTICLES_TTL_MS,
-        maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
-        validate: isValidArticleArray,
-      }) ??
-      parseCacheEnvelope<ArticleData[]>(readRaw(KEYS.homeArticlesCache), {
-        ttlMs: HOME_ARTICLES_TTL_MS,
-        maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
-        validate: isValidArticleArray,
-      });
+      anonRaw !== null
+        ? parseCacheEnvelope<ArticleData[]>(anonRaw, {
+            ttlMs: HOME_ARTICLES_TTL_MS,
+            maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
+            validate: isValidArticleArray,
+          })
+        : parseCacheEnvelope<ArticleData[]>(readRaw(KEYS.homeArticlesCache), {
+            ttlMs: HOME_ARTICLES_TTL_MS,
+            maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
+            validate: isValidArticleArray,
+          });
 
     if (!legacyOrAnon) return null;
     return scope === 'anon' ? legacyOrAnon : { ...legacyOrAnon, isFresh: false };
@@ -265,7 +267,7 @@ export const FeedCacheStorage = {
     const serialized = serializeCacheEnvelope(articles);
     writeRaw(`${KEYS.homeArticlesCache}.${scope}`, serialized);
     if (scope === 'anon') {
-      writeRaw(KEYS.homeArticlesCache, serialized);
+      removeRaw(KEYS.homeArticlesCache);
     }
   },
 

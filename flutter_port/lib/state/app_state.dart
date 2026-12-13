@@ -121,6 +121,7 @@ class AppState extends ChangeNotifier {
   List<PartnerItem> _partners = const [];
   bool _partnersLoading = false;
   String? _partnersError;
+  int _partnersRequestId = 0;
 
   // Recent Topics
   List<TopicItem> _topics = const [];
@@ -737,25 +738,35 @@ class AppState extends ChangeNotifier {
       _partnersError = null;
       _safeNotify();
     }
+    final reqId = ++_partnersRequestId;
     var changed = !silent;
     try {
       final res = await NewsRepository.partners(page: 1, limit: 20);
+      if (_disposed || reqId != _partnersRequestId) return;
       final items = res.data?.items ?? const <PartnerItem>[];
-      _partners = items;
       _partnersError = null;
-      changed = true;
-      unawaited(FeedCacheStorage.writePartners(items));
+      if (items.isNotEmpty) {
+        unawaited(FeedCacheStorage.writePartners(items));
+        if (havePartnersChanged(_partners, items)) {
+          _partners = items;
+          changed = true;
+        }
+      } else if (_partners.isEmpty) {
+        _partners = const [];
+        changed = true;
+      }
     } catch (e) {
+      if (_disposed || reqId != _partnersRequestId) return;
       if (_partners.isEmpty) {
         _partnersError = e.toString();
         changed = true;
       }
     } finally {
-      if (_partnersLoading) {
+      if (reqId == _partnersRequestId && _partnersLoading) {
         _partnersLoading = false;
         changed = true;
       }
-      if (changed) _safeNotify();
+      if (changed && reqId == _partnersRequestId) _safeNotify();
     }
   }
 
