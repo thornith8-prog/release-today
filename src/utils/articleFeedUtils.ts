@@ -1,4 +1,4 @@
-import type { ArticleData, ArticlesPagination } from '../types/models';
+import type { ArticleData, ArticlesPagination, PartnerItem } from '../types/models';
 
 export function getArticleIdentity(article: ArticleData): string | null {
   if (article.id !== undefined) return `id:${article.id}`;
@@ -113,4 +113,25 @@ export function createArticleKeyFactory(prefix: string) {
     return count === 1 ? `${prefix}:${base}` : `${prefix}:${base}#${count}`;
   };
 }
+
+/**
+ * Returns true if the partner list changed in order, identity, name, URL, or logo.
+ */
+export function havePartnersChanged(
+  prev: readonly PartnerItem[],
+  next: readonly PartnerItem[],
+): boolean {
+  if (prev.length !== next.length) return true;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if ((a.id ?? null) !== (b.id ?? null)) return true;
+    if ((a.name ?? '') !== (b.name ?? '')) return true;
+    if ((a.url ?? '') !== (b.url ?? '')) return true;
+    if ((a.logoUrl ?? '') !== (b.logoUrl ?? '')) return true;
+    if ((a.displayOrder ?? null) !== (b.displayOrder ?? null)) return true;
+  }
+  return false;
+}
+
 

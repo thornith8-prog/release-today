@@ -44,7 +44,7 @@ import {
   resolveEffectiveAdClient,
 } from '../utils/adsUtils';
 import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
-import { haveArticlesChanged } from '../utils/articleFeedUtils';
+import { haveArticlesChanged, havePartnersChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
 
@@ -851,6 +851,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   partnersLoadingRef.current = partnersLoading;
   const partnersErrorRef = useRef<string | null>(partnersError);
   partnersErrorRef.current = partnersError;
+  const partnersRequestIdRef = useRef<number>(0);
 
   const topicsRef = useRef<TopicItem[]>(topics);
   topicsRef.current = topics;
@@ -916,22 +917,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
+    const reqId = ++partnersRequestIdRef.current;
     if (partnersRef.current.length === 0) {
       setPartnersLoading(true);
     }
     setPartnersError(null);
     try {
       const res = await NewsRepository.partners(1, 6);
+      if (reqId !== partnersRequestIdRef.current) return;
       const items = res.data?.items ?? [];
-      setPartners(items);
-      FeedCacheStorage.savePartners(items);
+      if (items.length > 0) {
+        FeedCacheStorage.savePartners(items);
+        if (havePartnersChanged(partnersRef.current, items)) {
+          setPartners(items);
+        }
+      } else if (partnersRef.current.length === 0) {
+        setPartners([]);
+      }
     } catch (err) {
+      if (reqId !== partnersRequestIdRef.current) return;
       const msg = err instanceof Error ? err.message.trim() : '';
       if (partnersRef.current.length === 0) {
         setPartnersError(msg || 'Failed to load partners.');
       }
     } finally {
-      setPartnersLoading(false);
+      if (reqId === partnersRequestIdRef.current) {
+        setPartnersLoading(false);
+      }
     }
   }, []);
 

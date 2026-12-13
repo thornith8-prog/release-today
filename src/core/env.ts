@@ -13,11 +13,10 @@ function shouldUseApiProxy(): boolean {
   if (override === 'true' || override === '1') return true;
   if (override === 'false' || override === '0') return false;
 
-  // Use the local Express /api proxy during Vite dev or inside AI Studio preview (*.run.app),
-  // where the preview origin is not in the backend CORS allowlist.
-  // Production deployments (e.g. Vercel / custom domain) call Env.apiUrl directly.
+  // Route web browser traffic through same-origin /api (Express in dev/preview,
+  // Vercel Edge + api/proxy.ts in production) so CORS is avoided and Edge CDN caches public feeds.
   if (import.meta.env.DEV) return true;
-  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.run.app')) {
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
     return true;
   }
   return false;
@@ -27,17 +26,17 @@ const parsedTimeoutSec = parseInt(cleanEnv(import.meta.env.VITE_NEWS_API_TIMEOUT
 const safeTimeoutSec = Number.isFinite(parsedTimeoutSec) && parsedTimeoutSec > 0 ? parsedTimeoutSec : 30;
 
 export const Env = {
-  /** Direct upstream API origin (used directly on Vercel/production and for share links). */
+  /** Direct upstream API origin (used for share links and optional direct mode). */
   apiUrl: stripTrailingSlash(cleanEnv(import.meta.env.VITE_NEWS_API_URL, DEFAULT_API_URL)),
 
-  /** Same-origin /api proxy path used in local dev / AI Studio preview. */
+  /** Same-origin /api proxy path used in dev, preview, and Vercel production. */
   proxyBase: '/api',
 
   get useProxy(): boolean {
     return shouldUseApiProxy();
   },
 
-  /** Base URL used by apiClient: direct upstream URL on Vercel, or /api proxy in dev/preview. */
+  /** Base URL used by apiClient: same-origin /api proxy on web, or direct upstream URL. */
   get requestBase(): string {
     return this.useProxy ? this.proxyBase : this.apiUrl;
   },

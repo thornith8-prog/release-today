@@ -385,25 +385,34 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     if (contentType) {
       res.setHeader('Content-Type', contentType);
     }
-    const cacheControl = upstreamRes.headers.get('cache-control');
-    const isUnauthenticatedPublicGet =
-      method === 'GET' &&
-      !headers['Authorization'] &&
-      !headers['X-User-Id'] &&
-      upstreamRes.status === 200 &&
-      isPublicCacheablePath(resolvedRelPath);
-
-    if (
+    const hasAuthHeaders = Boolean(headers['Authorization'] || headers['X-User-Id']);
+    const isPrivateUserRoute =
       resolvedRelPath === '/memory' ||
       resolvedRelPath.startsWith('/memory/') ||
       resolvedRelPath === '/user-prompts' ||
-      resolvedRelPath.startsWith('/user-prompts/')
-    ) {
-      res.setHeader('Cache-Control', 'no-store');
-    } else if (cacheControl) {
-      res.setHeader('Cache-Control', cacheControl);
+      resolvedRelPath.startsWith('/user-prompts/');
+
+    const isUnauthenticatedPublicGet =
+      method === 'GET' &&
+      !hasAuthHeaders &&
+      upstreamRes.status === 200 &&
+      isPublicCacheablePath(resolvedRelPath);
+
+    if (method !== 'GET' || hasAuthHeaders || isPrivateUserRoute) {
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Vercel-CDN-Cache-Control', 'private, no-store');
     } else if (isUnauthenticatedPublicGet) {
-      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+      res.setHeader('Cache-Control', 'public, max-age=30');
+      res.setHeader(
+        'Vercel-CDN-Cache-Control',
+        'public, s-maxage=120, stale-while-revalidate=600, stale-if-error=1800',
+      );
+      res.setHeader('Vary', 'Accept-Encoding');
+    } else {
+      const cacheControl = upstreamRes.headers.get('cache-control');
+      if (cacheControl) {
+        res.setHeader('Cache-Control', cacheControl);
+      }
     }
 
     const responseBuffer = Buffer.from(await upstreamRes.arrayBuffer());

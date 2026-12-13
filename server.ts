@@ -478,12 +478,15 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
         }
 
         if (
+          method !== 'GET' ||
+          hasAuthHeader ||
+          hasUserIdHeader ||
           resolvedRelPath === '/memory' ||
           resolvedRelPath.startsWith('/memory/') ||
           resolvedRelPath === '/user-prompts' ||
           resolvedRelPath.startsWith('/user-prompts/')
         ) {
-          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('Cache-Control', 'private, no-store');
         }
 
         const upstreamEncoding = upstreamRes.headers['content-encoding'];

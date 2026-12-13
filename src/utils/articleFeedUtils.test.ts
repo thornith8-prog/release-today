@@ -244,3 +244,18 @@ test('createArticleKeyFactory emits stable unique keys across duplicated or shif
   assert.equal(nextKey({ title: 'No identity', imageUrl: '' }, 3), 'home:idx:3');
 });
 
+test('havePartnersChanged detects identical partner lists vs changes', async () => {
+  const { havePartnersChanged } = await import('./articleFeedUtils');
+  const base = [
+    { id: 1, name: 'Partner A', url: 'https://a.example.com', logoUrl: 'https://a.example.com/logo.png', displayOrder: 1 },
+    { id: 2, name: 'Partner B', url: 'https://b.example.com', logoUrl: 'https://b.example.com/logo.png', displayOrder: 2 },
+  ];
+  assert.equal(havePartnersChanged(base, base.map((p) => ({ ...p }))), false);
+  assert.equal(
+    havePartnersChanged(base, [{ ...base[0], name: 'Partner A Updated' }, base[1]]),
+    true,
+  );
+  assert.equal(havePartnersChanged(base, [base[1], base[0]]), true);
+});
+
+
