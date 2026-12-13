@@ -76,3 +76,41 @@ export function computeNextPageState({
     hasMore,
   };
 }
+
+/**
+ * Returns true if the ordered list of articles changed in identity, rank order,
+ * or displayed metadata (title, summary, source, imageUrl, publishedAt, score).
+ */
+export function haveArticlesChanged(
+  prev: readonly ArticleData[],
+  next: readonly ArticleData[],
+): boolean {
+  if (prev.length !== next.length) return true;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (getArticleIdentity(a) !== getArticleIdentity(b)) return true;
+    if ((a.title ?? '') !== (b.title ?? '')) return true;
+    if ((a.summary ?? '') !== (b.summary ?? '')) return true;
+    if ((a.source ?? '') !== (b.source ?? '')) return true;
+    if ((a.imageUrl ?? '') !== (b.imageUrl ?? '')) return true;
+    if ((a.publishedAt ?? '') !== (b.publishedAt ?? '')) return true;
+    if ((a.significanceScore ?? null) !== (b.significanceScore ?? null)) return true;
+  }
+  return false;
+}
+
+/**
+ * Produces stable React keys independent of array index when articles carry an id or url,
+ * preventing card/image flicker when background refresh inserts items at the top.
+ */
+export function createArticleKeyFactory(prefix: string) {
+  const seen = new Map<string, number>();
+  return (article: ArticleData, fallbackIndex: number): string => {
+    const base = getArticleIdentity(article) ?? `idx:${fallbackIndex}`;
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return count === 1 ? `${prefix}:${base}` : `${prefix}:${base}#${count}`;
+  };
+}
+

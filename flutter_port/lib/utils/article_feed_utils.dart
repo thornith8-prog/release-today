@@ -89,3 +89,25 @@ PageAdvanceResult computeNextPageState({
     hasMore: hasMore,
   );
 }
+
+/// Returns true if the ordered list of articles changed in identity, rank order,
+/// or displayed metadata so background refreshes avoid unnecessary rebuilds.
+bool haveArticlesChanged(
+  List<ArticleData> prev,
+  List<ArticleData> next,
+) {
+  if (prev.length != next.length) return true;
+  for (var i = 0; i < prev.length; i += 1) {
+    final a = prev[i];
+    final b = next[i];
+    if (getArticleIdentity(a) != getArticleIdentity(b)) return true;
+    if ((a.title ?? '') != (b.title ?? '')) return true;
+    if ((a.summary ?? '') != (b.summary ?? '')) return true;
+    if ((a.source ?? '') != (b.source ?? '')) return true;
+    if (a.imageUrl != b.imageUrl) return true;
+    if ((a.publishedAt ?? '') != (b.publishedAt ?? '')) return true;
+    if (a.significanceScore != b.significanceScore) return true;
+  }
+  return false;
+}
+

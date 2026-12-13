@@ -44,6 +44,7 @@ import {
   resolveEffectiveAdClient,
 } from '../utils/adsUtils';
 import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
+import { haveArticlesChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
 
@@ -809,7 +810,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [isOnline, probeConnectivity]);
 
   // Home articles & partners (cache-first SWR hydration for instant first paint)
-  const initialHomeCache = useMemo(() => FeedCacheStorage.getHomeArticles(), []);
+  const initialHomeCache = useMemo(
+    () => FeedCacheStorage.getHomeArticles(AuthStorage.user?.userId),
+    [],
+  );
   const initialPartnersCache = useMemo(() => FeedCacheStorage.getPartners(), []);
   const initialAnonAdsCache = useMemo(
     () => (user === null ? FeedCacheStorage.getAnonAdsConfig() : null),
@@ -839,6 +843,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   homeLoadingRef.current = homeLoading;
   const homeErrorRef = useRef<string | null>(homeError);
   homeErrorRef.current = homeError;
+  const homeRequestIdRef = useRef<number>(0);
 
   const partnersRef = useRef<PartnerItem[]>(partners);
   partnersRef.current = partners;
@@ -855,6 +860,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   userRef.current = user;
 
   const loadHomeArticles = useCallback(async () => {
+    const scopeUserId = userRef.current?.userId ?? null;
+    if (homeArticlesRef.current.length === 0) {
+      const cached = FeedCacheStorage.getHomeArticles(scopeUserId);
+      if (cached && cached.data.length > 0) {
+        homeArticlesRef.current = cached.data;
+        setHomeArticles(cached.data);
+        setHomeLoading(false);
+      }
+    }
+
     if (!isOnlineRef.current || !isBrowserOnline()) {
       setHomeLoading(false);
       if (homeArticlesRef.current.length === 0) {
@@ -862,21 +877,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
+
+    const reqId = ++homeRequestIdRef.current;
     if (homeArticlesRef.current.length === 0) {
       setHomeLoading(true);
     }
     setHomeError(null);
     try {
       const res = await NewsRepository.latest(1, 12, true);
-      setHomeArticles(res.data);
-      FeedCacheStorage.saveHomeArticles(res.data);
+      if (reqId !== homeRequestIdRef.current) return;
+      const incoming = res.data ?? [];
+      if (incoming.length > 0) {
+        FeedCacheStorage.saveHomeArticles(incoming, scopeUserId);
+        if (haveArticlesChanged(homeArticlesRef.current, incoming)) {
+          setHomeArticles(incoming);
+        }
+      } else if (homeArticlesRef.current.length === 0) {
+        setHomeArticles([]);
+      }
     } catch (err) {
+      if (reqId !== homeRequestIdRef.current) return;
       const msg = err instanceof Error ? err.message.trim() : '';
       if (homeArticlesRef.current.length === 0) {
         setHomeError(msg || 'Failed to load articles.');
       }
     } finally {
-      setHomeLoading(false);
+      if (reqId === homeRequestIdRef.current) {
+        setHomeLoading(false);
+      }
     }
   }, []);
 
@@ -1022,6 +1050,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (mustChangePassword) return;
     void refreshAdsConfig();
   }, [adsUserKey, mustChangePassword, refreshAdsConfig, sessionVerified]);
+
+  // Hydrate scoped cache & background-refresh recommendations when account changes
+  const homeUserScope = user?.userId ?? null;
+  const prevHomeUserScopeRef = useRef<string | null>(homeUserScope);
+  useEffect(() => {
+    if (prevHomeUserScopeRef.current === homeUserScope) return;
+    prevHomeUserScopeRef.current = homeUserScope;
+    const cached = FeedCacheStorage.getHomeArticles(homeUserScope);
+    if (cached && cached.data.length > 0 && haveArticlesChanged(homeArticlesRef.current, cached.data)) {
+      setHomeArticles(cached.data);
+      setHomeLoading(false);
+    }
+    if (!sessionVerified || mustChangePassword) return;
+    void loadHomeArticles();
+  }, [homeUserScope, loadHomeArticles, mustChangePassword, sessionVerified]);
 
   // Automatically restore failed or missing global data once internet recovers
   useEffect(() => {

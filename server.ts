@@ -169,8 +169,8 @@ const PROXY_TIMEOUT_MS = resolveTimeoutMs();
 const HTTP_AGENT = new http.Agent({ keepAlive: true, maxSockets: 16 });
 const HTTPS_AGENT = new https.Agent({ keepAlive: true, maxSockets: 16 });
 
-const PUBLIC_CACHE_FRESH_MS = 20_000;
-const PUBLIC_CACHE_STALE_MS = 120_000;
+const PUBLIC_CACHE_FRESH_MS = 60_000;
+const PUBLIC_CACHE_STALE_MS = 30 * 60_000;
 const PUBLIC_CACHE_MAX_ENTRIES = 64;
 const PUBLIC_CACHE_MAX_BODY_BYTES = 524_288; // 512 KB
 const GZIP_MIN_BYTES = 1024;
@@ -286,6 +286,21 @@ function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void 
     inFlightPublicRefreshes.delete(cacheKey);
   });
   bgReq.end();
+}
+
+const STARTUP_WARM_PATHS = [
+  '/recommendations/?page=1&limit=12&explain=true',
+  '/recommendations/?page=1&limit=10&explain=true',
+  '/partners?page=1&limit=6',
+  '/ads',
+];
+
+function warmPublicCaches(): void {
+  for (const rel of STARTUP_WARM_PATHS) {
+    const targetUrl = new URL(`${UPSTREAM_BASE_PATH}${rel}`, UPSTREAM_BASE.origin);
+    const cacheKey = `${targetUrl.pathname}${targetUrl.search}`;
+    refreshPublicCacheInBackground(cacheKey, targetUrl);
+  }
 }
 
 function isAllowedPath(reqPath: string): boolean {
@@ -669,6 +684,7 @@ async function startServer(): Promise<void> {
 
   app.listen(PORT, HOST, () => {
     console.log(`Release Today server listening on http://${HOST}:${PORT}`);
+    setTimeout(warmPublicCaches, 150);
   });
 }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../core/storage.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/repositories.dart';
@@ -30,10 +31,14 @@ class _MoreScreenState extends State<MoreScreen> {
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
-  bool _fetching = false;
+  bool _fetchingFirst = false;
+  bool _fetchingMore = false;
   int _nextPage = 1;
+  int _loadedPages = 0;
+  int _firstRequestId = 0;
   String? _error;
   int _lastRecoveryCount = 0;
+  String? _lastUserId;
   bool _bootstrapped = false;
 
   @override
@@ -42,25 +47,65 @@ class _MoreScreenState extends State<MoreScreen> {
     _scrollCtrl.addListener(_handleScroll);
   }
 
+  void _hydrateFromCache(String? userId) {
+    final cached = FeedCacheStorage.readMoreArticles(userId: userId);
+    if (cached == null || cached.data.articles.isEmpty) return;
+    final cachedArticles = cached.data.articles;
+    final nextState = computeNextPageState(
+      requestedPage: cached.data.pagination?.page ?? 1,
+      pageLimit: _pageLimit,
+      incomingCount: cachedArticles.length,
+      addedCount: cachedArticles.length,
+      pagination: cached.data.pagination,
+    );
+    _articles = cachedArticles;
+    _nextPage = nextState.nextPage;
+    _hasMore = nextState.hasMore;
+    _loadedPages = 1;
+    _isLoading = false;
+    _error = null;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final state = context.appState;
+    final currentUserId = state.user?.userId;
 
     if (!_bootstrapped) {
       _bootstrapped = true;
       _lastRecoveryCount = state.onlineRecoveryCount;
+      _lastUserId = currentUserId;
+      _hydrateFromCache(currentUserId);
+      final hasCached = _articles.isNotEmpty;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_loadFirst(force: true));
+        if (mounted) {
+          unawaited(_loadFirst(force: true, silent: hasCached));
+        }
       });
       return;
+    }
+
+    if (currentUserId != _lastUserId) {
+      _lastUserId = currentUserId;
+      final cached = FeedCacheStorage.readMoreArticles(userId: currentUserId);
+      if (cached != null &&
+          cached.data.articles.isNotEmpty &&
+          haveArticlesChanged(_articles, cached.data.articles)) {
+        setState(() {
+          _articles = cached.data.articles;
+          _loadedPages = 1;
+          _isLoading = false;
+        });
+      }
+      unawaited(_loadFirst(force: true, silent: _articles.isNotEmpty));
     }
 
     // Auto-recover after reconnecting to the internet
     if (state.onlineRecoveryCount != _lastRecoveryCount) {
       _lastRecoveryCount = state.onlineRecoveryCount;
       if (_articles.isEmpty) {
-        unawaited(_loadFirst(force: true));
+        unawaited(_loadFirst(force: true, silent: false));
       } else if (_error != null) {
         unawaited(_loadMore());
       }
@@ -82,10 +127,34 @@ class _MoreScreenState extends State<MoreScreen> {
     }
   }
 
-  Future<void> _loadFirst({required bool force}) async {
+  Future<void> _loadFirst({required bool force, bool silent = false}) async {
     final state = context.appStateRead;
+    final scopeUserId = state.user?.userId;
+
+    if (_articles.isEmpty) {
+      final cached = FeedCacheStorage.readMoreArticles(userId: scopeUserId);
+      if (cached != null && cached.data.articles.isNotEmpty) {
+        final nextState = computeNextPageState(
+          requestedPage: cached.data.pagination?.page ?? 1,
+          pageLimit: _pageLimit,
+          incomingCount: cached.data.articles.length,
+          addedCount: cached.data.articles.length,
+          pagination: cached.data.pagination,
+        );
+        setState(() {
+          _articles = cached.data.articles;
+          _nextPage = nextState.nextPage;
+          _hasMore = nextState.hasMore;
+          _loadedPages = 1;
+          _isLoading = false;
+          _error = null;
+        });
+        silent = true;
+      }
+    }
+
     if (!force && _articles.isNotEmpty) return;
-    if (_fetching) return;
+    if (_fetchingFirst) return;
     if (!state.isOnline) {
       setState(() {
         _isLoading = false;
@@ -96,13 +165,18 @@ class _MoreScreenState extends State<MoreScreen> {
       return;
     }
 
-    _fetching = true;
-    setState(() {
-      _isLoading = true;
-      _error = null;
-      _nextPage = 1;
-      _hasMore = true;
-    });
+    final reqId = ++_firstRequestId;
+    _fetchingFirst = true;
+    final isSilentBackground = silent && _articles.isNotEmpty;
+
+    if (!isSilentBackground) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+        _nextPage = 1;
+        _hasMore = true;
+      });
+    }
 
     try {
       final res = await NewsRepository.latest(
@@ -110,9 +184,10 @@ class _MoreScreenState extends State<MoreScreen> {
         limit: _pageLimit,
         explain: true,
       );
-      if (!mounted) return;
+      if (!mounted || reqId != _firstRequestId) return;
       final incoming = res.data;
       final result = mergeUniqueArticles(const [], incoming);
+      final freshPage1 = result.merged;
       final nextState = computeNextPageState(
         requestedPage: 1,
         pageLimit: _pageLimit,
@@ -120,22 +195,50 @@ class _MoreScreenState extends State<MoreScreen> {
         addedCount: result.addedCount,
         pagination: res.pagination,
       );
-      setState(() {
-        _articles = result.merged;
-        _nextPage = nextState.nextPage;
-        _hasMore = nextState.hasMore;
-        _error = null;
-      });
+
+      if (freshPage1.isNotEmpty) {
+        unawaited(
+          FeedCacheStorage.writeMoreArticles(
+            freshPage1,
+            pagination: res.pagination,
+            userId: scopeUserId,
+          ),
+        );
+      }
+
+      if (!isSilentBackground || _loadedPages <= 1) {
+        final articlesChanged = haveArticlesChanged(_articles, freshPage1);
+        setState(() {
+          if (articlesChanged) {
+            _articles = freshPage1;
+          }
+          _loadedPages = 1;
+          _nextPage = nextState.nextPage;
+          _hasMore = nextState.hasMore;
+          _error = null;
+        });
+      } else if (freshPage1.isNotEmpty) {
+        final combined = mergeUniqueArticles(freshPage1, _articles).merged;
+        if (haveArticlesChanged(_articles, combined)) {
+          setState(() {
+            _articles = combined;
+          });
+        }
+      }
     } catch (err) {
-      if (!mounted) return;
-      setState(() {
-        _error = err.toString().trim().isNotEmpty
-            ? err.toString().trim()
-            : 'Failed to load articles.';
-      });
+      if (!mounted || reqId != _firstRequestId) return;
+      if (_articles.isEmpty) {
+        setState(() {
+          _error = err.toString().trim().isNotEmpty
+              ? err.toString().trim()
+              : 'Failed to load articles.';
+        });
+      }
     } finally {
-      _fetching = false;
-      if (mounted) {
+      if (reqId == _firstRequestId) {
+        _fetchingFirst = false;
+      }
+      if (mounted && _isLoading) {
         setState(() => _isLoading = false);
       }
     }
@@ -143,7 +246,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _loadMore() async {
     final state = context.appStateRead;
-    if (_fetching ||
+    if (_fetchingMore ||
         _isLoading ||
         _isLoadingMore ||
         !_hasMore ||
@@ -153,7 +256,7 @@ class _MoreScreenState extends State<MoreScreen> {
     }
 
     final targetPage = _nextPage < 1 ? 1 : _nextPage;
-    _fetching = true;
+    _fetchingMore = true;
     setState(() {
       _isLoadingMore = true;
       _error = null;
@@ -179,6 +282,9 @@ class _MoreScreenState extends State<MoreScreen> {
         if (result.addedCount > 0) {
           _articles = result.merged;
         }
+        if (targetPage > _loadedPages) {
+          _loadedPages = targetPage;
+        }
         _nextPage = nextState.nextPage;
         _hasMore = nextState.hasMore;
       });
@@ -190,7 +296,7 @@ class _MoreScreenState extends State<MoreScreen> {
             : 'Failed to load more articles.';
       });
     } finally {
-      _fetching = false;
+      _fetchingMore = false;
       if (mounted) {
         setState(() => _isLoadingMore = false);
       }
@@ -211,7 +317,7 @@ class _MoreScreenState extends State<MoreScreen> {
       onRefresh: () async {
         ApiClient.clearGetCache();
         await Future.wait([
-          _loadFirst(force: true),
+          _loadFirst(force: true, silent: true),
           state.refreshAds(silent: true),
         ]);
       },
@@ -289,7 +395,7 @@ class _MoreScreenState extends State<MoreScreen> {
                       else if (_error != null && _articles.isEmpty)
                         ErrorView(
                           message: _error!,
-                          onRetry: () => _loadFirst(force: true),
+                          onRetry: () => _loadFirst(force: true, silent: false),
                         )
                       else if (_articles.isEmpty)
                         Container(
@@ -316,7 +422,8 @@ class _MoreScreenState extends State<MoreScreen> {
                               ),
                               const SizedBox(height: 12),
                               TextButton.icon(
-                                onPressed: () => _loadFirst(force: true),
+                                onPressed: () =>
+                                    _loadFirst(force: true, silent: false),
                                 icon: Icon(Icons.refresh_rounded,
                                     size: 16, color: c.badge),
                                 label: Text(

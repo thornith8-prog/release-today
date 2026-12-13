@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { createArticleKeyFactory } from '../utils/articleFeedUtils';
 import { BrandLogo } from '../components/BrandLogo';
 import { AdPlacementArea } from '../components/DisplayAdSlot';
 import { NewsCard } from '../components/NewsCard';
@@ -33,6 +34,7 @@ export function HomePage() {
     submitSearch,
     t,
   } = useApp();
+  const nextArticleKey = createArticleKeyFactory('home-art');
 
   return (
     <div className="h-full overflow-y-auto">
@@ -70,7 +72,7 @@ export function HomePage() {
                 className="flex h-[176px] sm:h-[208px] gap-3.5 overflow-x-auto pb-4 snap-x snap-mandatory"
               >
                 {homeArticles.map((article, idx) => {
-                  const itemKey = `${article.id ?? article.url ?? 'home-art'}-${idx}`;
+                  const itemKey = nextArticleKey(article, idx);
                   return (
                     <Fragment key={itemKey}>
                       <div

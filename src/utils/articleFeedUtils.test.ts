@@ -197,3 +197,50 @@ test('computeNextPageState stops cleanly on empty page or fallback when paginati
   });
   assert.deepEqual(fallbackFull, { currentPage: 3, nextPage: 4, hasMore: true });
 });
+
+test('haveArticlesChanged detects identical lists vs content or order changes', async () => {
+  const { haveArticlesChanged } = await import('./articleFeedUtils');
+  const base = [
+    {
+      id: 101,
+      title: 'Breaking Story',
+      summary: 'Summary A',
+      source: 'Fresh News',
+      imageUrl: 'https://cdn.example.com/a.jpg',
+      publishedAt: '2026-12-12T10:00:00Z',
+      significanceScore: 80,
+    },
+    {
+      id: 102,
+      title: 'Second Story',
+      summary: 'Summary B',
+      source: 'Reuters',
+      imageUrl: 'https://cdn.example.com/b.jpg',
+      publishedAt: '2026-12-12T09:00:00Z',
+    },
+  ];
+  const cloned = base.map((item) => ({ ...item }));
+  assert.equal(haveArticlesChanged(base, cloned), false);
+
+  const reordered = [cloned[1], cloned[0]];
+  assert.equal(haveArticlesChanged(base, reordered), true);
+
+  const updatedSummary = [{ ...cloned[0], summary: 'Updated summary' }, cloned[1]];
+  assert.equal(haveArticlesChanged(base, updatedSummary), true);
+
+  const extra = [...cloned, { id: 103, title: 'Third', imageUrl: '' }];
+  assert.equal(haveArticlesChanged(base, extra), true);
+});
+
+test('createArticleKeyFactory emits stable unique keys across duplicated or shifted items', async () => {
+  const { createArticleKeyFactory } = await import('./articleFeedUtils');
+  const nextKey = createArticleKeyFactory('home');
+  assert.equal(nextKey({ id: 55, title: 'A', imageUrl: '' }, 0), 'home:id:55');
+  assert.equal(nextKey({ id: 55, title: 'A dup', imageUrl: '' }, 1), 'home:id:55#2');
+  assert.equal(
+    nextKey({ url: 'https://example.com/x', title: 'B', imageUrl: '' }, 2),
+    'home:url:https://example.com/x',
+  );
+  assert.equal(nextKey({ title: 'No identity', imageUrl: '' }, 3), 'home:idx:3');
+});
+

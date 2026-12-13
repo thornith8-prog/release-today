@@ -238,34 +238,167 @@ class SettingsStorage {
   }
 }
 
+class CachedMoreFeed {
+  const CachedMoreFeed({
+    required this.articles,
+    this.pagination,
+  });
+
+  final List<ArticleData> articles;
+  final ArticlesPagination? pagination;
+}
+
 class FeedCacheStorage {
   FeedCacheStorage._();
 
   static const _kHomeArticles = 'cache_home_articles_v1';
+  static const _kMoreArticles = 'cache_more_articles_v1';
   static const _kPartners = 'cache_partners_v1';
   static const _kAnonAds = 'cache_anon_ads_v1';
 
   static const int _articlesTtlMs = 2 * 60 * 1000;
+  static const int _articlesMaxAgeMs = 7 * 24 * 60 * 60 * 1000;
   static const int _partnersTtlMs = 10 * 60 * 1000;
   static const int _adsTtlMs = 3 * 60 * 1000;
-  static const int _maxAgeMs = 24 * 60 * 60 * 1000;
+  static const int _maxAgeMs = 7 * 24 * 60 * 60 * 1000;
 
-  static ParsedCacheEntry<List<ArticleData>>? readHomeArticles() {
+  static String _normalizeScope(String? userId) {
+    final trimmed = userId?.trim() ?? '';
+    return trimmed.isNotEmpty ? 'u_$trimmed' : 'anon';
+  }
+
+  static ParsedCacheEntry<List<ArticleData>>? _parseArticlesEntry(String? raw) {
     return parseCacheEnvelope<List<ArticleData>>(
-      AppStorage.prefs.getString(_kHomeArticles),
+      raw,
       ttlMs: _articlesTtlMs,
-      maxAgeMs: _maxAgeMs,
-      decode: (raw) {
-        if (raw is! List) return null;
-        return raw.map(ArticleData.fromJson).toList();
+      maxAgeMs: _articlesMaxAgeMs,
+      decode: (rawData) {
+        if (rawData is! List || rawData.isEmpty) return null;
+        return rawData.map(ArticleData.fromJson).toList();
       },
     );
   }
 
-  static Future<void> writeHomeArticles(List<ArticleData> items) async {
+  static ParsedCacheEntry<List<ArticleData>>? readHomeArticles({
+    String? userId,
+  }) {
+    final scope = _normalizeScope(userId);
+    final scoped = _parseArticlesEntry(
+      AppStorage.prefs.getString('${_kHomeArticles}_$scope'),
+    );
+    if (scoped != null) return scoped;
+
+    final fallback = _parseArticlesEntry(
+          AppStorage.prefs.getString('${_kHomeArticles}_anon'),
+        ) ??
+        _parseArticlesEntry(AppStorage.prefs.getString(_kHomeArticles));
+
+    if (fallback == null) return null;
+    if (scope == 'anon') return fallback;
+    return ParsedCacheEntry<List<ArticleData>>(
+      data: fallback.data,
+      updatedAt: fallback.updatedAt,
+      isFresh: false,
+    );
+  }
+
+  static Future<void> writeHomeArticles(
+    List<ArticleData> items, {
+    String? userId,
+  }) async {
+    if (items.isEmpty) return;
+    final scope = _normalizeScope(userId);
+    final serialized =
+        serializeCacheEnvelope(items.map((a) => a.toJson()).toList());
+    await AppStorage.prefs.setString('${_kHomeArticles}_$scope', serialized);
+    if (scope == 'anon') {
+      await AppStorage.prefs.setString(_kHomeArticles, serialized);
+    }
+  }
+
+  static ParsedCacheEntry<CachedMoreFeed>? _parseMoreEntry(String? raw) {
+    return parseCacheEnvelope<CachedMoreFeed>(
+      raw,
+      ttlMs: _articlesTtlMs,
+      maxAgeMs: _articlesMaxAgeMs,
+      decode: (rawData) {
+        final map = asMap(rawData);
+        if (map == null) return null;
+        final rawList = map['articles'];
+        if (rawList is! List || rawList.isEmpty) return null;
+        final articles = rawList.map(ArticleData.fromJson).toList();
+        final pagMap = asMap(map['pagination']);
+        final pagination =
+            pagMap != null ? ArticlesPagination.fromJson(pagMap) : null;
+        return CachedMoreFeed(articles: articles, pagination: pagination);
+      },
+    );
+  }
+
+  static ParsedCacheEntry<CachedMoreFeed>? readMoreArticles({
+    String? userId,
+  }) {
+    final scope = _normalizeScope(userId);
+    final scoped = _parseMoreEntry(
+      AppStorage.prefs.getString('${_kMoreArticles}_$scope'),
+    );
+    if (scoped != null) return scoped;
+
+    if (scope != 'anon') {
+      final anonMore = _parseMoreEntry(
+        AppStorage.prefs.getString('${_kMoreArticles}_anon'),
+      );
+      if (anonMore != null) {
+        return ParsedCacheEntry<CachedMoreFeed>(
+          data: anonMore.data,
+          updatedAt: anonMore.updatedAt,
+          isFresh: false,
+        );
+      }
+    }
+
+    final homeEntry = readHomeArticles(userId: userId);
+    if (homeEntry != null && homeEntry.data.isNotEmpty) {
+      final seeded = homeEntry.data.take(10).toList();
+      return ParsedCacheEntry<CachedMoreFeed>(
+        data: CachedMoreFeed(
+          articles: seeded,
+          pagination: const ArticlesPagination(
+            page: 1,
+            limit: 10,
+            hasNext: true,
+          ),
+        ),
+        updatedAt: homeEntry.updatedAt,
+        isFresh: false,
+      );
+    }
+    return null;
+  }
+
+  static Future<void> writeMoreArticles(
+    List<ArticleData> items, {
+    ArticlesPagination? pagination,
+    String? userId,
+  }) async {
+    if (items.isEmpty) return;
+    final scope = _normalizeScope(userId);
+    final trimmed = items.take(20).toList();
+    final payload = <String, dynamic>{
+      'articles': trimmed.map((a) => a.toJson()).toList(),
+      if (pagination != null)
+        'pagination': <String, dynamic>{
+          'page': pagination.page,
+          'limit': pagination.limit,
+          'total': pagination.total,
+          'total_pages': pagination.totalPages,
+          'has_next': pagination.hasNext,
+          'has_prev': pagination.hasPrev,
+        },
+    };
     await AppStorage.prefs.setString(
-      _kHomeArticles,
-      serializeCacheEnvelope(items.map((a) => a.toJson()).toList()),
+      '${_kMoreArticles}_$scope',
+      serializeCacheEnvelope(payload),
     );
   }
 

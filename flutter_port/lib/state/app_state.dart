@@ -8,6 +8,7 @@ import '../core/translations.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/repositories.dart';
+import '../utils/article_feed_utils.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/image_utils.dart';
 
@@ -116,6 +117,7 @@ class AppState extends ChangeNotifier {
   List<ArticleData> _homeArticles = const [];
   bool _homeLoading = false;
   String? _homeError;
+  int _homeRequestId = 0;
   List<PartnerItem> _partners = const [];
   bool _partnersLoading = false;
   String? _partnersError;
@@ -233,7 +235,8 @@ class AppState extends ChangeNotifier {
     }
 
     // SWR instant hydration from local cache
-    final cachedArticles = FeedCacheStorage.readHomeArticles();
+    final cachedArticles =
+        FeedCacheStorage.readHomeArticles(userId: _user?.userId);
     if (cachedArticles != null && cachedArticles.data.isNotEmpty) {
       _homeArticles = cachedArticles.data;
     }
@@ -394,12 +397,20 @@ class AppState extends ChangeNotifier {
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
     ApiClient.clearGetCache();
+    final cached = FeedCacheStorage.readHomeArticles();
+    if (cached != null &&
+        cached.data.isNotEmpty &&
+        haveArticlesChanged(_homeArticles, cached.data)) {
+      _homeArticles = cached.data;
+      _homeLoading = false;
+    }
     if (hadSession) {
       showToast(
         t('auth_service_unavailable_logged_out'),
         type: ToastType.error,
       );
     }
+    unawaited(refreshHomeData(silent: true));
     unawaited(refreshAds(silent: true));
     _safeNotify();
   }
@@ -592,6 +603,15 @@ class AppState extends ChangeNotifier {
         toastMessage ?? t('signed_in_successfully'),
         type: ToastType.success,
       );
+      final cachedForUser =
+          FeedCacheStorage.readHomeArticles(userId: _user?.userId);
+      if (cachedForUser != null &&
+          cachedForUser.data.isNotEmpty &&
+          haveArticlesChanged(_homeArticles, cachedForUser.data)) {
+        _homeArticles = cachedForUser.data;
+        _homeLoading = false;
+      }
+      unawaited(refreshHomeData(silent: true));
       unawaited(loadTopics(reset: true));
       unawaited(refreshAds(silent: true));
     }
@@ -641,18 +661,39 @@ class AppState extends ChangeNotifier {
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
     ApiClient.clearGetCache();
+    final cachedAnon = FeedCacheStorage.readHomeArticles();
+    if (cachedAnon != null &&
+        cachedAnon.data.isNotEmpty &&
+        haveArticlesChanged(_homeArticles, cachedAnon.data)) {
+      _homeArticles = cachedAnon.data;
+      _homeLoading = false;
+    }
+    unawaited(refreshHomeData(silent: true));
     unawaited(refreshAds(silent: true));
     _safeNotify();
   }
 
   // Feeds
   Future<void> refreshHomeData({bool silent = false}) async {
+    final scopeUserId = _user?.userId;
+    if (_homeArticles.isEmpty) {
+      final cached = FeedCacheStorage.readHomeArticles(userId: scopeUserId);
+      if (cached != null && cached.data.isNotEmpty) {
+        _homeArticles = cached.data;
+        _homeLoading = false;
+        silent = true;
+        _safeNotify();
+      }
+    }
+
     if (!silent) {
       ApiClient.clearGetCache();
       _homeLoading = true;
       _homeError = null;
       _safeNotify();
     }
+
+    final reqId = ++_homeRequestId;
     var changed = !silent;
     try {
       final res = await NewsRepository.latest(
@@ -660,21 +701,33 @@ class AppState extends ChangeNotifier {
         limit: 12,
         explain: true,
       );
-      _homeArticles = res.data;
+      if (_disposed || reqId != _homeRequestId) return;
+      final incoming = res.data;
       _homeError = null;
-      changed = true;
-      unawaited(FeedCacheStorage.writeHomeArticles(res.data));
+      if (incoming.isNotEmpty) {
+        unawaited(
+          FeedCacheStorage.writeHomeArticles(incoming, userId: scopeUserId),
+        );
+        if (haveArticlesChanged(_homeArticles, incoming)) {
+          _homeArticles = incoming;
+          changed = true;
+        }
+      } else if (_homeArticles.isEmpty) {
+        _homeArticles = const [];
+        changed = true;
+      }
     } catch (e) {
+      if (_disposed || reqId != _homeRequestId) return;
       if (_homeArticles.isEmpty) {
         _homeError = e.toString();
         changed = true;
       }
     } finally {
-      if (_homeLoading) {
+      if (reqId == _homeRequestId && _homeLoading) {
         _homeLoading = false;
         changed = true;
       }
-      if (changed) _safeNotify();
+      if (changed && reqId == _homeRequestId) _safeNotify();
     }
   }
 
