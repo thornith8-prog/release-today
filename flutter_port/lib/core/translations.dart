@@ -4,7 +4,7 @@ extension LanguageCodeX on LanguageCode {
   String get code => this == LanguageCode.en ? 'en' : 'km';
 
   static LanguageCode fromCode(String? value) {
-    return value == 'en' ? LanguageCode.en : LanguageCode.km;
+    return value == 'km' ? LanguageCode.km : LanguageCode.en;
   }
 }
 

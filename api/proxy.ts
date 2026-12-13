@@ -112,6 +112,7 @@ function isAllowedRelativePath(relPath: string, allowedPrefixes: string[]): bool
 function isPublicCacheablePath(relPath: string): boolean {
   const normalized = relPath.length > 1 ? relPath.replace(/\/+$/, '') : relPath;
   if (normalized === '/ads') return true;
+  if (normalized === '/articles' || normalized.startsWith('/articles/')) return true;
   if (normalized === '/recommendations' || normalized.startsWith('/recommendations/')) return true;
   if (normalized === '/partners' || normalized.startsWith('/partners/')) return true;
   if (normalized === '/settings' || normalized.startsWith('/settings/')) return true;

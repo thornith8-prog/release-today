@@ -589,13 +589,30 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     profile_menu_user_profile: 'User profile',
     profile_menu_memory: 'Memory',
     profile_menu_setting: 'Setting',
-    setting_page_title: 'Setting',
+    setting_page_title: 'Settings & Reading Preferences',
     setting_page_subtitle:
-      'Manage your workspace, notification, and reading preferences.',
-    setting_coming_soon_title: 'Coming soon',
+      'Customize your reading language, visual appearance, personalization controls, and transparency links.',
+    setting_coming_soon_title: 'Workspace Preferences',
     setting_coming_soon_desc:
-      'Workspace preferences and notification controls are on the way. In the meantime, you can customize your feed in Memory or update your details in User profile.',
-    setting_open_memory: 'Open Memory',
+      'Choose how Release Today displays news coverage, interface language, and theme preferences across your browser.',
+    setting_open_memory: 'Manage Personalization & Memory',
+    setting_language_desc:
+      'Select English for international and Cambodia English-language journalism, or Khmer for local Khmer coverage.',
+    setting_theme_desc:
+      'Switch between Light, Dark, or your system default appearance.',
+    setting_policies_title: 'Editorial Standards & Policies',
+    setting_policies_desc:
+      'Review how Release Today verifies newsrooms, protects reader privacy, and attributes original publishers.',
+    editorial_brief_title: 'Editorial Coverage & Source Verification',
+    editorial_brief_subtitle:
+      'Release Today curates verified reporting across Cambodia, Southeast Asia, and international markets with direct links to originating publishers.',
+    more_news_subtitle:
+      'Live verified headlines and summaries attributed directly to original regional and international publishers.',
+    article_full_story_heading: 'Story Overview & Publisher Summary',
+    article_source_note:
+      'Reported by {source}. Release Today provides indexing and concise context while linking directly to the primary newsroom report.',
+    article_not_found_desc:
+      'This story could not be loaded directly right now. You can browse the latest verified coverage or open the shared article link.',
   },
   km: {
     app_name: 'Release Today',
@@ -1187,13 +1204,30 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     profile_menu_user_profile: 'ប្រវត្តិរូបអ្នកប្រើប្រាស់',
     profile_menu_memory: 'ការចងចាំ',
     profile_menu_setting: 'ការកំណត់',
-    setting_page_title: 'ការកំណត់',
+    setting_page_title: 'ការកំណត់ និងចំណូលចិត្តអាន',
     setting_page_subtitle:
-      'គ្រប់គ្រងការកំណត់កម្មវិធី ការជូនដំណឹង និងចំណង់ចំណូលចិត្តអានរបស់អ្នក។',
-    setting_coming_soon_title: 'នឹងមកដល់ឆាប់ៗនេះ',
+      'កែសម្រួលភាសាអាន រូបរាងកម្មវិធី ការកំណត់ផ្ទាល់ខ្លួន និងតំណគោលការណ៍របស់អ្នក។',
+    setting_coming_soon_title: 'ចំណូលចិត្តកម្មវិធី',
     setting_coming_soon_desc:
-      'ការកំណត់កម្មវិធី និងការគ្រប់គ្រងការជូនដំណឹងបន្ថែម កំពុងត្រូវបានអភិវឌ្ឍ។ ក្នុងអំឡុងពេលនេះ អ្នកអាចកែសម្រួលការណែនាំផ្ទាល់ខ្លួននៅក្នុង ការចងចាំ ឬកែប្រែព័ត៌មាននៅក្នុង ប្រវត្តិរូបអ្នកប្រើប្រាស់។',
-    setting_open_memory: 'បើកការចងចាំ',
+      'ជ្រើសរើសភាសា រូបរាង និងការគ្រប់គ្រងការកំណត់ព័ត៌មានផ្ទាល់ខ្លួននៅលើកម្មវិធីរុករករបស់អ្នក។',
+    setting_open_memory: 'គ្រប់គ្រងការចងចាំ និងផ្ទាល់ខ្លួន',
+    setting_language_desc:
+      'ជ្រើសរើសភាសាអង់គ្លេសសម្រាប់ព័ត៌មានអន្តរជាតិ ឬភាសាខ្មែរសម្រាប់ព័ត៌មានជាភាសាខ្មែរ។',
+    setting_theme_desc:
+      'ប្ដូររវាងផ្ទៃភ្លឺ ផ្ទៃងងឹត ឬតាមប្រព័ន្ធរបស់អ្នក។',
+    setting_policies_title: 'ស្ដង់ដារវិចារណកថា និងគោលការណ៍',
+    setting_policies_desc:
+      'ស្វែងយល់ពីរបៀបដែល Release Today ផ្ទៀងផ្ទាត់ប្រភពព័ត៌មាន ការពារឯកជនភាព និងផ្ដល់ប្រភពដើម។',
+    editorial_brief_title: 'ការផ្ទៀងផ្ទាត់ប្រភព និងការសង្ខេបព័ត៌មាន',
+    editorial_brief_subtitle:
+      'Release Today ប្រមូលផ្ដុំព័ត៌មានដែលបានផ្ទៀងផ្ទាត់ពីកម្ពុជា តំបន់អាស៊ាន និងអន្តរជាតិ ដោយភ្ជាប់ផ្ទាល់ទៅស្ថាប័នព័ត៌មានដើម។',
+    more_news_subtitle:
+      'ព័ត៌មានថ្មីៗ និងការសង្ខេបដែលភ្ជាប់ប្រភពផ្ទាល់ទៅកាន់ស្ថាប័នសារព័ត៌មានផ្លូវការ។',
+    article_full_story_heading: 'សង្ខេបអត្ថបទ និងព័ត៌មានលម្អិត',
+    article_source_note:
+      'រាយការណ៍ដោយ {source}។ Release Today ផ្ដល់ការសង្ខេប និងភ្ជាប់ផ្ទាល់ទៅកាន់អត្ថបទដើមរបស់ស្ថាប័នព័ត៌មាន។',
+    article_not_found_desc:
+      'មិនអាចទាញយកព័ត៌មានលម្អិតបានទេនៅពេលនេះ។ អ្នកអាចរុករកព័ត៌មានថ្មីៗ ឬបើកតំណអត្ថបទដើម។',
   },
 };
 

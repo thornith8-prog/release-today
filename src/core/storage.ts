@@ -49,7 +49,7 @@ const KEYS = {
   tokenType: 'auth.token_type',
   expiresAt: 'auth.expires_at',
   user: 'auth.user',
-  language: 'app.language_code',
+  language: 'app.language_code.v2',
   themeMode: 'app.theme_mode',
   settingsCache: 'settings.cache.v1',
   homeArticlesCache: 'feed.home_articles.v1',
@@ -151,7 +151,7 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export const AppPrefsStorage = {
   getLanguage(): 'km' | 'en' {
     const val = readRaw(KEYS.language);
-    return val === 'en' || val === 'km' ? val : 'km';
+    return val === 'en' || val === 'km' ? val : 'en';
   },
   setLanguage(code: 'km' | 'en'): void {
     writeRaw(KEYS.language, code);

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { PublicAdSlot } from '../types/models';
+import { isAdEligibleRoute, isSupportedAdSenseLanguage } from '../utils/adPolicyUtils';
 import {
   type AdPlacementArea,
   ensureAdSenseScriptLoaded,
@@ -19,24 +21,34 @@ export function DisplayAdSlot({
   slot,
   className = '',
   fullWidth = true,
+  eligible = true,
 }: {
   slot: PublicAdSlot;
   className?: string;
   fullWidth?: boolean;
+  eligible?: boolean;
 }) {
-  const { adsConfig, t } = useApp();
+  const { adsConfig, language, isOnline, t } = useApp();
+  const { pathname } = useLocation();
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
   const [adStatus, setAdStatus] = useState<'pending' | 'filled' | 'unfilled'>('pending');
 
   const spec = useMemo(() => resolveSlotRenderSpec(adsConfig, slot), [adsConfig, slot]);
+  const policyAllowed =
+    eligible &&
+    isOnline &&
+    Boolean(adsConfig?.adsEnabled) &&
+    isSupportedAdSenseLanguage(language) &&
+    isAdEligibleRoute(pathname) &&
+    Boolean(spec.slotId);
 
   useEffect(() => {
     pushedRef.current = false;
     setAdStatus('pending');
-    ensureAdSenseScriptLoaded(spec.clientId);
+    if (!policyAllowed) return;
 
-    if (!spec.slotId) return;
+    ensureAdSenseScriptLoaded(spec.clientId);
 
     const ins = insRef.current;
     if (!ins) return;
@@ -120,9 +132,9 @@ export function DisplayAdSlot({
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
     };
-  }, [spec.clientId, spec.slotId, spec.format, spec.layout, spec.layoutKey, slot.id]);
+  }, [policyAllowed, spec.clientId, spec.slotId, spec.format, spec.layout, spec.layoutKey, slot.id]);
 
-  if (!spec.slotId) {
+  if (!policyAllowed) {
     return null;
   }
 
@@ -166,6 +178,7 @@ export function AdPlacementArea({
   className = '',
   slotClassName = '',
   fullWidth = true,
+  eligible = true,
 }: {
   placement: AdPlacementArea;
   slotKey?: string;
@@ -174,8 +187,10 @@ export function AdPlacementArea({
   className?: string;
   slotClassName?: string;
   fullWidth?: boolean;
+  eligible?: boolean;
 }) {
-  const { adsConfig } = useApp();
+  const { adsConfig, language, isOnline } = useApp();
+  const { pathname } = useLocation();
 
   const slots = useMemo(() => {
     if (slotKey) {
@@ -185,7 +200,14 @@ export function AdPlacementArea({
     return getSlotsForPlacement(adsConfig, placement);
   }, [adsConfig, placement, slotKey]);
 
-  if (!adsConfig?.adsEnabled || slots.length === 0) {
+  const policyAllowed =
+    eligible &&
+    isOnline &&
+    Boolean(adsConfig?.adsEnabled) &&
+    isSupportedAdSenseLanguage(language) &&
+    isAdEligibleRoute(pathname);
+
+  if (!policyAllowed || slots.length === 0) {
     return null;
   }
 
@@ -212,6 +234,7 @@ export function AdPlacementArea({
           slot={slot}
           className={slotClassName}
           fullWidth={fullWidth}
+          eligible={eligible}
         />
       ))}
     </div>

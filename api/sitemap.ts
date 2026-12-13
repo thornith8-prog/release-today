@@ -135,7 +135,8 @@ async function fetchArticlesFromUpstream(timeoutMs: number): Promise<SitemapArti
     process.env.VITE_NEWS_API_ARTICLES_PATH ||
     '/articles'
   ).trim();
-  const normalizedPath = articlesPath.startsWith('/') ? articlesPath : `/${articlesPath}`;
+  const cleanPath = articlesPath.startsWith('/') ? articlesPath : `/${articlesPath}`;
+  const normalizedPath = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
   const url = new URL(`${basePath}${normalizedPath}?limit=30`, upstream.origin);
 
   const controller = new AbortController();

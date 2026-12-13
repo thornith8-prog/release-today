@@ -178,7 +178,7 @@ class AuthStorage {
 class AppPrefsStorage {
   AppPrefsStorage._();
 
-  static const _kLanguage = 'app_language';
+  static const _kLanguage = 'app_language_v2';
   static const _kTheme = 'app_theme_preference';
   static const _kSidebarOpen = 'app_sidebar_open';
   static const _kMeetingMicAllowed = 'meeting_mic_allowed';

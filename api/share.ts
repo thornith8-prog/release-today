@@ -343,9 +343,10 @@ function renderShareHtml(params: {
 
   const destination = publisherUrl || siteOrigin;
   const ctaLabel = publisherUrl ? 'Read full article at publisher' : `Open ${SITE_NAME}`;
+  const docLang = /[\u1780-\u17FF]/.test(`${title} ${description}`) ? 'km' : 'en';
 
   return `<!doctype html>
-<html lang="km">
+<html lang="${docLang}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

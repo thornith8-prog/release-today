@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowUpRight,
@@ -10,7 +10,6 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { ArticleData, ChatTurn } from '../types/models';
 import { AiAssistantIcon } from './AiAssistantIcon';
-import { InFeedAdUnit } from './InFeedAdUnit';
 import { ResultTile } from './ResultTile';
 
 function formatTurnTime(iso: string): string {
@@ -281,31 +280,21 @@ function ChatResultItems({
             ? `${item.url}-${idx}`
             : `${item.title ?? ''}-${idx}`;
         return (
-          <Fragment key={itemKey}>
-            <div
-              className="animate-chat-appear py-1"
-              style={{ animationDelay: `${Math.min(idx * 30, 210)}ms` }}
-            >
-              <ResultTile
-                article={item}
-                streamText
-                streamDelayMs={120 * Math.min(idx, 8)}
-                priority={idx < 4}
-                searchQuery={searchQuery}
-              />
-            </div>
-            {(idx + 1) % 3 === 0 && (
-              <InFeedAdUnit
-                key={`result-ad-${idx + 1}`}
-                occurrenceIndex={Math.floor(idx / 3)}
-              />
-            )}
-          </Fragment>
+          <div
+            key={itemKey}
+            className="animate-chat-appear py-1"
+            style={{ animationDelay: `${Math.min(idx * 30, 210)}ms` }}
+          >
+            <ResultTile
+              article={item}
+              streamText
+              streamDelayMs={120 * Math.min(idx, 8)}
+              priority={idx < 4}
+              searchQuery={searchQuery}
+            />
+          </div>
         );
       })}
-      {items.length > 0 && items.length < 3 && (
-        <InFeedAdUnit key="result-ad-short" occurrenceIndex={0} />
-      )}
     </div>
   );
 }

@@ -197,7 +197,8 @@ async function fetchLatestArticles(limit: number): Promise<MarkdownArticle[]> {
     process.env.VITE_NEWS_API_ARTICLES_PATH ||
     '/articles'
   ).trim();
-  const normalizedPath = articlesPath.startsWith('/') ? articlesPath : `/${articlesPath}`;
+  const cleanPath = articlesPath.startsWith('/') ? articlesPath : `/${articlesPath}`;
+  const normalizedPath = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
   const url = new URL(`${basePath}${normalizedPath}?limit=20`, upstream.origin);
 
   const controller = new AbortController();
@@ -343,7 +344,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
       '# Release Today — Bilingual AI News Search & Breaking Headlines',
       '',
       `Canonical URL: ${siteOrigin}/`,
-      'Languages: Khmer (`km` / ភាសាខ្មែរ), English (`en`)',
+      'Languages: English (`en`), Khmer (`km` / ភាសាខ្មែរ)',
       '',
       '> Release Today is a bilingual Khmer and English AI-powered news search, breaking-headline discovery, multi-source verification, and Khmer Voice Studio platform.',
       '',

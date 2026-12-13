@@ -94,7 +94,7 @@ class TopBar extends StatelessWidget {
 
           const Spacer(),
 
-          // Language toggle (KM / EN)
+          // Language toggle (EN / KM)
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
@@ -106,14 +106,14 @@ class TopBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _LangPill(
-                  label: state.t('km'),
-                  active: state.language == LanguageCode.km,
-                  onTap: () => state.setLanguage(LanguageCode.km),
-                ),
-                _LangPill(
                   label: state.t('en'),
                   active: state.language == LanguageCode.en,
                   onTap: () => state.setLanguage(LanguageCode.en),
+                ),
+                _LangPill(
+                  label: state.t('km'),
+                  active: state.language == LanguageCode.km,
+                  onTap: () => state.setLanguage(LanguageCode.km),
                 ),
               ],
             ),

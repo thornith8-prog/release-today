@@ -108,7 +108,7 @@ class AppState extends ChangeNotifier {
   bool _contactDialogOpen = false;
 
   // Preferences & layout
-  LanguageCode _language = LanguageCode.km;
+  LanguageCode _language = LanguageCode.en;
   ThemePreference _themePreference = ThemePreference.system;
   bool _sidebarOpen = true;
   bool _mobileDrawerOpen = false;

@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { FeedCacheStorage } from '../core/storage';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
+import { canServeAdsOnScreen, filterEnglishArticles } from '../utils/adPolicyUtils';
 import {
   computeNextPageState,
   createArticleKeyFactory,
@@ -18,25 +19,29 @@ import { ErrorView, ShimmerResultList } from '../components/StatusViews';
 const PAGE_LIMIT = 10;
 
 export function MorePage() {
-  const { user, isOnline, onlineRecoveryCount, t } = useApp();
+  const { user, language, adsConfig, isOnline, onlineRecoveryCount, t } = useApp();
   const userId = user?.userId ?? null;
 
   const [initialCache] = useState(() => FeedCacheStorage.getMoreArticles(userId));
-  const initialPaginationState = initialCache
-    ? computeNextPageState({
-        requestedPage: initialCache.data.pagination?.page ?? 1,
-        pageLimit: PAGE_LIMIT,
-        incomingCount: initialCache.data.articles.length,
-        addedCount: initialCache.data.articles.length,
-        pagination: initialCache.data.pagination,
-      })
-    : { currentPage: 1, nextPage: 1, hasMore: true };
+  const initialCachedList =
+    language === 'en'
+      ? filterEnglishArticles(initialCache?.data.articles ?? [])
+      : (initialCache?.data.articles ?? []);
 
-  const [articles, setArticles] = useState<ArticleData[]>(
-    () => initialCache?.data.articles ?? [],
-  );
+  const initialPaginationState =
+    initialCache && initialCachedList.length > 0
+      ? computeNextPageState({
+          requestedPage: initialCache.data.pagination?.page ?? 1,
+          pageLimit: PAGE_LIMIT,
+          incomingCount: initialCachedList.length,
+          addedCount: initialCachedList.length,
+          pagination: initialCache.data.pagination,
+        })
+      : { currentPage: 1, nextPage: 1, hasMore: true };
+
+  const [articles, setArticles] = useState<ArticleData[]>(() => initialCachedList);
   const [isLoading, setIsLoading] = useState<boolean>(
-    () => (initialCache?.data.articles.length ?? 0) === 0,
+    () => initialCachedList.length === 0,
   );
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(() => initialPaginationState.hasMore);
@@ -44,6 +49,8 @@ export function MorePage() {
 
   const isOnlineRef = useRef<boolean>(isOnline);
   isOnlineRef.current = isOnline;
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const errorRef = useRef<string | null>(error);
   errorRef.current = error;
   const articlesRef = useRef<ArticleData[]>(articles);
@@ -53,7 +60,7 @@ export function MorePage() {
 
   const nextPageRef = useRef<number>(initialPaginationState.nextPage);
   const hasMoreRef = useRef<boolean>(initialPaginationState.hasMore);
-  const loadedPagesRef = useRef<number>(initialCache ? 1 : 0);
+  const loadedPagesRef = useRef<number>(initialCachedList.length > 0 ? 1 : 0);
   const fetchingFirstRef = useRef<boolean>(false);
   const fetchingMoreRef = useRef<boolean>(false);
   const firstRequestIdRef = useRef<number>(0);
@@ -70,22 +77,27 @@ export function MorePage() {
 
   const loadFirst = useCallback(async (force = false, silent = false) => {
     const scopeUserId = userIdRef.current;
+    const activeLang = languageRef.current;
 
     if (articlesRef.current.length === 0) {
       const cached = FeedCacheStorage.getMoreArticles(scopeUserId);
-      if (cached && cached.data.articles.length > 0) {
+      const cachedArticles =
+        activeLang === 'en'
+          ? filterEnglishArticles(cached?.data.articles ?? [])
+          : (cached?.data.articles ?? []);
+      if (cached && cachedArticles.length > 0) {
         const cachedState = computeNextPageState({
           requestedPage: cached.data.pagination?.page ?? 1,
           pageLimit: PAGE_LIMIT,
-          incomingCount: cached.data.articles.length,
-          addedCount: cached.data.articles.length,
+          incomingCount: cachedArticles.length,
+          addedCount: cachedArticles.length,
           pagination: cached.data.pagination,
         });
-        articlesRef.current = cached.data.articles;
+        articlesRef.current = cachedArticles;
         loadedPagesRef.current = 1;
         nextPageRef.current = cachedState.nextPage;
         hasMoreRef.current = cachedState.hasMore;
-        setArticles(cached.data.articles);
+        setArticles(cachedArticles);
         setHasMore(cachedState.hasMore);
         setIsLoading(false);
         silent = true;
@@ -119,7 +131,27 @@ export function MorePage() {
       const res = await NewsRepository.latest(1, PAGE_LIMIT, true);
       if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
 
-      const list = res.data ?? [];
+      let list = res.data ?? [];
+      if (activeLang === 'en') {
+        const englishFromRecs = filterEnglishArticles(list);
+        if (englishFromRecs.length < PAGE_LIMIT) {
+          try {
+            const feedRes = await NewsRepository.latestFeed(50);
+            if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
+            const englishFromFeed = filterEnglishArticles(feedRes.data ?? []);
+            const { merged: combinedEnglish } = mergeUniqueArticles(
+              englishFromRecs,
+              englishFromFeed,
+            );
+            list = combinedEnglish;
+          } catch {
+            list = englishFromRecs;
+          }
+        } else {
+          list = englishFromRecs;
+        }
+      }
+
       const { merged: freshPage1, addedCount } = mergeUniqueArticles([], list);
       const nextState = computeNextPageState({
         requestedPage: 1,
@@ -146,7 +178,6 @@ export function MorePage() {
         setHasMore(nextState.hasMore);
         setError(null);
       } else if (freshPage1.length > 0) {
-        // Preserve already-paginated items if the user scrolled before background refresh finished
         const { merged: combined } = mergeUniqueArticles(freshPage1, articlesRef.current);
         if (haveArticlesChanged(articlesRef.current, combined)) {
           setArticles(combined);
@@ -179,6 +210,7 @@ export function MorePage() {
       return;
     }
 
+    const activeLang = languageRef.current;
     const targetPage = Math.max(1, nextPageRef.current);
     fetchingMoreRef.current = true;
     setIsLoadingMore(true);
@@ -187,7 +219,8 @@ export function MorePage() {
     try {
       const res = await NewsRepository.latest(targetPage, PAGE_LIMIT, true);
       if (!mountedRef.current) return;
-      const list = res.data ?? [];
+      const rawList = res.data ?? [];
+      const list = activeLang === 'en' ? filterEnglishArticles(rawList) : rawList;
       const { merged, addedCount } = mergeUniqueArticles(articlesRef.current, list);
       if (addedCount > 0) {
         setArticles(merged);
@@ -196,8 +229,8 @@ export function MorePage() {
       const nextState = computeNextPageState({
         requestedPage: targetPage,
         pageLimit: PAGE_LIMIT,
-        incomingCount: list.length,
-        addedCount,
+        incomingCount: rawList.length,
+        addedCount: rawList.length > 0 ? Math.max(addedCount, 1) : 0,
         pagination: res.pagination,
       });
       nextPageRef.current = nextState.nextPage;
@@ -220,15 +253,30 @@ export function MorePage() {
     void loadFirst(true, articlesRef.current.length > 0);
   }, [loadFirst]);
 
+  // Refresh if reading language changes between English and Khmer
+  const prevLangRef = useRef(language);
+  useEffect(() => {
+    if (prevLangRef.current === language) return;
+    prevLangRef.current = language;
+    articlesRef.current = [];
+    loadedPagesRef.current = 0;
+    setArticles([]);
+    void loadFirst(true, false);
+  }, [language, loadFirst]);
+
   // Refresh in background if user signs in/out while viewing MorePage
   const prevUserIdRef = useRef<string | null>(userId);
   useEffect(() => {
     if (prevUserIdRef.current === userId) return;
     prevUserIdRef.current = userId;
     const cached = FeedCacheStorage.getMoreArticles(userId);
-    if (cached && cached.data.articles.length > 0) {
-      if (haveArticlesChanged(articlesRef.current, cached.data.articles)) {
-        setArticles(cached.data.articles);
+    const cachedArticles =
+      languageRef.current === 'en'
+        ? filterEnglishArticles(cached?.data.articles ?? [])
+        : (cached?.data.articles ?? []);
+    if (cached && cachedArticles.length > 0) {
+      if (haveArticlesChanged(articlesRef.current, cachedArticles)) {
+        setArticles(cachedArticles);
       }
       loadedPagesRef.current = 1;
     }
@@ -278,6 +326,22 @@ export function MorePage() {
     }
   };
 
+  const visibleArticles =
+    language === 'en' ? filterEnglishArticles(articles) : articles;
+
+  const moreAdEligible =
+    !isLoading &&
+    canServeAdsOnScreen({
+      pathname: '/more',
+      language,
+      isOnline,
+      adsEnabled: Boolean(adsConfig?.adsEnabled),
+      hasPublisherContent: visibleArticles.length >= 3,
+      contentTexts: visibleArticles
+        .slice(0, 8)
+        .map((article) => `${article.title ?? ''} ${article.summary ?? ''}`),
+    });
+
   const nextArticleKey = createArticleKeyFactory('more-art');
 
   return (
@@ -288,16 +352,21 @@ export function MorePage() {
       className="h-full overflow-y-auto"
     >
       <div className="mx-auto w-full max-w-[900px] px-3 pt-4 pb-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)]/70 pb-3.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-line)]/70 pb-3.5">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
               <AiAssistantIcon className="h-5 w-5" />
             </div>
-            <h1 className="text-xl sm:text-[24px] font-bold tracking-tight text-[var(--color-ink)] break-words">
-              {t('more_news')}
-            </h1>
+            <div>
+              <h1 className="text-xl sm:text-[24px] font-bold tracking-tight text-[var(--color-ink)] break-words">
+                {t('more_news')}
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-[var(--color-muted)]">
+                {t('more_news_subtitle')}
+              </p>
+            </div>
           </div>
-          {error && articles.length > 0 && (
+          {error && visibleArticles.length > 0 && (
             <button
               type="button"
               onClick={() => void loadMore()}
@@ -310,11 +379,11 @@ export function MorePage() {
         </div>
 
         <div className="mt-4">
-          {isLoading && articles.length === 0 ? (
+          {isLoading && visibleArticles.length === 0 ? (
             <ShimmerResultList />
-          ) : error && articles.length === 0 ? (
+          ) : error && visibleArticles.length === 0 ? (
             <ErrorView message={error} onRetry={() => void loadFirst(true, false)} />
-          ) : articles.length === 0 ? (
+          ) : visibleArticles.length === 0 ? (
             <div className="flex flex-col items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] py-10 px-4 text-center">
               <FileText className="h-12 w-12 text-[var(--color-muted)]" />
               <p className="mt-2 text-sm text-[var(--color-ink)]">
@@ -334,17 +403,18 @@ export function MorePage() {
               data-testid="more-articles-list"
               className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] px-1 sm:px-2 py-1 divide-y divide-[var(--color-line)]/60 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
             >
-              {articles.map((article, idx) => {
+              {visibleArticles.map((article, idx) => {
                 const itemKey = nextArticleKey(article, idx);
                 return (
                   <Fragment key={itemKey}>
                     <div className="py-1" data-testid="more-article-item">
                       <ResultTile article={article} priority={idx < 4} />
                     </div>
-                    {(idx + 1) % 3 === 0 && (
+                    {moreAdEligible && (idx + 1) % 3 === 0 && (
                       <InFeedAdUnit
                         key={`more-ad-${idx + 1}`}
                         occurrenceIndex={Math.floor(idx / 3)}
+                        eligible={moreAdEligible}
                       />
                     )}
                   </Fragment>
@@ -353,17 +423,17 @@ export function MorePage() {
             </div>
           )}
 
-          {articles.length > 0 && hasMore && (
+          {visibleArticles.length > 0 && hasMore && (
             <div ref={loadMoreSentinelRef} className="h-4 w-full" aria-hidden="true" />
           )}
 
-          {isLoadingMore && articles.length > 0 && (
+          {isLoadingMore && visibleArticles.length > 0 && (
             <div className="flex h-20 items-center justify-center">
               <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--color-field)] border-t-[var(--color-accent)]" />
             </div>
           )}
 
-          {error && articles.length > 0 && !isLoadingMore && (
+          {error && visibleArticles.length > 0 && !isLoadingMore && (
             <div className="mt-4 flex flex-col items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-4 text-center">
               <p className="text-sm text-[var(--color-muted)]">{error}</p>
               <button

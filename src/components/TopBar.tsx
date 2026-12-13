@@ -73,11 +73,11 @@ export function TopBar({
           onChange={(e) => setLanguage(e.target.value as LanguageCode)}
           className="h-9 rounded-lg border border-transparent bg-transparent px-1.5 sm:px-2 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-line)] hover:bg-[var(--color-field)] focus:outline-none cursor-pointer"
         >
-          <option value="km" className="bg-[var(--color-surface)] text-[var(--color-ink)]">
-            KM
-          </option>
           <option value="en" className="bg-[var(--color-surface)] text-[var(--color-ink)]">
             EN
+          </option>
+          <option value="km" className="bg-[var(--color-surface)] text-[var(--color-ink)]">
+            KM
           </option>
         </select>
 

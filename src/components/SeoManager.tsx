@@ -202,7 +202,7 @@ export function SeoManager() {
               : 'Multi-step AI news research tool supporting Deep Briefing, Source Check, and Trend Scan across verified Khmer and English publishers.',
             applicationCategory: 'NewsApplication',
             operatingSystem: 'All',
-            inLanguage: ['km', 'en'],
+            inLanguage: ['en', 'km'],
             isAccessibleForFree: true,
             image: agentImage,
             publisher: { '@id': `${origin}/#organization` },
@@ -304,7 +304,7 @@ export function SeoManager() {
             applicationCategory: 'MultimediaApplication',
             operatingSystem: 'All',
             browserRequirements: 'Requires JavaScript and HTML5 Web Audio API',
-            inLanguage: ['km', 'en'],
+            inLanguage: ['en', 'km'],
             isAccessibleForFree: true,
             image: forFunImage,
             publisher: { '@id': `${origin}/#organization` },
@@ -474,7 +474,7 @@ export function SeoManager() {
         breadcrumbName: isKm ? 'អ្វីដែលយើងធ្វើ' : 'What We Do',
       };
     } else if (pathname === '/terms') {
-      const setting = settingsMap['term-and-condition'];
+      const setting = settingsMap['terms'];
       meta = {
         title: `${setting?.title?.trim() || (isKm ? 'លក្ខខណ្ឌ និងបញ្ញត្តិ' : 'Terms & Conditions')} | ${SITE_NAME}`,
         description: stripHtmlExcerpt(
@@ -490,7 +490,7 @@ export function SeoManager() {
         breadcrumbName: isKm ? 'លក្ខខណ្ឌ និងបញ្ញត្តិ' : 'Terms & Conditions',
       };
     } else if (pathname === '/privacy') {
-      const setting = settingsMap['privacy-and-policy'];
+      const setting = settingsMap['privacy'];
       meta = {
         title: `${setting?.title?.trim() || (isKm ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy')} | ${SITE_NAME}`,
         description: stripHtmlExcerpt(
@@ -607,8 +607,8 @@ export function SeoManager() {
     setMeta('name', 'twitter:image:alt', imageAlt);
 
     setLink('canonical', canonicalUrl);
-    setLink('alternate', canonicalUrl, { hreflang: 'km' });
     setLink('alternate', canonicalUrl, { hreflang: 'en' });
+    setLink('alternate', canonicalUrl, { hreflang: 'km' });
     setLink('alternate', canonicalUrl, { hreflang: 'x-default' });
 
     const graph: Array<Record<string, unknown>> = [

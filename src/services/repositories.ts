@@ -1,6 +1,7 @@
 import { Env } from '../core/env';
 import { SettingsStorage } from '../core/storage';
 import {
+  type ArticleData,
   type ArticlesResponse,
   type AuthActionResult,
   type AuthMeResult,
@@ -42,6 +43,7 @@ import {
   parsePartnerResponse,
   parsePublicAdsConfig,
   parseSetting,
+  parseSingleArticleResponse,
   parseTopicEntriesResponse,
   parseTopicsResponse,
   parseUserAdPreference,
@@ -370,6 +372,22 @@ export const NewsRepository = {
     const res = await apiClient.get(Env.latestPath, params);
     const json = ensureOkJson(res, 'Failed to load articles');
     return parseArticlesResponse(json);
+  },
+
+  async latestFeed(limit = 50): Promise<ArticlesResponse> {
+    const cleanBase = Env.articlesPath.replace(/\/+$/, '');
+    const res = await apiClient.get(`${cleanBase}/`, { limit });
+    const json = ensureOkJson(res, 'Failed to load news feed');
+    return parseArticlesResponse(json);
+  },
+
+  async getById(articleId: number | string): Promise<ArticleData | null> {
+    const cleanId = encodeURIComponent(String(articleId).trim());
+    if (!cleanId) return null;
+    const cleanBase = Env.articlesPath.replace(/\/+$/, '');
+    const res = await apiClient.get(`${cleanBase}/${cleanId}`);
+    const json = ensureOkJson(res, 'Failed to load article');
+    return parseSingleArticleResponse(json);
   },
 
   async search(query: string, limit = 20, topicId?: number | null): Promise<ArticlesResponse> {

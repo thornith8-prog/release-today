@@ -291,7 +291,9 @@ function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void 
 const STARTUP_WARM_PATHS = [
   '/recommendations/?page=1&limit=12&explain=true',
   '/recommendations/?page=1&limit=10&explain=true',
+  '/articles/?limit=50',
   '/partners?page=1&limit=6',
+  '/settings',
   '/ads',
 ];
 

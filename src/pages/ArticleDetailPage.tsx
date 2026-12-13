@@ -1,10 +1,14 @@
-import { useEffect } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, FileText } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ExternalLink, FileText, Newspaper } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Env } from '../core/env';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
+import {
+  isRichEnglishArticleForAds,
+  isSupportedAdSenseLanguage,
+} from '../utils/adPolicyUtils';
 import { ArticleImage } from '../components/ArticleImage';
 import { ArticleShareButton } from '../components/ArticleShareButton';
 import { AdPlacementArea } from '../components/DisplayAdSlot';
@@ -56,14 +60,77 @@ function updateLinkTag(rel: string, href: string, extra?: Record<string, string>
   el.setAttribute('href', href);
 }
 
+function splitParagraphs(text?: string): string[] {
+  if (!text) return [];
+  return text
+    .split(/\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0);
+}
+
 export function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const { t, language } = useApp();
+  const { t, language, isOnline } = useApp();
 
   const state = location.state as { article?: ArticleData } | null;
-  const article = state?.article;
+  const stateArticle = state?.article;
+
+  const [fetchedArticle, setFetchedArticle] = useState<ArticleData | null>(null);
+  const [articleLoading, setArticleLoading] = useState<boolean>(
+    () => Boolean(id && !stateArticle),
+  );
+
+  useEffect(() => {
+    if (!id) {
+      setFetchedArticle(null);
+      setArticleLoading(false);
+      return;
+    }
+
+    const stateMatchesId =
+      stateArticle && (stateArticle.id === undefined || String(stateArticle.id) === String(id));
+    if (stateMatchesId && stateArticle.bodyText && stateArticle.bodyText.trim().length > 0) {
+      setFetchedArticle(stateArticle);
+      setArticleLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    if (!stateMatchesId) {
+      setArticleLoading(true);
+    }
+
+    void NewsRepository.getById(id)
+      .then((loaded) => {
+        if (cancelled || !loaded) return;
+        setFetchedArticle((prev) => ({
+          ...(stateMatchesId ? stateArticle : prev),
+          ...loaded,
+          imageUrl: loaded.imageUrl || stateArticle?.imageUrl || prev?.imageUrl || '',
+          summary: loaded.summary || stateArticle?.summary || prev?.summary,
+          bodyText: loaded.bodyText || stateArticle?.bodyText || prev?.bodyText,
+        }));
+      })
+      .catch(() => {
+        // Keep location state article if available; fallback handles missing articles cleanly
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setArticleLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, stateArticle]);
+
+  const article =
+    fetchedArticle && (!id || fetchedArticle.id === undefined || String(fetchedArticle.id) === String(id))
+      ? fetchedArticle
+      : stateArticle;
 
   useEffect(() => {
     const origin = 'https://www.releasetoday.online';
@@ -72,7 +139,9 @@ export function ArticleDetailPage() {
     const fallbackImage = `${origin}/og-preview.jpg`;
     const imageUrl = article?.imageUrl || fallbackImage;
 
-    const headline = article?.title?.trim() || (isKm ? `អត្ថបទព័ត៌មាន #${id ?? ''}` : `News Article #${id ?? ''}`);
+    const headline =
+      article?.title?.trim() ||
+      (isKm ? `អត្ថបទព័ត៌មាន #${id ?? ''}` : `News Article #${id ?? ''}`);
     const pageTitle = `${headline.length > 44 ? `${headline.slice(0, 41).trimEnd()}…` : headline} | Release Today`;
     const rawDesc =
       article?.summary && article.summary.trim().length > 0
@@ -212,6 +281,12 @@ export function ArticleDetailPage() {
 
   const dateText = article ? formatDetailDate(article.publishedAt) : '';
   const shareFallbackUrl = `${Env.shareBaseUrl}/s/${encodeURIComponent(id ?? '')}`;
+  const bodyParagraphs = splitParagraphs(article?.bodyText);
+  const inArticleAdEligible =
+    !articleLoading &&
+    isOnline &&
+    isSupportedAdSenseLanguage(language) &&
+    isRichEnglishArticleForAds(article);
 
   return (
     <div className="h-full overflow-y-auto">
@@ -230,8 +305,15 @@ export function ArticleDetailPage() {
           </h1>
         </div>
 
-        {article ? (
-          <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        {articleLoading && !article ? (
+          <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-6 space-y-4">
+            <div className="h-[220px] w-full animate-pulse rounded-xl bg-[var(--color-field)]" />
+            <div className="h-6 w-3/4 animate-pulse rounded bg-[var(--color-field)]" />
+            <div className="h-4 w-full animate-pulse rounded bg-[var(--color-field)]" />
+            <div className="h-4 w-5/6 animate-pulse rounded bg-[var(--color-field)]" />
+          </div>
+        ) : article ? (
+          <article className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
             {article.imageUrl && (
               <div className="relative mb-5 h-[200px] sm:h-[260px] md:h-[300px] w-full overflow-hidden rounded-xl bg-[var(--color-field)]">
                 <ArticleImage
@@ -249,21 +331,44 @@ export function ArticleDetailPage() {
               {article.title ?? ''}
             </h2>
 
-            {(dateText || (article.source && article.source.length > 0)) && (
+            {(dateText || (article.source && article.source.length > 0) || article.category) && (
               <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted)]">
                 {article.source && article.source.length > 0 && (
                   <span className="font-semibold text-[var(--color-badge)] break-words">
                     {article.source}
                   </span>
                 )}
-                {article.source && dateText && <span aria-hidden="true">·</span>}
+                {article.source && (dateText || article.category) && (
+                  <span aria-hidden="true">·</span>
+                )}
                 {dateText && <span className="tabular-nums">{dateText}</span>}
+                {dateText && article.category && <span aria-hidden="true">·</span>}
+                {article.category && <span>{article.category}</span>}
               </div>
             )}
 
             {article.summary && article.summary.length > 0 && (
-              <p className="mt-3.5 text-sm sm:text-[15px] leading-[1.65] text-[var(--color-ink)]/90 break-words [overflow-wrap:anywhere]">
-                {article.summary}
+              <div className="mt-4 rounded-xl border border-[var(--color-line)]/80 bg-[var(--color-surface)] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+                  {t('article_full_story_heading')}
+                </p>
+                <p className="mt-2 text-sm sm:text-[15px] leading-[1.7] text-[var(--color-ink)]/95 break-words [overflow-wrap:anywhere]">
+                  {article.summary}
+                </p>
+              </div>
+            )}
+
+            {bodyParagraphs.length > 0 && (
+              <div className="mt-5 space-y-4 text-sm sm:text-[15px] leading-[1.75] text-[var(--color-ink)]/90 break-words [overflow-wrap:anywhere]">
+                {bodyParagraphs.map((paragraph, idx) => (
+                  <p key={`article-body-${idx}`}>{paragraph}</p>
+                ))}
+              </div>
+            )}
+
+            {article.source && (
+              <p className="mt-5 border-t border-[var(--color-line)]/70 pt-3.5 text-xs leading-relaxed text-[var(--color-muted)]">
+                {t('article_source_note', { source: article.source })}
               </p>
             )}
 
@@ -271,10 +376,16 @@ export function ArticleDetailPage() {
               <ArticleShareButton article={article} align="right" />
             </div>
 
-            <AdPlacementArea placement="in_article" className="my-5" />
+            {inArticleAdEligible && (
+              <AdPlacementArea
+                placement="in_article"
+                eligible={inArticleAdEligible}
+                className="my-5"
+              />
+            )}
 
             {article.url && article.url.length > 0 && (
-              <div className="mt-4 pb-8">
+              <div className="mt-4 pb-4">
                 <button
                   type="button"
                   onClick={() => openOriginalUrl(article.url)}
@@ -285,26 +396,33 @@ export function ArticleDetailPage() {
                 </button>
               </div>
             )}
-
-            <AdPlacementArea placement="footer" className="pb-6" />
-          </div>
+          </article>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FileText className="h-12 w-12 text-[var(--color-muted)]" />
+          <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] px-6 py-16 text-center">
+            <FileText className="mx-auto h-12 w-12 text-[var(--color-muted)]" />
             <h2 className="mt-4 text-xl font-semibold text-[var(--color-ink)]">
               {t('article_number', { id: id ?? '' })}
             </h2>
-            <p className="mt-2 text-sm text-[var(--color-ink)]">
-              {t('opening_shared_article')}
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--color-muted)]">
+              {t('article_not_found_desc')}
             </p>
-            <button
-              type="button"
-              onClick={() => openOriginalUrl(shareFallbackUrl)}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 cursor-pointer"
-            >
-              <ExternalLink className="h-[18px] w-[18px]" />
-              <span>{t('open_article_on_web')}</span>
-            </button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => openOriginalUrl(shareFallbackUrl)}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-accent)] transition-opacity hover:opacity-90 cursor-pointer"
+              >
+                <ExternalLink className="h-[18px] w-[18px]" />
+                <span>{t('open_article_on_web')}</span>
+              </button>
+              <Link
+                to="/more"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-field)]"
+              >
+                <Newspaper className="h-4 w-4 text-[var(--color-accent)]" />
+                <span>{t('browse_latest_news')}</span>
+              </Link>
+            </div>
           </div>
         )}
       </div>

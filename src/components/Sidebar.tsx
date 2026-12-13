@@ -4,7 +4,6 @@ import { ChevronUp, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
-import { AdPlacementArea } from './DisplayAdSlot';
 import { ProfileMenuPopover } from './ProfileMenuPopover';
 import {
   AboutCompassIcon,
@@ -431,7 +430,6 @@ export const AppSidebar = memo(function AppSidebar({
           )}
         </div>
 
-        <AdPlacementArea placement="sidebar" className="mx-3 mt-3" />
       </nav>
 
       {/* Bottom section: divider, theme switcher, profile, version */}

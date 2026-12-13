@@ -95,6 +95,7 @@ export function isPublicCacheableApiPath(rawPath: string): boolean {
   const normalized = pathOnly.length > 1 ? pathOnly.replace(/\/+$/, '') : pathOnly;
 
   if (normalized === '/ads') return true;
+  if (normalized === '/articles' || normalized.startsWith('/articles/')) return true;
   if (normalized === '/recommendations' || normalized.startsWith('/recommendations/')) return true;
   if (normalized === '/partners' || normalized.startsWith('/partners/')) return true;
   if (normalized === '/settings' || normalized.startsWith('/settings/')) return true;

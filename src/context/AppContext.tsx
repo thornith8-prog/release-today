@@ -39,10 +39,7 @@ import {
   type UserProfile,
   getAuthDisplayName,
 } from '../types/models';
-import {
-  ensureAdSenseScriptLoaded,
-  resolveEffectiveAdClient,
-} from '../utils/adsUtils';
+import { filterEnglishArticles } from '../utils/adPolicyUtils';
 import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
 import { haveArticlesChanged, havePartnersChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
@@ -214,6 +211,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (key: string, params?: Record<string, string | number>) => translate(language, key, params),
     [language],
   );
+  const languageRef = useRef<LanguageCode>(language);
+  languageRef.current = language;
 
   // Theme mode
   const [themeMode, setThemeModeState] = useState<ThemePreference>(() =>
@@ -822,12 +821,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const [homeArticles, setHomeArticles] = useState<ArticleData[]>(
-    () => initialHomeCache?.data ?? [],
-  );
-  const [homeLoading, setHomeLoading] = useState<boolean>(
-    () => (initialHomeCache?.data.length ?? 0) === 0,
-  );
+  const [homeArticles, setHomeArticles] = useState<ArticleData[]>(() => {
+    const cached = initialHomeCache?.data ?? [];
+    if (language === 'en') {
+      const englishCached = filterEnglishArticles(cached);
+      return englishCached.length > 0 ? englishCached : [];
+    }
+    return cached;
+  });
+  const [homeLoading, setHomeLoading] = useState<boolean>(() => {
+    const cached = initialHomeCache?.data ?? [];
+    if (language === 'en') {
+      return filterEnglishArticles(cached).length === 0;
+    }
+    return cached.length === 0;
+  });
   const [homeError, setHomeError] = useState<string | null>(null);
   const [partners, setPartners] = useState<PartnerItem[]>(
     () => initialPartnersCache?.data ?? [],
@@ -862,11 +870,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loadHomeArticles = useCallback(async () => {
     const scopeUserId = userRef.current?.userId ?? null;
+    const activeLang = languageRef.current;
     if (homeArticlesRef.current.length === 0) {
       const cached = FeedCacheStorage.getHomeArticles(scopeUserId);
-      if (cached && cached.data.length > 0) {
-        homeArticlesRef.current = cached.data;
-        setHomeArticles(cached.data);
+      const cachedList =
+        cached && cached.data.length > 0
+          ? activeLang === 'en'
+            ? filterEnglishArticles(cached.data)
+            : cached.data
+          : [];
+      if (cachedList.length > 0) {
+        homeArticlesRef.current = cachedList;
+        setHomeArticles(cachedList);
         setHomeLoading(false);
       }
     }
@@ -887,7 +902,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await NewsRepository.latest(1, 12, true);
       if (reqId !== homeRequestIdRef.current) return;
-      const incoming = res.data ?? [];
+      let incoming = res.data ?? [];
+
+      if (activeLang === 'en') {
+        const englishPool = filterEnglishArticles(incoming);
+        if (englishPool.length < 8) {
+          try {
+            const feedRes = await NewsRepository.latestFeed(50);
+            if (reqId !== homeRequestIdRef.current) return;
+            const seenKeys = new Set(
+              englishPool.map((a) => `${a.id ?? ''}|${a.url ?? ''}`),
+            );
+            for (const item of filterEnglishArticles(feedRes.data ?? [])) {
+              const key = `${item.id ?? ''}|${item.url ?? ''}`;
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                englishPool.push(item);
+              }
+            }
+          } catch {
+            // Keep English subset from recommendations if /articles/ is temporarily unavailable
+          }
+        }
+        if (englishPool.length > 0) {
+          incoming = englishPool.slice(0, 12);
+        }
+      }
+
       if (incoming.length > 0) {
         FeedCacheStorage.saveHomeArticles(incoming, scopeUserId);
         if (haveArticlesChanged(homeArticlesRef.current, incoming)) {
@@ -961,13 +1002,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   adsConfigRef.current = adsConfig;
   const adsRequestIdRef = useRef<number>(0);
 
-  useEffect(() => {
-    const cached = initialAnonAdsCache?.data;
-    if (cached && cached.adsEnabled) {
-      ensureAdSenseScriptLoaded(resolveEffectiveAdClient(cached));
-    }
-  }, [initialAnonAdsCache]);
-
   const refreshAdsConfig = useCallback(async () => {
     if (!isOnlineRef.current || !isBrowserOnline()) {
       setAdsLoading(false);
@@ -984,9 +1018,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (userRef.current === null && !AuthStorage.accessToken) {
         FeedCacheStorage.saveAnonAdsConfig(cfg);
       }
-      if (cfg.adsEnabled) {
-        ensureAdSenseScriptLoaded(resolveEffectiveAdClient(cfg));
-      }
     } catch {
       // Keep last known ads config if /ads is temporarily unreachable
     } finally {
@@ -1000,7 +1031,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (adsEnabled: boolean): Promise<UserAdPreference> => {
       const pref = await AdsRepository.updatePreference(adsEnabled);
       let needsSlotFetch = false;
-      let nextCfgForScript: PublicAdsConfig | null = null;
       setAdsConfig((prev) => {
         if (!prev) {
           needsSlotFetch = true;
@@ -1014,13 +1044,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           adminAdsDisabled: pref.adminAdsDisabled,
         };
         needsSlotFetch = pref.effectiveAdsEnabled && prev.slots.length === 0;
-        nextCfgForScript = updated;
         return updated;
       });
       if (needsSlotFetch) {
         void refreshAdsConfig();
-      } else if (pref.effectiveAdsEnabled && nextCfgForScript) {
-        ensureAdSenseScriptLoaded(resolveEffectiveAdClient(nextCfgForScript));
       }
       return pref;
     },
@@ -1062,6 +1089,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (mustChangePassword) return;
     void refreshAdsConfig();
   }, [adsUserKey, mustChangePassword, refreshAdsConfig, sessionVerified]);
+
+  const prevLanguageRef = useRef<LanguageCode>(language);
+  useEffect(() => {
+    if (prevLanguageRef.current === language) return;
+    prevLanguageRef.current = language;
+    void loadHomeArticles();
+  }, [language, loadHomeArticles]);
 
   // Hydrate scoped cache & background-refresh recommendations when account changes
   const homeUserScope = user?.userId ?? null;

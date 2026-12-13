@@ -4,6 +4,7 @@ export interface ArticleData {
   url?: string;
   title?: string;
   summary?: string;
+  bodyText?: string;
   author?: string;
   category?: string;
   imageUrl: string;
@@ -325,6 +326,7 @@ function parseArticle(raw: unknown): ArticleData {
     url: toStr(json.url),
     title: toStr(json.title),
     summary: toStr(json.summary),
+    bodyText: toStr(json.body_text ?? json.bodyText),
     author: toStr(json.author),
     category: toStr(json.category),
     imageUrl: toStr(json.image_url ?? json.imageUrl) ?? '',
@@ -334,6 +336,14 @@ function parseArticle(raw: unknown): ArticleData {
     publishedAt: toStr(json.published_at ?? json.publishedAt),
     status: typeof json.status === 'boolean' ? json.status : undefined,
   };
+}
+
+export function parseSingleArticleResponse(raw: unknown): ArticleData | null {
+  const json = asRecord(raw);
+  if (!json) return null;
+  const candidate = asRecord(json.data) ?? json;
+  if (!candidate.id && !candidate.title && !candidate.url) return null;
+  return parseArticle(candidate);
 }
 
 export function parseArticlesResponse(raw: unknown): ArticlesResponse {
