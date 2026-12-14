@@ -1,10 +1,11 @@
 # Release Today — Flutter App
 
-Complete Flutter port of the **Release Today** React web application, preserving all screens, API integrations, animations, offline recovery, SWR caching, and bilingual Khmer/English localization.
+Complete Flutter port of the **Release Today** React web application, preserving all screens, API integrations, animations, offline recovery, SWR caching, region-aware language loading, and bilingual Khmer/English localization.
 
 ## Features Included
-- **Home**: Breaking headlines carousel, Corporate Research by row, conversational AI search hero with starter prompts, and display ad placements (`GET /ads`).
-- **More News**: Infinite-scroll news feed seeded from cached home headlines with in-feed ad slots every 3 items and fast cached image loading.
+- **Region-Aware Language & Feeds**: Resolves visitor country via `/api/region` on startup (`KH` → Khmer `km` UI & Khmer recommendations; other regions → English `en` UI & English `/articles/` backfill) unless manually overridden by the user, with `DisplayAdSlot` automatically suppressed on Khmer or offline screens for AdSense policy compliance.
+- **Home**: Breaking headlines carousel, Corporate Research by row, conversational AI search hero with starter prompts, and policy-gated display ad placements (`GET /ads`).
+- **More News**: Infinite-scroll news feed seeded from cached home headlines with language-filtered streams, in-feed ad slots every 3 items, and fast cached image loading.
 - **Conversational AI Search & Saved Topics**: Multi-turn chat results, streaming typewriter headlines/summaries, rotating AI search shimmer phrases, topic history pagination, retry per turn, and jump-to-latest button.
 - **News Assistant Agent**: Authenticated **My Assistant** tab (default tab with animated AI icon, Telegram Bot `/v1/status`, `/v1/join`, `/v1/leave` gating with `userToken` header, and 4 time-of-day prompt editors via `/user-prompts`) alongside **News Search** (*Deep Briefing*, *Source Check*, *Trend Scan*, live step trace, suggested missions, and tracked topics), with bottom search bar disabled while Agent is open.
 - **For Fun — Khmer Voice Studio**: Ephemeral Khmer text-to-speech generator supporting **Woman** (`Girl`) and **Man** (`Boy`) voices up to **40 seconds** (360 characters), 4 Khmer starter presets, pure Dart PCM WAV waveform decoding and interactive drag/tap scrubber, playback speed (`0.75×`–`1.5×`), local WAV file download, native audio file sharing (`share_plus`), social share links, and zero saved history.

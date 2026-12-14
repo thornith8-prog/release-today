@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../utils/cache_utils.dart';
+import '../utils/region_utils.dart';
 import 'translations.dart';
 
 enum ThemePreference { system, light, dark }
@@ -179,15 +180,41 @@ class AppPrefsStorage {
   AppPrefsStorage._();
 
   static const _kLanguage = 'app_language_v2';
+  static const _kExplicitLanguage = 'app_language_explicit_v1';
+  static const _kRegionLanguage = 'app_region_language_v1';
   static const _kTheme = 'app_theme_preference';
   static const _kSidebarOpen = 'app_sidebar_open';
   static const _kMeetingMicAllowed = 'meeting_mic_allowed';
 
-  static LanguageCode get language =>
-      LanguageCodeX.fromCode(AppStorage.prefs.getString(_kLanguage));
+  static LanguageCode? get explicitLanguage {
+    final raw = AppStorage.prefs.getString(_kExplicitLanguage)?.trim().toLowerCase();
+    if (raw == 'en') return LanguageCode.en;
+    if (raw == 'km') return LanguageCode.km;
+    return null;
+  }
 
-  static Future<void> setLanguage(LanguageCode lang) =>
-      AppStorage.prefs.setString(_kLanguage, lang.code);
+  static LanguageCode? get regionLanguage {
+    final raw = AppStorage.prefs.getString(_kRegionLanguage)?.trim().toLowerCase();
+    if (raw == 'en') return LanguageCode.en;
+    if (raw == 'km') return LanguageCode.km;
+    return null;
+  }
+
+  static Future<void> setRegionLanguage(LanguageCode lang) =>
+      AppStorage.prefs.setString(_kRegionLanguage, lang.code);
+
+  static LanguageCode get language {
+    final explicit = explicitLanguage;
+    if (explicit != null) return explicit;
+    final regionCached = regionLanguage;
+    if (regionCached != null) return regionCached;
+    return detectDeviceRegionLanguage();
+  }
+
+  static Future<void> setLanguage(LanguageCode lang) async {
+    await AppStorage.prefs.setString(_kExplicitLanguage, lang.code);
+    await AppStorage.prefs.setString(_kLanguage, lang.code);
+  }
 
   static ThemePreference get theme =>
       ThemePreferenceX.fromKey(AppStorage.prefs.getString(_kTheme));

@@ -71,6 +71,12 @@ export function filterEnglishArticles(articles: ArticleData[]): ArticleData[] {
   return articles.filter((article) => isArticlePrincipallyEnglish(article));
 }
 
+export function filterKhmerArticles(articles: ArticleData[]): ArticleData[] {
+  return articles.filter((article) =>
+    /[\u1780-\u17FF]/.test(`${article.title ?? ''} ${article.summary ?? ''}`),
+  );
+}
+
 export function isRichEnglishArticleForAds(article: ArticleData | null | undefined): boolean {
   if (!article) return false;
   const contentText = `${article.summary ?? ''} ${article.bodyText ?? ''}`.trim();

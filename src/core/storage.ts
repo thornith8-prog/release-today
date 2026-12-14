@@ -12,6 +12,7 @@ import {
   parseCacheEnvelope,
   serializeCacheEnvelope,
 } from '../utils/cacheUtils';
+import { detectBrowserRegionLanguage } from '../utils/regionUtils';
 
 const memoryFallback = new Map<string, string>();
 
@@ -50,6 +51,8 @@ const KEYS = {
   expiresAt: 'auth.expires_at',
   user: 'auth.user',
   language: 'app.language_code.v2',
+  explicitLanguage: 'app.language_explicit.v1',
+  regionLanguage: 'app.region_language.v1',
   themeMode: 'app.theme_mode',
   settingsCache: 'settings.cache.v1',
   homeArticlesCache: 'feed.home_articles.v1',
@@ -149,12 +152,30 @@ export const AuthStorage = {
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export const AppPrefsStorage = {
+  getExplicitLanguage(): 'km' | 'en' | null {
+    const val = readRaw(KEYS.explicitLanguage);
+    return val === 'en' || val === 'km' ? val : null;
+  },
+  getRegionLanguage(): 'km' | 'en' | null {
+    const val = readRaw(KEYS.regionLanguage);
+    return val === 'en' || val === 'km' ? val : null;
+  },
+  setRegionLanguage(code: 'km' | 'en'): void {
+    writeRaw(KEYS.regionLanguage, code);
+  },
   getLanguage(): 'km' | 'en' {
-    const val = readRaw(KEYS.language);
-    return val === 'en' || val === 'km' ? val : 'en';
+    const explicit = this.getExplicitLanguage();
+    if (explicit) return explicit;
+    const regionCached = this.getRegionLanguage();
+    if (regionCached) return regionCached;
+    return detectBrowserRegionLanguage();
   },
   setLanguage(code: 'km' | 'en'): void {
+    writeRaw(KEYS.explicitLanguage, code);
     writeRaw(KEYS.language, code);
+  },
+  clearExplicitLanguage(): void {
+    removeRaw(KEYS.explicitLanguage);
   },
   getThemeMode(): ThemePreference {
     const val = readRaw(KEYS.themeMode);

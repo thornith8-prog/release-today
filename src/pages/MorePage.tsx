@@ -4,7 +4,11 @@ import { useApp } from '../context/AppContext';
 import { FeedCacheStorage } from '../core/storage';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
-import { canServeAdsOnScreen, filterEnglishArticles } from '../utils/adPolicyUtils';
+import {
+  canServeAdsOnScreen,
+  filterEnglishArticles,
+  filterKhmerArticles,
+} from '../utils/adPolicyUtils';
 import {
   computeNextPageState,
   createArticleKeyFactory,
@@ -26,7 +30,7 @@ export function MorePage() {
   const initialCachedList =
     language === 'en'
       ? filterEnglishArticles(initialCache?.data.articles ?? [])
-      : (initialCache?.data.articles ?? []);
+      : filterKhmerArticles(initialCache?.data.articles ?? []);
 
   const initialPaginationState =
     initialCache && initialCachedList.length > 0
@@ -84,7 +88,7 @@ export function MorePage() {
       const cachedArticles =
         activeLang === 'en'
           ? filterEnglishArticles(cached?.data.articles ?? [])
-          : (cached?.data.articles ?? []);
+          : filterKhmerArticles(cached?.data.articles ?? []);
       if (cached && cachedArticles.length > 0) {
         const cachedState = computeNextPageState({
           requestedPage: cached.data.pagination?.page ?? 1,

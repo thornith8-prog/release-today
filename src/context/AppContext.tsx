@@ -39,11 +39,12 @@ import {
   type UserProfile,
   getAuthDisplayName,
 } from '../types/models';
-import { filterEnglishArticles } from '../utils/adPolicyUtils';
+import { filterEnglishArticles, filterKhmerArticles } from '../utils/adPolicyUtils';
 import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
 import { haveArticlesChanged, havePartnersChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
+import { detectBrowserRegionLanguage, parseRegionResponse } from '../utils/regionUtils';
 
 export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
 
@@ -199,13 +200,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Language
+  // Language (auto-detected from region: KH -> km, else en; overridable manually)
   const [language, setLanguageState] = useState<LanguageCode>(() => AppPrefsStorage.getLanguage());
   const setLanguage = useCallback((code: LanguageCode) => {
     setLanguageState(code);
     AppPrefsStorage.setLanguage(code);
     document.documentElement.lang = code;
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>) => translate(language, key, params),
@@ -823,18 +828,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [homeArticles, setHomeArticles] = useState<ArticleData[]>(() => {
     const cached = initialHomeCache?.data ?? [];
-    if (language === 'en') {
-      const englishCached = filterEnglishArticles(cached);
-      return englishCached.length > 0 ? englishCached : [];
-    }
-    return cached;
+    const filtered =
+      language === 'en' ? filterEnglishArticles(cached) : filterKhmerArticles(cached);
+    return filtered.length > 0 ? filtered : [];
   });
   const [homeLoading, setHomeLoading] = useState<boolean>(() => {
     const cached = initialHomeCache?.data ?? [];
-    if (language === 'en') {
-      return filterEnglishArticles(cached).length === 0;
-    }
-    return cached.length === 0;
+    const filtered =
+      language === 'en' ? filterEnglishArticles(cached) : filterKhmerArticles(cached);
+    return filtered.length === 0;
   });
   const [homeError, setHomeError] = useState<string | null>(null);
   const [partners, setPartners] = useState<PartnerItem[]>(
@@ -877,7 +879,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         cached && cached.data.length > 0
           ? activeLang === 'en'
             ? filterEnglishArticles(cached.data)
-            : cached.data
+            : filterKhmerArticles(cached.data)
           : [];
       if (cachedList.length > 0) {
         homeArticlesRef.current = cachedList;
@@ -926,6 +928,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         if (englishPool.length > 0) {
           incoming = englishPool.slice(0, 12);
+        }
+      } else {
+        const khmerPool = filterKhmerArticles(incoming);
+        if (khmerPool.length > 0) {
+          incoming = khmerPool.slice(0, 12);
         }
       }
 
@@ -1090,10 +1097,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void refreshAdsConfig();
   }, [adsUserKey, mustChangePassword, refreshAdsConfig, sessionVerified]);
 
+  // Sync language automatically from visitor region (KH -> km, else en) unless manually overridden
+  useEffect(() => {
+    if (AppPrefsStorage.getExplicitLanguage() !== null) return;
+    if (!isBrowserOnline()) return;
+
+    let cancelled = false;
+    void fetch('/api/region', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((raw) => {
+        if (cancelled) return;
+        if (AppPrefsStorage.getExplicitLanguage() !== null) return;
+        const info = parseRegionResponse(raw);
+        if (!info) return;
+        const resolvedLang: LanguageCode =
+          info.source === 'header' || info.source === 'query'
+            ? info.defaultLanguage
+            : detectBrowserRegionLanguage();
+        AppPrefsStorage.setRegionLanguage(resolvedLang);
+        if (languageRef.current !== resolvedLang) {
+          setLanguageState(resolvedLang);
+          document.documentElement.lang = resolvedLang;
+        }
+      })
+      .catch(() => {
+        // Keep synchronous region fallback on transient network errors
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const prevLanguageRef = useRef<LanguageCode>(language);
   useEffect(() => {
     if (prevLanguageRef.current === language) return;
     prevLanguageRef.current = language;
+    homeArticlesRef.current = [];
+    setHomeArticles([]);
+    setHomeLoading(true);
     void loadHomeArticles();
   }, [language, loadHomeArticles]);
 

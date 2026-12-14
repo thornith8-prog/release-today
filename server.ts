@@ -571,6 +571,7 @@ async function startServer(): Promise<void> {
   const meetingHandler = createLazyHandler(() => import('./api/meeting.ts'));
   const meetingSummaryHandler = createLazyHandler(() => import('./api/meeting-summary.ts'));
   const botHandler = createLazyHandler(() => import('./api/bot.ts'));
+  const regionHandler = createLazyHandler(() => import('./api/region.ts'));
 
   app.get('/sitemap.xml', sitemapHandler);
   app.get('/s/:id', shareHandler);
@@ -580,6 +581,7 @@ async function startServer(): Promise<void> {
     res.json({ status: 'ok' });
   });
 
+  app.get('/api/region', regionHandler);
   app.get('/api/image', imageHandler);
   app.all('/api/khmer-tts', khmerTtsHandler);
   app.all('/api/meeting', meetingHandler);

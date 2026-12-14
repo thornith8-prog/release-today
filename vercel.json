@@ -30,6 +30,9 @@
     },
     "api/bot.ts": {
       "maxDuration": 15
+    },
+    "api/region.ts": {
+      "maxDuration": 10
     }
   },
   "headers": [
@@ -202,6 +205,14 @@
     {
       "source": "/api/bot",
       "destination": "/api/bot"
+    },
+    {
+      "source": "/api/region/",
+      "destination": "/api/region"
+    },
+    {
+      "source": "/api/region",
+      "destination": "/api/region"
     },
     {
       "source": "/api/:path*/",

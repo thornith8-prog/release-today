@@ -11,6 +11,7 @@ import '../services/repositories.dart';
 import '../utils/article_feed_utils.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/image_utils.dart';
+import '../utils/region_utils.dart';
 
 enum AppRouteType {
   home,
@@ -235,11 +236,13 @@ class AppState extends ChangeNotifier {
       _forcePasswordDialogOpen = true;
     }
 
-    // SWR instant hydration from local cache
+    // SWR instant hydration from local cache filtered by active language
     final cachedArticles =
         FeedCacheStorage.readHomeArticles(userId: _user?.userId);
     if (cachedArticles != null && cachedArticles.data.isNotEmpty) {
-      _homeArticles = cachedArticles.data;
+      _homeArticles = _language == LanguageCode.en
+          ? filterEnglishArticles(cachedArticles.data)
+          : filterKhmerArticles(cachedArticles.data);
     }
     final cachedPartners = FeedCacheStorage.readPartners();
     if (cachedPartners != null && cachedPartners.data.isNotEmpty) {
@@ -257,6 +260,7 @@ class AppState extends ChangeNotifier {
     _startConnectivityMonitoring();
 
     // Parallel startup tasks
+    unawaited(_syncRegionLanguage());
     unawaited(refreshHomeData(silent: _homeArticles.isNotEmpty));
     unawaited(refreshPartners(silent: _partners.isNotEmpty));
     unawaited(refreshAds(silent: _adsConfig != null));
@@ -445,12 +449,35 @@ class AppState extends ChangeNotifier {
     _safeNotify();
   }
 
+  Future<void> _syncRegionLanguage() async {
+    if (AppPrefsStorage.explicitLanguage != null) return;
+    final info = await NewsRepository.fetchRegion();
+    if (_disposed || info == null) return;
+    if (AppPrefsStorage.explicitLanguage != null) return;
+
+    final resolved = (info.source == 'header' || info.source == 'query')
+        ? info.defaultLanguage
+        : detectDeviceRegionLanguage();
+    await AppPrefsStorage.setRegionLanguage(resolved);
+    if (_disposed) return;
+    if (_language != resolved) {
+      _language = resolved;
+      _homeArticles = const [];
+      _homeLoading = true;
+      _safeNotify();
+      unawaited(refreshHomeData(silent: false));
+    }
+  }
+
   // Preferences
   Future<void> setLanguage(LanguageCode lang) async {
     if (_language == lang) return;
     _language = lang;
+    _homeArticles = const [];
+    _homeLoading = true;
     await AppPrefsStorage.setLanguage(lang);
     _safeNotify();
+    unawaited(refreshHomeData(silent: false));
   }
 
   Future<void> setThemePreference(ThemePreference pref) async {
@@ -677,10 +704,16 @@ class AppState extends ChangeNotifier {
   // Feeds
   Future<void> refreshHomeData({bool silent = false}) async {
     final scopeUserId = _user?.userId;
+    final activeLang = _language;
     if (_homeArticles.isEmpty) {
       final cached = FeedCacheStorage.readHomeArticles(userId: scopeUserId);
-      if (cached != null && cached.data.isNotEmpty) {
-        _homeArticles = cached.data;
+      final cachedFiltered = cached != null && cached.data.isNotEmpty
+          ? (activeLang == LanguageCode.en
+              ? filterEnglishArticles(cached.data)
+              : filterKhmerArticles(cached.data))
+          : const <ArticleData>[];
+      if (cachedFiltered.isNotEmpty) {
+        _homeArticles = cachedFiltered;
         _homeLoading = false;
         silent = true;
         _safeNotify();
@@ -703,7 +736,34 @@ class AppState extends ChangeNotifier {
         explain: true,
       );
       if (_disposed || reqId != _homeRequestId) return;
-      final incoming = res.data;
+      var incoming = res.data;
+      if (activeLang == LanguageCode.en) {
+        final englishPool = filterEnglishArticles(incoming);
+        if (englishPool.length < 8) {
+          try {
+            final feedRes = await NewsRepository.latestFeed(limit: 50);
+            if (_disposed || reqId != _homeRequestId) return;
+            final merged = mergeUniqueArticles(
+              englishPool,
+              filterEnglishArticles(feedRes.data),
+            ).merged;
+            if (merged.isNotEmpty) {
+              incoming = merged.take(12).toList();
+            }
+          } catch (_) {
+            if (englishPool.isNotEmpty) {
+              incoming = englishPool;
+            }
+          }
+        } else {
+          incoming = englishPool.take(12).toList();
+        }
+      } else {
+        final khmerPool = filterKhmerArticles(incoming);
+        if (khmerPool.isNotEmpty) {
+          incoming = khmerPool.take(12).toList();
+        }
+      }
       _homeError = null;
       if (incoming.isNotEmpty) {
         unawaited(

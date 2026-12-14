@@ -1,9 +1,15 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
+
 import '../core/env.dart';
 import '../core/storage.dart';
 import '../models/models.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/memory_utils.dart';
 import '../utils/profile_utils.dart';
+import '../utils/region_utils.dart';
 import 'api_client.dart';
 
 class AuthRepository {
@@ -182,6 +188,36 @@ class NewsRepository {
       includeAuth: true,
     );
     return ArticlesResponse.fromJson(res);
+  }
+
+  static Future<ArticlesResponse> latestFeed({int limit = 50}) async {
+    final normalizedPath = Env.articlesPath.endsWith('/')
+        ? Env.articlesPath
+        : '${Env.articlesPath}/';
+    final res = await ApiClient.get(
+      normalizedPath,
+      query: {'limit': limit},
+      includeAuth: false,
+    );
+    return ArticlesResponse.fromJson(res);
+  }
+
+  static Future<RegionInfo?> fetchRegion() async {
+    try {
+      final base = kIsWeb && Uri.base.scheme.startsWith('http')
+          ? Uri.base.origin
+          : Env.shareBaseUrl;
+      final res = await http
+          .get(
+            Uri.parse('$base/api/region'),
+            headers: const {'Accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode != 200 || res.body.isEmpty) return null;
+      return parseRegionResponse(jsonDecode(res.body));
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<ArticlesResponse> search({

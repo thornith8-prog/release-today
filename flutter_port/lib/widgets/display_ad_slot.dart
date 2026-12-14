@@ -3,6 +3,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
+import '../core/translations.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
@@ -59,6 +60,9 @@ class DisplayAdSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.appState;
+    if (!state.isOnline || state.language != LanguageCode.en) {
+      return const SizedBox.shrink();
+    }
     final config = state.adsConfig;
     final List<PublicAdSlot> slots;
     if (slotKey != null && slotKey!.trim().isNotEmpty) {
