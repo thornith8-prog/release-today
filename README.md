@@ -13,7 +13,7 @@ Canonical production URL: **https://www.releasetoday.online/**
     - **Cambodia (`KH`)**: Defaults to **Khmer (`km`)** interface and Khmer news recommendations.
     - **Rest of World / Crawlers**: Defaults to **English (`en`)** interface and English-language news feeds (`/recommendations/` + `/articles/` backfill).
   - Manual language toggles (`EN` / `KM`) in the top bar or Settings persist an explicit user override in local storage.
-- **Latest News & Infinite Feed (`/`, `/more`)**: Cache-first stale-while-revalidate (SWR) loading, verified media partner cards, editorial coverage desks, and filtered language feeds.
+- **Latest News & Infinite Feed (`/`, `/more`)**: Cache-first stale-while-revalidate (SWR) loading, verified media partner cards, and filtered language feeds.
 - **Conversational AI News Search & Topic Tracking (`/search`, `/topics/:topicId/entries`)**: Multi-turn search with typewriter streaming, source attribution, retry controls, and persistent topic notebooks for signed-in users.
 - **News Assistant Agent (`/agent`)**: Multi-step research modes (*Deep Briefing*, *Source Check*, *Trend Scan*) plus **My Assistant** scheduled time-of-day prompts (`/user-prompts`) and Telegram Bot integration (`bot.releasetoday.online`).
 - **Article Reader & Canonical Sharing (`/article/:id`, `/s/:id`)**: Fetches complete article details (`GET /articles/:id`) including `body_text`, renders structured reading view, and serves dynamic OpenGraph/Twitter meta HTML via `/api/share`.

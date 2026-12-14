@@ -694,15 +694,36 @@ class _AgentScreenState extends State<AgentScreen> {
                 if (_error != null) ...[
                   const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: c.danger.withAlpha(22),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: c.danger.withAlpha(90)),
                     ),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(fontSize: 13, color: c.danger),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _error!,
+                            style: TextStyle(fontSize: 13, color: c.danger),
+                          ),
+                        ),
+                        if (_activeQuery != null) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: state.t('retry'),
+                            onPressed: () => _runMission(_activeQuery!),
+                            icon: Icon(
+                              Icons.refresh_rounded,
+                              size: 18,
+                              color: c.danger,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

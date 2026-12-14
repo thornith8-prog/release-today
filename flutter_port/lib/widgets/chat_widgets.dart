@@ -13,40 +13,80 @@ class ChatBubble extends StatelessWidget {
   const ChatBubble({
     super.key,
     required this.prompt,
+    this.hasError = false,
+    this.onRetry,
   });
 
   final String prompt;
+  final bool hasError;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          decoration: BoxDecoration(
-            color: c.accentSoft,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(18),
-              topRight: Radius.circular(18),
-              bottomLeft: Radius.circular(18),
-              bottomRight: Radius.circular(6),
-            ),
-            border: Border.all(color: c.accent.withAlpha(70)),
+    final state = context.appState;
+    final bubble = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        decoration: BoxDecoration(
+          color: c.accentSoft,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(18),
+            topRight: Radius.circular(18),
+            bottomLeft: Radius.circular(18),
+            bottomRight: Radius.circular(6),
           ),
-          child: Text(
-            prompt,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: c.ink,
-              height: 1.45,
-            ),
+          border: Border.all(color: c.accent.withAlpha(70)),
+        ),
+        child: Text(
+          prompt,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: c.ink,
+            height: 1.45,
           ),
         ),
       ),
+    );
+
+    if (hasError && onRetry != null) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Flexible(child: bubble),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: state.t('retry'),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: onRetry,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: c.danger.withAlpha(24),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.danger.withAlpha(90)),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.refresh_rounded,
+                  size: 18,
+                  color: c.danger,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Align(
+      alignment: Alignment.centerRight,
+      child: bubble,
     );
   }
 }
@@ -433,7 +473,11 @@ class ChatTurnView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ChatAppearAnimation(
-            child: ChatBubble(prompt: turn.prompt),
+            child: ChatBubble(
+              prompt: turn.prompt,
+              hasError: turn.error != null && !turn.isLoading,
+              onRetry: onRetry,
+            ),
           ),
           const SizedBox(height: 14),
           ChatAssistantHeader(

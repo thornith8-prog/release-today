@@ -232,16 +232,38 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRetry: () => state.refreshPartners(silent: false),
                     )
                   else if (state.partners.isNotEmpty)
-                    SizedBox(
-                      height: 92,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: state.partners.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          return PartnerCircle(partner: state.partners[index]);
-                        },
-                      ),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final activePartners = state.partners
+                            .where((p) =>
+                                p.isActive != false &&
+                                ((p.name ?? '').trim().isNotEmpty ||
+                                    (p.logoUrl ?? '').trim().isNotEmpty))
+                            .toList();
+                        if (activePartners.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        final cols = constraints.maxWidth >= 860
+                            ? 3
+                            : constraints.maxWidth >= 560
+                                ? 2
+                                : 1;
+                        const spacing = 12.0;
+                        final cardWidth =
+                            (constraints.maxWidth - spacing * (cols - 1)) /
+                                cols;
+                        return Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: [
+                            for (final partner in activePartners)
+                              SizedBox(
+                                width: cardWidth,
+                                child: PartnerCard(partner: partner),
+                              ),
+                          ],
+                        );
+                      },
                     ),
 
                   const SizedBox(height: 16),

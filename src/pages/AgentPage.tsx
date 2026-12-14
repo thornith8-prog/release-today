@@ -10,6 +10,7 @@ import {
   Loader2,
   MessageSquarePlus,
   Play,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -511,9 +512,22 @@ export function AgentPage() {
                 </span>
               </div>
               {activeQuery && (
-                <span className="min-w-0 text-xs text-[var(--color-muted)] break-words [overflow-wrap:anywhere]">
-                  {activeQuery}
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 text-xs text-[var(--color-muted)] break-words [overflow-wrap:anywhere]">
+                    {activeQuery}
+                  </span>
+                  {error && !isRunning && (
+                    <button
+                      type="button"
+                      onClick={() => void runAgent(activeQuery)}
+                      title={t('retry')}
+                      aria-label={t('retry')}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-danger)]/35 bg-[var(--color-danger)]/10 text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/20 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 

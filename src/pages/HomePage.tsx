@@ -1,5 +1,5 @@
 import { ArrowUpRight, ExternalLink } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { canServeAdsOnScreen, filterEnglishArticles } from '../utils/adPolicyUtils';
 import { createArticleKeyFactory } from '../utils/articleFeedUtils';
@@ -18,33 +18,6 @@ const STARTER_KEYS = [
   'starter_prompt_2',
   'starter_prompt_3',
   'starter_prompt_4',
-] as const;
-
-const COVERAGE_DESKS = [
-  {
-    title: 'Cambodia & ASEAN Economy',
-    query: 'Cambodia economy & business',
-    summary:
-      'Daily reporting on banking, regional trade corridors, manufacturing, infrastructure investment, and market policy across Phnom Penh and ASEAN.',
-  },
-  {
-    title: 'Technology & Digital Policy',
-    query: 'Latest AI & technology news',
-    summary:
-      'Coverage of artificial intelligence systems, cloud infrastructure, cybersecurity, fintech adoption, and software engineering across regional newsrooms.',
-  },
-  {
-    title: 'Regional Diplomacy & Governance',
-    query: 'Global headlines today',
-    summary:
-      'Verified dispatches tracking bilateral agreements, cross-border cooperation, public administration updates, and international summits.',
-  },
-  {
-    title: 'Source Attribution Standard',
-    query: 'Climate & clean energy',
-    summary:
-      'Every headline indexed on Release Today displays its originating publisher, publication timestamp, and a direct link to the primary newsroom report.',
-  },
 ] as const;
 
 function formatPartnerDomain(rawUrl?: string): string {
@@ -78,20 +51,16 @@ export function HomePage() {
   const visibleArticles =
     language === 'en' ? filterEnglishArticles(homeArticles) : homeArticles;
 
-  const activePartnersWithNotes = partners.filter(
+  const activePartners = partners.filter(
     (partner) =>
       partner.isActive !== false &&
-      Boolean(partner.name?.trim()) &&
-      Boolean(partner.description?.trim()),
+      (Boolean(partner.name?.trim()) || Boolean(partner.logoUrl?.trim())),
   );
 
   const editorialTexts = [
-    t('editorial_brief_title'),
-    t('editorial_brief_subtitle'),
     t('find_latest_news'),
     t('ai_news_subtitle'),
-    ...COVERAGE_DESKS.map((desk) => `${desk.title} ${desk.summary}`),
-    ...activePartnersWithNotes.map(
+    ...activePartners.map(
       (partner) => `${partner.name ?? ''} ${partner.description ?? ''}`,
     ),
     ...visibleArticles
@@ -166,116 +135,50 @@ export function HomePage() {
           </h2>
 
           <div className="mt-3">
-            {partnersLoading ? (
+            {partnersLoading && activePartners.length === 0 ? (
               <ShimmerPartnerRow />
-            ) : partnersError ? (
+            ) : partnersError && activePartners.length === 0 ? (
               <ErrorView message={partnersError} onRetry={loadPartners} />
-            ) : partners.length === 0 ? null : (
-              <div className="flex h-[74px] items-center gap-3 overflow-x-auto px-0.5">
-                {partners.map((partner, idx) => (
-                  <PartnerCircle
-                    key={`${partner.id ?? partner.url ?? 'partner'}-${idx}`}
-                    partner={partner}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {activePartnersWithNotes.length > 0 && (
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {activePartnersWithNotes.slice(0, 6).map((partner, idx) => {
-                const domain = formatPartnerDomain(partner.url);
-                return (
-                  <article
-                    key={`partner-card-${partner.id ?? partner.name ?? idx}`}
-                    className="flex flex-col justify-between rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-4"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-[var(--color-ink)] truncate">
-                          {partner.name}
-                        </h3>
-                        {partner.url && (
-                          <a
-                            href={partner.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={partner.name ?? 'Partner website'}
-                            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-badge)] hover:underline"
-                          >
-                            <span>{domain || 'Visit'}</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
+            ) : activePartners.length === 0 ? null : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {activePartners.map((partner, idx) => {
+                  const domain = formatPartnerDomain(partner.url);
+                  const description = partner.description?.trim();
+                  return (
+                    <article
+                      key={`partner-card-${partner.id ?? partner.url ?? partner.name ?? idx}`}
+                      className="flex items-start gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-4"
+                    >
+                      <PartnerCircle partner={partner} size={52} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-sm font-semibold text-[var(--color-ink)] truncate">
+                            {partner.name || domain || 'Partner'}
+                          </h3>
+                          {partner.url && (
+                            <a
+                              href={partner.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={partner.name ?? 'Partner website'}
+                              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-badge)] hover:underline"
+                            >
+                              <span>{domain || 'Visit'}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                        {description && (
+                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted)] line-clamp-3">
+                            {description}
+                          </p>
                         )}
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted)] line-clamp-3">
-                        {partner.description}
-                      </p>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Editorial Coverage & Source Verification Section */}
-        <section className="mt-6 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-5 sm:p-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--color-line)]/70 pb-4">
-            <div className="max-w-2xl">
-              <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--color-ink)]">
-                {t('editorial_brief_title')}
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[var(--color-muted)]">
-                {t('editorial_brief_subtitle')}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--color-badge)] shrink-0">
-              <Link to="/more" className="hover:underline">
-                {t('more_news')}
-              </Link>
-              <span aria-hidden="true" className="text-[var(--color-muted)]">
-                ·
-              </span>
-              <Link to="/about" className="hover:underline">
-                {t('about_us')}
-              </Link>
-              <span aria-hidden="true" className="text-[var(--color-muted)]">
-                ·
-              </span>
-              <Link to="/what-we-do" className="hover:underline">
-                {t('what_we_do')}
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {COVERAGE_DESKS.map((desk) => (
-              <div
-                key={desk.title}
-                className="flex flex-col justify-between rounded-xl border border-[var(--color-line)]/80 bg-[var(--color-surface)] p-4"
-              >
-                <div>
-                  <h3 className="text-sm font-semibold text-[var(--color-ink)]">
-                    {desk.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted)]">
-                    {desk.summary}
-                  </p>
-                </div>
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={() => submitSearch(desk.query)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-badge)] hover:underline cursor-pointer"
-                  >
-                    <span>Explore {desk.title}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                    </article>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </div>
         </section>
 

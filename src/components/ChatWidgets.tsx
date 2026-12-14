@@ -26,22 +26,33 @@ function formatTurnTime(iso: string): string {
 export function ChatBubble({
   role,
   children,
+  trailingAction,
 }: {
   role: 'user' | 'assistant';
   children: React.ReactNode;
+  trailingAction?: React.ReactNode;
 }) {
   const isUser = role === 'user';
   return (
-    <div className={`flex w-full ${isUser ? 'justify-end' : 'justify-start'}`}>
+    <div
+      className={`flex w-full ${
+        isUser ? 'items-center justify-end gap-2' : 'justify-start'
+      }`}
+    >
       <div
         className={
           isUser
-            ? 'max-w-[90%] sm:max-w-[78%] my-0.5 rounded-2xl rounded-br-sm bg-[var(--color-accent-soft)]/70 border border-[var(--color-accent)]/20'
+            ? `${
+                trailingAction
+                  ? 'max-w-[calc(90%-44px)] sm:max-w-[calc(78%-44px)]'
+                  : 'max-w-[90%] sm:max-w-[78%]'
+              } my-0.5 rounded-2xl rounded-br-sm bg-[var(--color-accent-soft)]/70 border border-[var(--color-accent)]/20`
             : 'w-full my-0.5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)]'
         }
       >
         {children}
       </div>
+      {isUser && trailingAction}
     </div>
   );
 }
@@ -310,11 +321,28 @@ export function ChatTurnView({
 }) {
   const { t } = useApp();
   const timeText = formatTurnTime(turn.timestamp);
+  const hasPromptError = Boolean(turn.error) && !turn.isLoading;
 
   return (
     <div className="animate-chat-appear flex flex-col">
       <div ref={promptRef}>
-        <ChatBubble role="user">
+        <ChatBubble
+          role="user"
+          trailingAction={
+            hasPromptError ? (
+              <button
+                type="button"
+                onClick={() => onRetry(turn)}
+                title={t('retry')}
+                aria-label={t('retry')}
+                data-testid="prompt-retry-button"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-danger)]/35 bg-[var(--color-danger)]/10 text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/20 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+            ) : undefined
+          }
+        >
           <div className="px-4 py-3 text-right">
             <p className="text-left text-[15px] font-medium leading-[1.45] text-[var(--color-ink)] break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
               {turn.prompt}

@@ -99,3 +99,171 @@ class PartnerCircle extends StatelessWidget {
     );
   }
 }
+
+class PartnerCard extends StatelessWidget {
+  const PartnerCard({
+    super.key,
+    required this.partner,
+  });
+
+  final PartnerItem partner;
+
+  String _formatDomain(String? rawUrl) {
+    if (rawUrl == null || rawUrl.trim().isEmpty) return '';
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.host.isEmpty) return '';
+    return uri.host.replaceFirst(RegExp(r'^www\.', caseSensitive: false), '');
+  }
+
+  Future<void> _openPartner(BuildContext context) async {
+    final safe = toSafeHttpUrl(partner.url);
+    if (safe == null) return;
+    final ok = await launchUrl(
+      Uri.parse(safe),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && context.mounted) {
+      context.appStateRead.showToast(
+        context.appStateRead.t('could_not_open_link'),
+        type: ToastType.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final name = (partner.name ?? '').trim();
+    final description = (partner.description ?? '').trim();
+    final safeLogo = toSafeHttpUrl(partner.logoUrl);
+    final domain = _formatDomain(partner.url);
+    final hasUrl = toSafeHttpUrl(partner.url) != null;
+
+    return RepaintBoundary(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: hasUrl ? () => _openPartner(context) : null,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: c.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.line),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(12),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: ClipOval(
+                  child: safeLogo != null
+                      ? CachedNetworkImage(
+                          imageUrl: safeLogo,
+                          fit: BoxFit.contain,
+                          memCacheWidth: 96,
+                          memCacheHeight: 96,
+                          errorWidget: (_, __, ___) => Center(
+                            child: Text(
+                              name.isNotEmpty
+                                  ? name.substring(0, 1).toUpperCase()
+                                  : 'P',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Icon(
+                            Icons.public_rounded,
+                            size: 20,
+                            color: c.muted,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name.isNotEmpty
+                                ? name
+                                : (domain.isNotEmpty ? domain : 'Partner'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: c.ink,
+                            ),
+                          ),
+                        ),
+                        if (hasUrl) ...[
+                          const SizedBox(width: 8),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                domain.isNotEmpty ? domain : 'Visit',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: c.badge,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Icon(
+                                Icons.open_in_new_rounded,
+                                size: 12,
+                                color: c.badge,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        description,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.45,
+                          color: c.muted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
