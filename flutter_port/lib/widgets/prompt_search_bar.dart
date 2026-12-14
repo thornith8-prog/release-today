@@ -191,13 +191,14 @@ class _PromptSearchBarState extends State<PromptSearchBar> {
             ],
           ),
         ),
-        if (widget.showHint) ...[
-          const SizedBox(height: 6),
-          Text(
-            state.t('shift_enter_hint'),
-            style: TextStyle(fontSize: 11.5, color: c.muted),
-          ),
-        ],
+        const SizedBox(height: 6),
+        Text(
+          widget.showHint
+              ? '${state.t('shift_enter_hint')} · Power by Khmer LLM Lab © 2026'
+              : 'Power by Khmer LLM Lab © 2026',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11.5, color: c.muted),
+        ),
       ],
     );
   }

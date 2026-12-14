@@ -69,8 +69,9 @@ export const PromptSearchBar = memo(function PromptSearchBar() {
           <ArrowUp className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
         </button>
       </form>
-      <p className="mt-1.5 hidden text-center text-[11px] text-[var(--color-muted)] sm:block">
-        {t('shift_enter_hint')}
+      <p className="mt-1.5 text-center text-[11px] text-[var(--color-muted)]">
+        <span className="hidden sm:inline">{t('shift_enter_hint')} · </span>
+        <span>Power by Khmer LLM Lab © 2026</span>
       </p>
     </div>
   );
