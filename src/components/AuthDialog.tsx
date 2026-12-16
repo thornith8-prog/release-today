@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { type AuthDialogMode, useApp } from '../context/AppContext';
+import { Env } from '../core/env';
 import { AuthStorage } from '../core/storage';
 import { AuthApiException, AuthRepository } from '../services/repositories';
 import { getAuthDisplayName } from '../types/models';
@@ -19,9 +20,11 @@ import {
   type OAuthProvider,
   type PendingOAuthRequest,
   type TelegramWidgetUser,
+  buildTelegramWidgetAuthUrl,
   createClientOAuthState,
   isEmbeddedInIframe,
   normalizeTelegramWidgetPayload,
+  parseTelegramOAuthPostMessage,
   validateOAuthCallbackInput,
 } from '../utils/oauthUtils';
 import { TelegramLoginWidget } from './TelegramLoginWidget';
@@ -93,6 +96,7 @@ function StatusBanner({ message, isError }: { message: string; isError: boolean 
 
 export function AuthDialog() {
   const {
+    language,
     authDialogOpen,
     authDialogMode,
     closeAuthDialog,
@@ -137,6 +141,7 @@ export function AuthDialog() {
   const oauthPopupRef = useRef<Window | null>(null);
   const oauthCleanupRef = useRef<(() => void) | null>(null);
   const pendingOAuthRef = useRef<PendingOAuthRequest | null>(null);
+  const telegramExchangeInFlightRef = useRef(false);
 
   const cleanupOAuthListeners = useCallback(() => {
     oauthCleanupRef.current?.();
@@ -185,7 +190,15 @@ export function AuthDialog() {
 
   const handleTelegramWidgetAuth = useCallback(
     async (widgetUser: TelegramWidgetUser) => {
-      if (isSubmitting || isResending || oauthLoading) return;
+      if (
+        telegramExchangeInFlightRef.current ||
+        isSubmitting ||
+        isResending ||
+        oauthLoading === 'google'
+      ) {
+        return;
+      }
+      telegramExchangeInFlightRef.current = true;
       cleanupOAuthListeners();
       setErrorMessage(null);
       setInfoMessage(null);
@@ -209,6 +222,7 @@ export function AuthDialog() {
           err instanceof AuthApiException ? err.message : t('oauth_failed'),
         );
       } finally {
+        telegramExchangeInFlightRef.current = false;
         setOauthLoading(null);
       }
     },
@@ -565,6 +579,133 @@ export function AuthDialog() {
     }, 400);
   };
 
+  const handleTelegramSignIn = () => {
+    if (isSubmitting || isResending || oauthLoading) return;
+    cleanupOAuthListeners();
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setFallbackAuthUrl(null);
+    setOauthLoading('telegram');
+
+    const appOrigin = window.location.origin;
+    const returnTo = `${appOrigin}${Env.telegramCallbackPath}`;
+    const telegramAuthUrl = buildTelegramWidgetAuthUrl({
+      botId: Env.telegramBotId,
+      origin: appOrigin,
+      returnTo,
+      lang: language,
+    });
+
+    const width = 550;
+    const height = 470;
+    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+    const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes,status=no,location=no`;
+
+    const popup = window.open(telegramAuthUrl, 'release_today_telegram_oauth', features);
+    oauthPopupRef.current = popup;
+
+    let settled = false;
+    let pollTimer: number | null = null;
+    let closeGraceTimer: number | null = null;
+
+    const clearTimers = () => {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (closeGraceTimer !== null) {
+        window.clearTimeout(closeGraceTimer);
+        closeGraceTimer = null;
+      }
+    };
+
+    const closePopupIfOpen = () => {
+      try {
+        if (oauthPopupRef.current && !oauthPopupRef.current.closed) {
+          oauthPopupRef.current.close();
+        }
+      } catch {
+        // Ignore cross-origin close restrictions
+      }
+      oauthPopupRef.current = null;
+    };
+
+    const teardown = () => {
+      window.removeEventListener('message', onMessage);
+      clearTimers();
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (oauthPopupRef.current && event.source && event.source !== oauthPopupRef.current) {
+        return;
+      }
+      const parsed = parseTelegramOAuthPostMessage(event.origin, event.data, appOrigin);
+      if (parsed.status === 'ignore') return;
+
+      settled = true;
+      teardown();
+      oauthCleanupRef.current = null;
+      closePopupIfOpen();
+
+      if (parsed.status === 'cancelled') {
+        setOauthLoading(null);
+        return;
+      }
+
+      void handleTelegramWidgetAuth(parsed.user);
+    };
+
+    window.addEventListener('message', onMessage);
+    oauthCleanupRef.current = teardown;
+
+    if (!popup || popup.closed) {
+      clearTimers();
+      oauthPopupRef.current = null;
+      if (!isEmbeddedInIframe()) {
+        teardown();
+        oauthCleanupRef.current = null;
+        setOauthLoading(null);
+        window.location.assign(telegramAuthUrl);
+        return;
+      }
+      // Keep the listener active in case the user completes login via the fallback tab
+      setOauthLoading(null);
+      setFallbackAuthUrl({ provider: 'telegram', url: telegramAuthUrl });
+      setErrorMessage(t('oauth_popup_blocked'));
+      return;
+    }
+
+    try {
+      popup.focus();
+    } catch {
+      // Ignore focus restrictions
+    }
+
+    pollTimer = window.setInterval(() => {
+      if (settled) return;
+      const currentPopup = oauthPopupRef.current;
+      if (!currentPopup) return;
+      let isClosed = false;
+      try {
+        isClosed = currentPopup.closed;
+      } catch {
+        isClosed = false;
+      }
+      if (!isClosed) return;
+
+      clearTimers();
+      closeGraceTimer = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        teardown();
+        oauthCleanupRef.current = null;
+        oauthPopupRef.current = null;
+        setOauthLoading(null);
+      }, 400);
+    }, 300);
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateCredentials(false)) return;
@@ -870,7 +1011,8 @@ export function AuthDialog() {
               </button>
 
               <TelegramLoginWidget
-                onAuth={handleTelegramWidgetAuth}
+                label={t('continue_with_telegram')}
+                onClick={handleTelegramSignIn}
                 disabled={busy}
                 loading={oauthLoading === 'telegram'}
               />

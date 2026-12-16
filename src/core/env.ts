@@ -82,6 +82,10 @@ export const Env = {
     import.meta.env.VITE_TELEGRAM_BOT_USERNAME,
     'releasetoday_bot',
   ),
+  telegramBotId: cleanEnv(
+    import.meta.env.VITE_TELEGRAM_BOT_ID,
+    '9114263737',
+  ),
   topicsPath: cleanEnv(import.meta.env.VITE_NEWS_API_TOPICS_PATH, '/search-topic/topics'),
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildTelegramWidgetAuthUrl,
   createClientOAuthState,
   isAllowedAuthRedirectUrl,
   isPendingOAuthFresh,
   normalizeTelegramWidgetPayload,
   parseOAuthProviderFromState,
   parseTelegramAuthResultFromUrl,
+  parseTelegramOAuthPostMessage,
   parseTelegramWidgetFromSearchParams,
   stripOAuthCallbackParamsFromUrl,
   stripTelegramAuthResultFromUrl,
@@ -159,4 +161,64 @@ test('parseTelegramAuthResultFromUrl decodes base64url tgAuthResult hash and str
     '/auth/telegram/callback',
   );
   assert.equal(parseTelegramAuthResultFromUrl('https://www.releasetoday.online/#tgAuthResult=invalid!!!'), null);
+});
+
+test('buildTelegramWidgetAuthUrl builds oauth.telegram.org authorize URL and parses postMessage results', () => {
+  const authUrl = new URL(
+    buildTelegramWidgetAuthUrl({
+      botId: '9114263737',
+      origin: 'https://www.releasetoday.online',
+      returnTo: 'https://www.releasetoday.online/auth/telegram/callback',
+      lang: 'km',
+    }),
+  );
+
+  assert.equal(authUrl.origin, 'https://oauth.telegram.org');
+  assert.equal(authUrl.pathname, '/auth');
+  assert.equal(authUrl.searchParams.get('bot_id'), '9114263737');
+  assert.equal(authUrl.searchParams.get('origin'), 'https://www.releasetoday.online');
+  assert.equal(authUrl.searchParams.get('request_access'), 'write');
+  assert.equal(authUrl.searchParams.get('lang'), 'km');
+  assert.equal(
+    authUrl.searchParams.get('return_to'),
+    'https://www.releasetoday.online/auth/telegram/callback',
+  );
+
+  const expectedUser = {
+    id: 778899,
+    first_name: 'Nara',
+    username: 'nara_kh',
+    auth_date: 1760000300,
+    hash: 'cafebabe99',
+  };
+  assert.deepEqual(
+    parseTelegramOAuthPostMessage(
+      'https://oauth.telegram.org',
+      JSON.stringify({ event: 'auth_result', result: expectedUser }),
+    ),
+    { status: 'auth', user: expectedUser },
+  );
+  assert.deepEqual(
+    parseTelegramOAuthPostMessage(
+      'https://oauth.telegram.org',
+      JSON.stringify({ event: 'auth_result', result: false }),
+    ),
+    { status: 'cancelled' },
+  );
+  assert.deepEqual(
+    parseTelegramOAuthPostMessage(
+      'https://www.releasetoday.online',
+      { type: 'TELEGRAM_WIDGET_CALLBACK', user: expectedUser },
+      'https://www.releasetoday.online',
+    ),
+    { status: 'auth', user: expectedUser },
+  );
+  assert.deepEqual(
+    parseTelegramOAuthPostMessage(
+      'https://evil.example',
+      JSON.stringify({ event: 'auth_result', result: expectedUser }),
+      'https://www.releasetoday.online',
+    ),
+    { status: 'ignore' },
+  );
 });

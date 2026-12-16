@@ -233,6 +233,76 @@ export function stripTelegramAuthResultFromUrl(rawUrl: string): string {
     .replace(/#tgAuthResult=[A-Za-z0-9\-_=]+$/g, '');
 }
 
+export function buildTelegramWidgetAuthUrl(params: {
+  botId: string;
+  origin: string;
+  returnTo: string;
+  lang?: string;
+}): string {
+  const url = new URL('https://oauth.telegram.org/auth');
+  url.searchParams.set('bot_id', params.botId.trim());
+  url.searchParams.set('origin', params.origin.trim());
+  url.searchParams.set('request_access', 'write');
+  const lang = params.lang?.trim();
+  if (lang) {
+    url.searchParams.set('lang', lang);
+  }
+  url.searchParams.set('return_to', params.returnTo.trim());
+  return url.toString();
+}
+
+export type ParsedTelegramPostMessage =
+  | { status: 'auth'; user: TelegramWidgetUser }
+  | { status: 'cancelled' }
+  | { status: 'ignore' };
+
+export function parseTelegramOAuthPostMessage(
+  origin: string,
+  rawData: unknown,
+  expectedAppOrigin?: string,
+): ParsedTelegramPostMessage {
+  let payload: unknown = rawData;
+  if (typeof payload === 'string') {
+    const trimmed = payload.trim();
+    if (!trimmed.startsWith('{')) {
+      return { status: 'ignore' };
+    }
+    try {
+      payload = JSON.parse(trimmed);
+    } catch {
+      return { status: 'ignore' };
+    }
+  }
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { status: 'ignore' };
+  }
+
+  const map = payload as Record<string, unknown>;
+
+  if (origin === 'https://oauth.telegram.org') {
+    if (map.event !== 'auth_result') {
+      return { status: 'ignore' };
+    }
+    if (!map.result) {
+      return { status: 'cancelled' };
+    }
+    const user = normalizeTelegramWidgetPayload(map.result);
+    return user ? { status: 'auth', user } : { status: 'cancelled' };
+  }
+
+  if (expectedAppOrigin && origin === expectedAppOrigin) {
+    if (map.type === 'TELEGRAM_WIDGET_CALLBACK') {
+      const user = normalizeTelegramWidgetPayload(map.user);
+      if (user) {
+        return { status: 'auth', user };
+      }
+    }
+  }
+
+  return { status: 'ignore' };
+}
+
 export function isEmbeddedInIframe(): boolean {
   if (typeof window === 'undefined') return false;
   try {
