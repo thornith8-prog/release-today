@@ -154,8 +154,7 @@ export interface TelegramWidgetUser {
 
 function readOptionalText(val: unknown): string | undefined {
   if (typeof val !== 'string') return undefined;
-  const trimmed = val.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  return val.length > 0 ? val : undefined;
 }
 
 export function normalizeTelegramWidgetPayload(raw: unknown): TelegramWidgetUser | null {
@@ -210,6 +209,41 @@ export function parseTelegramWidgetFromSearchParams(
     auth_date: authDate,
     hash,
   });
+}
+
+function decodeBase64UrlUtf8(raw: string): string {
+  const base64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (base64.length % 4)) % 4;
+  const padded = `${base64}${'='.repeat(padLen)}`;
+  if (typeof globalThis.atob === 'function') {
+    const binary = globalThis.atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  return Buffer.from(padded, 'base64').toString('utf8');
+}
+
+export function parseTelegramAuthResultFromUrl(
+  rawUrlOrHash: string,
+): TelegramWidgetUser | null {
+  if (!rawUrlOrHash || typeof rawUrlOrHash !== 'string') return null;
+  const match = /[#?&]tgAuthResult=([A-Za-z0-9\-_=]+)/.exec(rawUrlOrHash);
+  if (!match || !match[1]) return null;
+  try {
+    const jsonText = decodeBase64UrlUtf8(match[1]);
+    const parsed: unknown = JSON.parse(jsonText);
+    return normalizeTelegramWidgetPayload(parsed);
+  } catch {
+    return null;
+  }
+}
+
+export function stripTelegramAuthResultFromUrl(rawUrl: string): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return rawUrl;
+  return rawUrl
+    .replace(/([?&])tgAuthResult=[A-Za-z0-9\-_=]+&?/g, '$1')
+    .replace(/[?&]+$/g, '')
+    .replace(/#tgAuthResult=[A-Za-z0-9\-_=]+$/g, '');
 }
 
 export function isEmbeddedInIframe(): boolean {

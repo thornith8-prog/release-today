@@ -29,10 +29,15 @@ export function TelegramLoginWidget({
     const container = containerRef.current;
     if (!container) return;
 
+    let cancelled = false;
     const handler = (user: TelegramWidgetUser) => {
+      if (cancelled) return;
       onAuthRef.current(user);
     };
     window.onReleaseTodayTelegramAuth = handler;
+
+    const existingWidgetId = `telegram-login-${Env.telegramBotUsername.replace(/[^a-z0-9_]/gi, '-')}`;
+    document.getElementById(existingWidgetId)?.remove();
 
     container.innerHTML = '';
     const script = document.createElement('script');
@@ -45,14 +50,18 @@ export function TelegramLoginWidget({
     script.setAttribute('data-userpic', 'false');
     script.setAttribute('data-onauth', 'onReleaseTodayTelegramAuth(user)');
     script.onerror = () => {
-      setScriptFailed(true);
+      if (!cancelled) {
+        setScriptFailed(true);
+      }
     };
     container.appendChild(script);
 
     return () => {
+      cancelled = true;
       if (window.onReleaseTodayTelegramAuth === handler) {
         delete window.onReleaseTodayTelegramAuth;
       }
+      document.getElementById(existingWidgetId)?.remove();
       container.innerHTML = '';
     };
   }, []);

@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AuthStorage } from '../core/storage';
 import { AuthApiException } from '../services/repositories';
+import { getAuthDisplayName } from '../types/models';
 import {
+  parseTelegramAuthResultFromUrl,
   parseTelegramWidgetFromSearchParams,
   validateOAuthCallbackInput,
 } from '../utils/oauthUtils';
@@ -27,15 +29,42 @@ export function AuthCallbackPage() {
     handledRef.current = true;
 
     const search = new URLSearchParams(window.location.search);
-    const telegramUser = parseTelegramWidgetFromSearchParams(search);
+    const telegramUser =
+      parseTelegramWidgetFromSearchParams(search) ??
+      parseTelegramAuthResultFromUrl(window.location.href);
     if (telegramUser) {
+      try {
+        if (window.opener && !window.opener.closed && window.opener.location.origin === window.location.origin) {
+          window.opener.postMessage(
+            { type: 'TELEGRAM_WIDGET_CALLBACK', user: telegramUser },
+            window.location.origin,
+          );
+          setStatus('success');
+          setMessage(t('telegram_signed_in'));
+          window.setTimeout(() => {
+            try {
+              window.close();
+            } catch {
+              // Ignore browser close restrictions
+            }
+          }, 120);
+          return;
+        }
+      } catch {
+        // Cross-origin opener or blocked access: complete login directly in this window
+      }
+
       loginWithTelegramWidget(telegramUser)
         .then((tokenResult) => {
-          showToast(
-            tokenResult.mustChangePassword
-              ? t('temp_password_change_required_toast')
-              : t('signed_in_successfully'),
-          );
+          const displayName = getAuthDisplayName(tokenResult.user);
+          const successMsg = tokenResult.mustChangePassword
+            ? t('temp_password_change_required_toast')
+            : displayName && displayName !== 'User'
+              ? t('telegram_signed_in_as', { name: displayName })
+              : t('telegram_signed_in');
+          setStatus('success');
+          setMessage(successMsg);
+          showToast(successMsg, 'success');
           navigate('/', { replace: true });
         })
         .catch((err) => {

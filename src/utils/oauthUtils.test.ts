@@ -7,7 +7,9 @@ import {
   isPendingOAuthFresh,
   normalizeTelegramWidgetPayload,
   parseOAuthProviderFromState,
+  parseTelegramAuthResultFromUrl,
   parseTelegramWidgetFromSearchParams,
+  stripTelegramAuthResultFromUrl,
   validateOAuthCallbackInput,
 } from './oauthUtils.ts';
 
@@ -149,4 +151,23 @@ test('normalizeTelegramWidgetPayload and parseTelegramWidgetFromSearchParams val
     parseTelegramWidgetFromSearchParams(new URLSearchParams('id=abc&auth_date=123&hash=h')),
     null,
   );
+});
+
+test('parseTelegramAuthResultFromUrl decodes base64url tgAuthResult hash and strips it cleanly', () => {
+  const payload = {
+    id: 555666,
+    first_name: 'Rith',
+    username: 'rith_kh',
+    auth_date: 1760000200,
+    hash: 'deadbeef1234',
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const url = `https://www.releasetoday.online/auth/telegram/callback#tgAuthResult=${encoded}`;
+
+  assert.deepEqual(parseTelegramAuthResultFromUrl(url), payload);
+  assert.equal(
+    stripTelegramAuthResultFromUrl('/auth/telegram/callback#tgAuthResult=' + encoded),
+    '/auth/telegram/callback',
+  );
+  assert.equal(parseTelegramAuthResultFromUrl('https://www.releasetoday.online/#tgAuthResult=invalid!!!'), null);
 });

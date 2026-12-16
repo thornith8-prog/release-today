@@ -44,7 +44,11 @@ import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
 import { haveArticlesChanged, havePartnersChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
-import type { TelegramWidgetUser } from '../utils/oauthUtils';
+import {
+  type TelegramWidgetUser,
+  parseTelegramAuthResultFromUrl,
+  stripTelegramAuthResultFromUrl,
+} from '../utils/oauthUtils';
 import { detectBrowserRegionLanguage, parseRegionResponse } from '../utils/regionUtils';
 
 export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
@@ -90,9 +94,12 @@ declare global {
   }
 }
 
+export type ToastType = 'info' | 'success' | 'error';
+
 interface ToastItem {
   id: number;
   message: string;
+  type: ToastType;
 }
 
 interface AppContextValue {
@@ -188,7 +195,7 @@ interface AppContextValue {
   profileDialogOpen: boolean;
   openProfileDialog: () => void;
   closeProfileDialog: () => void;
-  showToast: (message: string) => void;
+  showToast: (message: string, type?: ToastType) => void;
   toasts: ToastItem[];
 
   // Internet connectivity & auto-recovery
@@ -1360,15 +1367,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, type: ToastType = 'info') => {
     const id = ++toastIdRef.current;
-    setToasts((prev) => [...prev, { id, message }]);
+    setToasts((prev) => [...prev, { id, message, type }]);
     const timerId = window.setTimeout(() => {
       toastTimersRef.current = toastTimersRef.current.filter((tId) => tId !== timerId);
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3000);
+    }, 4000);
     toastTimersRef.current.push(timerId);
   }, []);
+
+  const tgHashHandledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (
+      location.pathname === '/auth/callback' ||
+      location.pathname === '/auth/callback/' ||
+      location.pathname === '/auth/telegram/callback' ||
+      location.pathname === '/auth/telegram/callback/'
+    ) {
+      return;
+    }
+    const rawHref = window.location.href;
+    if (!rawHref.includes('tgAuthResult=')) return;
+    if (tgHashHandledRef.current === rawHref) return;
+    tgHashHandledRef.current = rawHref;
+
+    const tgUser = parseTelegramAuthResultFromUrl(rawHref);
+    const cleaned = stripTelegramAuthResultFromUrl(
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
+    window.history.replaceState(null, '', cleaned || '/');
+    if (!tgUser) return;
+
+    void loginWithTelegramWidget(tgUser)
+      .then((tokenResult) => {
+        setAuthDialogOpen(false);
+        const displayName = getAuthDisplayName(tokenResult.user);
+        showToast(
+          tokenResult.mustChangePassword
+            ? t('temp_password_change_required_toast')
+            : displayName && displayName !== 'User'
+              ? t('telegram_signed_in_as', { name: displayName })
+              : t('telegram_signed_in'),
+          'success',
+        );
+      })
+      .catch((err) => {
+        const msg = err instanceof Error && err.message.trim() ? err.message.trim() : t('oauth_failed');
+        showToast(msg, 'error');
+      });
+  }, [location.pathname, loginWithTelegramWidget, showToast, t]);
 
   useEffect(() => {
     apiClient.setSessionExpiredHandler(() => {

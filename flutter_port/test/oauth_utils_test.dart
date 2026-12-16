@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:release_today/utils/oauth_utils.dart';
 
@@ -50,6 +52,29 @@ void main() {
       expect(parsed.hash, 'deadbeef');
     });
 
+    test('parseTelegramAuthResultFromUri parses #tgAuthResult fragment', () {
+      final encoded = base64Url.encode(
+        utf8.encode(
+          jsonEncode({
+            'id': 777888,
+            'first_name': 'Vanna',
+            'username': 'vanna',
+            'auth_date': 1760000300,
+            'hash': 'feedface',
+          }),
+        ),
+      );
+      final uri = Uri.parse(
+        'https://www.releasetoday.online/auth/telegram/callback#tgAuthResult=$encoded',
+      );
+      final parsed = parseTelegramAuthResultFromUri(uri);
+      expect(parsed, isNotNull);
+      expect(parsed!.id, 777888);
+      expect(parsed.firstName, 'Vanna');
+      expect(parsed.username, 'vanna');
+      expect(parsed.hash, 'feedface');
+    });
+
     test('normalizeTelegramWidgetPayload rejects missing required fields', () {
       expect(
         normalizeTelegramWidgetPayload({
@@ -70,8 +95,8 @@ void main() {
     });
   });
 
-  group('buildOAuthLoginRedirectUri', () {
-    test('always sets redirect=true along with redirect_uri and state', () {
+  group('OAuth & Telegram widget URIs', () {
+    test('buildOAuthLoginRedirectUri always sets redirect=true along with redirect_uri and state', () {
       final uri = buildOAuthLoginRedirectUri(
         apiBase: 'https://www.releasetoday.online/api',
         path: '/auth/google/login',
@@ -86,6 +111,22 @@ void main() {
       );
       expect(uri.queryParameters['state'], 'rt_google_123');
       expect(uri.queryParameters['prompt'], 'select_account');
+    });
+
+    test('buildTelegramWidgetAuthUri builds oauth.telegram.org URL', () {
+      final uri = buildTelegramWidgetAuthUri(
+        botId: '9114263737',
+        origin: 'https://www.releasetoday.online',
+        returnTo: 'https://www.releasetoday.online/auth/telegram/callback',
+      );
+      expect(uri.host, 'oauth.telegram.org');
+      expect(uri.path, '/auth');
+      expect(uri.queryParameters['bot_id'], '9114263737');
+      expect(uri.queryParameters['origin'], 'https://www.releasetoday.online');
+      expect(
+        uri.queryParameters['return_to'],
+        'https://www.releasetoday.online/auth/telegram/callback',
+      );
     });
   });
 }

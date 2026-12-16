@@ -14,12 +14,14 @@ import {
 import { type AuthDialogMode, useApp } from '../context/AppContext';
 import { AuthStorage } from '../core/storage';
 import { AuthApiException, AuthRepository } from '../services/repositories';
+import { getAuthDisplayName } from '../types/models';
 import {
   type OAuthProvider,
   type PendingOAuthRequest,
   type TelegramWidgetUser,
   createClientOAuthState,
   isEmbeddedInIframe,
+  normalizeTelegramWidgetPayload,
   validateOAuthCallbackInput,
 } from '../utils/oauthUtils';
 import { TelegramLoginWidget } from './TelegramLoginWidget';
@@ -180,6 +182,65 @@ export function AuthDialog() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [authDialogOpen, isSubmitting, isResending, oauthLoading, clearSessionExpiredNotice, closeAuthDialog]);
+
+  const handleTelegramWidgetAuth = useCallback(
+    async (widgetUser: TelegramWidgetUser) => {
+      if (isSubmitting || isResending || oauthLoading) return;
+      cleanupOAuthListeners();
+      setErrorMessage(null);
+      setInfoMessage(null);
+      setFallbackAuthUrl(null);
+      setOauthLoading('telegram');
+      try {
+        const tokenResult = await loginWithTelegramWidget(widgetUser);
+        clearSessionExpiredNotice();
+        closeAuthDialog();
+        const displayName = getAuthDisplayName(tokenResult.user);
+        showToast(
+          tokenResult.mustChangePassword
+            ? t('temp_password_change_required_toast')
+            : displayName && displayName !== 'User'
+              ? t('telegram_signed_in_as', { name: displayName })
+              : t('telegram_signed_in'),
+          'success',
+        );
+      } catch (err) {
+        setErrorMessage(
+          err instanceof AuthApiException ? err.message : t('oauth_failed'),
+        );
+      } finally {
+        setOauthLoading(null);
+      }
+    },
+    [
+      cleanupOAuthListeners,
+      clearSessionExpiredNotice,
+      closeAuthDialog,
+      isResending,
+      isSubmitting,
+      loginWithTelegramWidget,
+      oauthLoading,
+      showToast,
+      t,
+    ],
+  );
+
+  useEffect(() => {
+    if (!authDialogOpen) return;
+    const onWidgetMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { type?: unknown; user?: unknown } | null;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'TELEGRAM_WIDGET_CALLBACK') {
+        const parsed = normalizeTelegramWidgetPayload(data.user);
+        if (parsed) {
+          void handleTelegramWidgetAuth(parsed);
+        }
+      }
+    };
+    window.addEventListener('message', onWidgetMessage);
+    return () => window.removeEventListener('message', onWidgetMessage);
+  }, [authDialogOpen, handleTelegramWidgetAuth]);
 
   if (!authDialogOpen) return null;
 
@@ -483,31 +544,6 @@ export function AuthDialog() {
         }
       }, 350);
     }, 400);
-  };
-
-  const handleTelegramWidgetAuth = async (widgetUser: TelegramWidgetUser) => {
-    if (isSubmitting || isResending || oauthLoading) return;
-    cleanupOAuthListeners();
-    setErrorMessage(null);
-    setInfoMessage(null);
-    setFallbackAuthUrl(null);
-    setOauthLoading('telegram');
-    try {
-      const tokenResult = await loginWithTelegramWidget(widgetUser);
-      clearSessionExpiredNotice();
-      closeAuthDialog();
-      showToast(
-        tokenResult.mustChangePassword
-          ? t('temp_password_change_required_toast')
-          : t('signed_in_successfully'),
-      );
-    } catch (err) {
-      setErrorMessage(
-        err instanceof AuthApiException ? err.message : t('oauth_failed'),
-      );
-    } finally {
-      setOauthLoading(null);
-    }
   };
 
   const handleSignIn = async (e: React.FormEvent) => {

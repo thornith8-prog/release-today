@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { PromptSearchBar } from './PromptSearchBar';
@@ -159,6 +159,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Floating toast container */}
       {toasts.length > 0 && (
         <div
+          role="status"
+          aria-live="polite"
           className={`pointer-events-none fixed left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2 ${
             location.pathname === '/agent' ||
             location.pathname === '/for-fun' ||
@@ -172,9 +174,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className="rounded-xl border border-[var(--color-line)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-medium text-[var(--color-surface)] shadow-lg"
+              className="flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-ink)] px-4 py-2.5 text-sm font-medium text-[var(--color-surface)] shadow-lg"
             >
-              {toast.message}
+              {toast.type === 'success' && (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              )}
+              {toast.type === 'error' && (
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              )}
+              <span>{toast.message}</span>
             </div>
           ))}
         </div>

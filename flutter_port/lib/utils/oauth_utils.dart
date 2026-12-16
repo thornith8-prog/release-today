@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 enum OAuthProvider { google, telegram }
@@ -246,8 +247,8 @@ class TelegramWidgetUser {
 
 String? _readOptionalWidgetText(Object? raw) {
   if (raw == null) return null;
-  final trimmed = raw.toString().trim();
-  return trimmed.isNotEmpty ? trimmed : null;
+  final text = raw.toString();
+  return text.isNotEmpty ? text : null;
 }
 
 int? _parsePositiveInt(Object? raw) {
@@ -294,5 +295,36 @@ TelegramWidgetUser? parseTelegramWidgetFromQueryParams(
     'photo_url': params['photo_url'],
     'auth_date': authDate,
     'hash': hash,
+  });
+}
+
+TelegramWidgetUser? parseTelegramAuthResultFromUri(Uri uri) {
+  final fromQuery = parseTelegramWidgetFromQueryParams(uri.queryParameters);
+  if (fromQuery != null) return fromQuery;
+
+  final full = uri.toString();
+  final match = RegExp(r'[#?&]tgAuthResult=([A-Za-z0-9\-_=]+)').firstMatch(full);
+  final token = match?.group(1);
+  if (token == null || token.isEmpty) return null;
+  try {
+    final padded = base64Url.normalize(token);
+    final jsonStr = utf8.decode(base64Url.decode(padded));
+    final decoded = jsonDecode(jsonStr);
+    return normalizeTelegramWidgetPayload(decoded);
+  } catch (_) {
+    return null;
+  }
+}
+
+Uri buildTelegramWidgetAuthUri({
+  required String botId,
+  required String origin,
+  required String returnTo,
+}) {
+  return Uri.https('oauth.telegram.org', '/auth', {
+    'bot_id': botId.trim(),
+    'origin': origin.trim(),
+    'request_access': 'write',
+    'return_to': returnTo.trim(),
   });
 }

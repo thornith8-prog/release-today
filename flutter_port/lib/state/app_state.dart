@@ -252,7 +252,7 @@ class AppState extends ChangeNotifier {
       final hasOAuthStateParams = params.containsKey('code') &&
           parseOAuthProviderFromState(params['state']) != null;
       final hasTelegramWidgetParams =
-          parseTelegramWidgetFromQueryParams(params) != null;
+          parseTelegramAuthResultFromUri(Uri.base) != null;
       if (isOAuthCallbackPath ||
           hasOAuthStateParams ||
           hasTelegramWidgetParams) {
@@ -692,7 +692,11 @@ class AppState extends ChangeNotifier {
     TelegramWidgetUser payload,
   ) async {
     final result = await AuthRepository.loginWithTelegramWidget(payload);
-    handleAuthSuccess(result);
+    final displayName = result.user.displayName;
+    final toastMsg = (displayName.isNotEmpty && displayName != 'User')
+        ? t('telegram_signed_in_as', {'name': displayName})
+        : t('telegram_signed_in');
+    handleAuthSuccess(result, toastMessage: toastMsg);
     goHome();
     return result;
   }

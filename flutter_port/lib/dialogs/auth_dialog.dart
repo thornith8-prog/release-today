@@ -118,22 +118,31 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
       final redirectBase = kIsWeb && Uri.base.scheme.startsWith('http')
           ? Uri.base.origin
           : Env.shareBaseUrl;
-      final redirectUri = '$redirectBase/auth/callback';
-      final clientState = createClientOAuthState(oauthProvider);
-      await AuthStorage.savePendingOAuth(
-        PendingOAuthRequest(
-          provider: oauthProvider,
-          state: clientState,
+      late final Uri loginUri;
+      if (oauthProvider == OAuthProvider.telegram) {
+        loginUri = buildTelegramWidgetAuthUri(
+          botId: Env.telegramBotId,
+          origin: redirectBase,
+          returnTo: '$redirectBase${Env.telegramCallbackPath}',
+        );
+      } else {
+        final redirectUri = '$redirectBase/auth/callback';
+        final clientState = createClientOAuthState(oauthProvider);
+        await AuthStorage.savePendingOAuth(
+          PendingOAuthRequest(
+            provider: oauthProvider,
+            state: clientState,
+            redirectUri: redirectUri,
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+        loginUri = AuthRepository.getOAuthRedirectUri(
+          oauthProvider.key,
           redirectUri: redirectUri,
-          createdAtMs: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
-      final loginUri = AuthRepository.getOAuthRedirectUri(
-        oauthProvider.key,
-        redirectUri: redirectUri,
-        state: clientState,
-        prompt: oauthProvider == OAuthProvider.google ? 'select_account' : null,
-      );
+          state: clientState,
+          prompt: 'select_account',
+        );
+      }
       final launched = await launchUrl(
         loginUri,
         mode: kIsWeb

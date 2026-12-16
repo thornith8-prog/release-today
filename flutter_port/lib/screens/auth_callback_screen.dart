@@ -36,14 +36,14 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
 
     final state = context.appStateRead;
     final params = Uri.base.queryParameters;
-    final telegramUser = parseTelegramWidgetFromQueryParams(params);
+    final telegramUser = parseTelegramAuthResultFromUri(Uri.base);
     if (telegramUser != null) {
       try {
         await state.loginWithTelegramWidget(telegramUser);
         if (!mounted) return;
         setState(() {
           _status = _CallbackStatus.success;
-          _message = state.t('signed_in_successfully');
+          _message = state.t('telegram_signed_in');
         });
       } on ApiException catch (e) {
         if (!mounted) return;

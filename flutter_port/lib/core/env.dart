@@ -198,6 +198,14 @@ class Env {
     'releasetoday_bot',
   );
 
+  static final String telegramBotId = _clean(
+    const String.fromEnvironment(
+      'TELEGRAM_BOT_ID',
+      defaultValue: '',
+    ),
+    '9114263737',
+  );
+
   static final String topicsPath = _clean(
     const String.fromEnvironment('NEWS_API_TOPICS_PATH', defaultValue: ''),
     '/search-topic/topics',
