@@ -30,6 +30,7 @@ export function TelegramLoginWidget({
     if (!container) return;
 
     let cancelled = false;
+    setScriptFailed(false);
     const handler = (user: TelegramWidgetUser) => {
       if (cancelled) return;
       onAuthRef.current(user);

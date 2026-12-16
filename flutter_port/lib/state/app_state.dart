@@ -678,8 +678,7 @@ class AppState extends ChangeNotifier {
     required String code,
     required String redirectUri,
   }) async {
-    final result = await AuthRepository.exchangeOAuthCode(
-      provider.key,
+    final result = await AuthRepository.exchangeGoogleCode(
       code: code,
       redirectUri: redirectUri,
     );

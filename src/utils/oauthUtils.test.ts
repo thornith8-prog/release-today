@@ -9,6 +9,7 @@ import {
   parseOAuthProviderFromState,
   parseTelegramAuthResultFromUrl,
   parseTelegramWidgetFromSearchParams,
+  stripOAuthCallbackParamsFromUrl,
   stripTelegramAuthResultFromUrl,
   validateOAuthCallbackInput,
 } from './oauthUtils.ts';
@@ -81,6 +82,25 @@ test('validateOAuthCallbackInput validates state, expiry, and errors cleanly', (
     nowMs: now,
   });
   assert.equal(denied.ok, false);
+
+  const telegramCodeRejected = validateOAuthCallbackInput({
+    code: 'auth-code-123',
+    state,
+    pending: { ...pending, provider: 'telegram' },
+    nowMs: now,
+  });
+  assert.equal(telegramCodeRejected.ok, false);
+
+  assert.equal(
+    stripOAuthCallbackParamsFromUrl(
+      'https://www.releasetoday.online/auth/callback?state=abc&session_state=123&iss=https%3A%2F%2Fauth.mephtah.com&code=uuid.code.1&keep=1',
+    ),
+    '/auth/callback?keep=1',
+  );
+  assert.equal(
+    stripOAuthCallbackParamsFromUrl('https://www.releasetoday.online/auth/callback?code=uuid.code.1&state=abc'),
+    '/auth/callback',
+  );
 });
 
 test('buildOAuthLoginRedirectUrl constructs redirect=true URLs for direct API and proxy paths', () => {

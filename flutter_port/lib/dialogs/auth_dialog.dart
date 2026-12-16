@@ -126,22 +126,22 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
           returnTo: '$redirectBase${Env.telegramCallbackPath}',
         );
       } else {
-        final redirectUri = '$redirectBase/auth/callback';
-        final clientState = createClientOAuthState(oauthProvider);
-        await AuthStorage.savePendingOAuth(
-          PendingOAuthRequest(
-            provider: oauthProvider,
-            state: clientState,
-            redirectUri: redirectUri,
-            createdAtMs: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
-        loginUri = AuthRepository.getOAuthRedirectUri(
-          oauthProvider.key,
-          redirectUri: redirectUri,
+        final callbackUri = '$redirectBase/auth/callback';
+        final clientState = createClientOAuthState(OAuthProvider.google);
+        final session = await AuthRepository.getGoogleAuthSession(
+          redirectUri: callbackUri,
           state: clientState,
           prompt: 'select_account',
         );
+        await AuthStorage.savePendingOAuth(
+          PendingOAuthRequest(
+            provider: OAuthProvider.google,
+            state: session.state,
+            redirectUri: session.redirectUri,
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+        loginUri = Uri.parse(session.authUrl);
       }
       final launched = await launchUrl(
         loginUri,

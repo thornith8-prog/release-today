@@ -169,40 +169,23 @@ class AuthRepository {
     return tokenResult;
   }
 
-  static Uri getOAuthRedirectUri(
-    String provider, {
+  static final Map<String, Future<AuthTokenResult>> _inFlightGoogleExchanges =
+      <String, Future<AuthTokenResult>>{};
+
+  static Future<({String authUrl, String redirectUri, String state})>
+      getGoogleAuthSession({
     required String redirectUri,
     required String state,
     String? prompt,
-  }) {
-    final path =
-        provider == 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
-    return buildOAuthLoginRedirectUri(
-      apiBase: Env.apiUrl,
-      path: path,
-      redirectUri: redirectUri,
-      state: state,
-      prompt: prompt,
-    );
-  }
-
-  static Future<String> getOAuthLoginUrl(
-    String provider, {
-    required String redirectUri,
-    String? state,
-    String? prompt,
   }) async {
-    final path =
-        provider == 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
     final res = await ApiClient.get(
-      path,
+      Env.googleLoginPath,
       includeAuth: false,
       deduplicate: false,
       query: {
         'redirect_uri': redirectUri,
-        'redirect': false,
-        if (state != null && state.isNotEmpty) 'state': state,
-        if (prompt != null && prompt.isNotEmpty) 'prompt': prompt,
+        if (state.isNotEmpty) 'state': state,
+        if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
       },
     );
     final root = asMap(res) ?? const <String, dynamic>{};
@@ -213,39 +196,62 @@ class AuthRepository {
         message: 'Invalid authorization URL returned by authentication server.',
       );
     }
-    return authUrl;
+    final resolvedRedirect =
+        toStr(data['redirect_uri'] ?? data['redirectUri'])?.trim();
+    final resolvedState = toStr(data['state'])?.trim();
+    return (
+      authUrl: authUrl,
+      redirectUri:
+          (resolvedRedirect != null && resolvedRedirect.isNotEmpty)
+              ? resolvedRedirect
+              : redirectUri,
+      state:
+          (resolvedState != null && resolvedState.isNotEmpty)
+              ? resolvedState
+              : state,
+    );
   }
 
-  static Future<AuthTokenResult> exchangeOAuthCode(
-    String provider, {
+  static Future<AuthTokenResult> exchangeGoogleCode({
     required String code,
     required String redirectUri,
-  }) async {
-    final normalizedProvider = provider == 'telegram' ? 'telegram' : 'google';
-    final path =
-        normalizedProvider == 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
-    final res = await ApiClient.post(
-      path,
-      includeAuth: false,
-      body: {
-        'code': code.trim(),
-        'redirect_uri': redirectUri,
-      },
-    );
-    final tokenResult = _parseTokenResponse(res);
-    if (tokenResult.accessToken.isEmpty) {
-      throw const ApiException(
-        message: 'OAuth login succeeded but no access token was returned.',
+  }) {
+    final dedupeKey = '$redirectUri::$code';
+    final existing = _inFlightGoogleExchanges[dedupeKey];
+    if (existing != null) return existing;
+
+    final future = () async {
+      final res = await ApiClient.post(
+        Env.googleLoginPath,
+        includeAuth: false,
+        body: {
+          'code': code,
+          'redirect_uri': redirectUri,
+        },
       );
-    }
-    await AuthStorage.saveSession(
-      accessToken: tokenResult.accessToken,
-      refreshToken: tokenResult.refreshToken,
-      user: tokenResult.user,
-      mustChangePassword: tokenResult.mustChangePassword,
-      provider: normalizedProvider,
-    );
-    return tokenResult;
+      final tokenResult = _parseTokenResponse(res);
+      if (tokenResult.accessToken.isEmpty) {
+        throw const ApiException(
+          message: 'OAuth login succeeded but no access token was returned.',
+        );
+      }
+      await AuthStorage.saveSession(
+        accessToken: tokenResult.accessToken,
+        refreshToken: tokenResult.refreshToken,
+        user: tokenResult.user,
+        mustChangePassword: tokenResult.mustChangePassword,
+        provider: 'google',
+      );
+      return tokenResult;
+    }();
+
+    _inFlightGoogleExchanges[dedupeKey] = future;
+    future.whenComplete(() {
+      if (identical(_inFlightGoogleExchanges[dedupeKey], future)) {
+        _inFlightGoogleExchanges.remove(dedupeKey);
+      }
+    });
+    return future;
   }
 
   static Future<AuthTokenResult> loginWithTelegramWidget(

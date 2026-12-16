@@ -75,7 +75,7 @@ export function validateOAuthCallbackInput(params: {
   pending: PendingOAuthRequest | null | undefined;
   nowMs?: number;
 }):
-  | { ok: true; provider: OAuthProvider; code: string; redirectUri: string }
+  | { ok: true; provider: 'google'; code: string; redirectUri: string }
   | { ok: false; error: string } {
   const err = params.error?.trim();
   const errDesc = params.errorDescription?.trim();
@@ -89,14 +89,18 @@ export function validateOAuthCallbackInput(params: {
     };
   }
 
-  const code = params.code?.trim() || '';
+  const rawCode = typeof params.code === 'string' ? params.code : '';
   const state = params.state?.trim() || '';
-  if (!code || !state) {
+  if (!rawCode.trim() || !state) {
     return { ok: false, error: 'Missing authorization code or state parameter.' };
   }
 
   if (!isPendingOAuthFresh(params.pending, params.nowMs)) {
     return { ok: false, error: 'Authentication session expired. Please try again.' };
+  }
+
+  if (params.pending!.provider !== 'google') {
+    return { ok: false, error: 'Invalid OAuth provider for authorization code login.' };
   }
 
   if (params.pending!.state !== state) {
@@ -105,10 +109,24 @@ export function validateOAuthCallbackInput(params: {
 
   return {
     ok: true,
-    provider: params.pending!.provider,
-    code,
+    provider: 'google',
+    code: rawCode,
     redirectUri: params.pending!.redirectUri,
   };
+}
+
+export function stripOAuthCallbackParamsFromUrl(rawUrl: string): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  try {
+    const parsed = new URL(rawUrl, 'https://www.releasetoday.online');
+    for (const key of ['code', 'state', 'session_state', 'iss', 'error', 'error_description']) {
+      parsed.searchParams.delete(key);
+    }
+    const qs = parsed.searchParams.toString();
+    return `${parsed.pathname}${qs ? `?${qs}` : ''}`;
+  } catch {
+    return rawUrl.split('?')[0] || '/';
+  }
 }
 
 export function buildOAuthLoginRedirectUrl(params: {

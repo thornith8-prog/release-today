@@ -128,5 +128,39 @@ void main() {
         'https://www.releasetoday.online/auth/telegram/callback',
       );
     });
+
+    test('validateOAuthCallbackInput allows Google code and rejects Telegram code flow', () {
+      final now = 1760000000000;
+      final googlePending = PendingOAuthRequest(
+        provider: OAuthProvider.google,
+        state: 'rt_google_abc',
+        redirectUri: 'https://www.releasetoday.online/auth/callback',
+        createdAtMs: now - 1000,
+      );
+      final ok = validateOAuthCallbackInput(
+        code: 'uuid-1.uuid-2.uuid-3',
+        state: 'rt_google_abc',
+        pending: googlePending,
+        nowMs: now,
+      );
+      expect(ok.ok, isTrue);
+      expect(ok.provider, OAuthProvider.google);
+      expect(ok.code, 'uuid-1.uuid-2.uuid-3');
+      expect(ok.redirectUri, 'https://www.releasetoday.online/auth/callback');
+
+      final telegramPending = PendingOAuthRequest(
+        provider: OAuthProvider.telegram,
+        state: 'rt_telegram_xyz',
+        redirectUri: 'https://www.releasetoday.online/auth/callback',
+        createdAtMs: now - 1000,
+      );
+      final rejected = validateOAuthCallbackInput(
+        code: 'uuid-1.uuid-2.uuid-3',
+        state: 'rt_telegram_xyz',
+        pending: telegramPending,
+        nowMs: now,
+      );
+      expect(rejected.ok, isFalse);
+    });
   });
 }

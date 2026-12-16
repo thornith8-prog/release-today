@@ -344,33 +344,46 @@ export function AuthDialog() {
     closeAuthDialog();
   };
 
-  const handleOAuthSignIn = (provider: OAuthProvider) => {
+  const handleGoogleSignIn = async () => {
     if (isSubmitting || isResending || oauthLoading) return;
     cleanupOAuthListeners();
     setErrorMessage(null);
     setInfoMessage(null);
     setFallbackAuthUrl(null);
-    setOauthLoading(provider);
+    setOauthLoading('google');
 
-    const state = createClientOAuthState(provider);
-    const redirectUri = `${window.location.origin}/auth/callback`;
-    const pending: PendingOAuthRequest = {
-      provider,
-      state,
-      redirectUri,
-      createdAt: Date.now(),
-    };
-    pendingOAuthRef.current = pending;
-    AuthStorage.savePendingOAuth(pending);
+    const callbackUrl = `${window.location.origin}/auth/callback`;
+    const clientState = createClientOAuthState('google');
+    const inIframe = isEmbeddedInIframe();
 
-    let loginUrl: string;
+    const width = 520;
+    const height = 660;
+    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+    const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
+
+    let preOpenedPopup: Window | null = null;
+    if (inIframe) {
+      preOpenedPopup = window.open('about:blank', 'release_today_oauth', features);
+      oauthPopupRef.current = preOpenedPopup;
+    }
+
+    let session: { authUrl: string; redirectUri: string; state: string };
     try {
-      loginUrl = AuthRepository.getOAuthRedirectUrl(provider, {
-        redirectUri,
-        state,
-        prompt: provider === 'google' ? 'select_account' : undefined,
+      session = await AuthRepository.getGoogleAuthSession({
+        redirectUri: callbackUrl,
+        state: clientState,
+        prompt: 'select_account',
       });
     } catch (err) {
+      try {
+        if (preOpenedPopup && !preOpenedPopup.closed) {
+          preOpenedPopup.close();
+        }
+      } catch {
+        // Ignore close errors
+      }
+      oauthPopupRef.current = null;
       pendingOAuthRef.current = null;
       AuthStorage.clearPendingOAuth();
       setOauthLoading(null);
@@ -378,9 +391,17 @@ export function AuthDialog() {
       return;
     }
 
-    const inIframe = isEmbeddedInIframe();
+    const pending: PendingOAuthRequest = {
+      provider: 'google',
+      state: session.state,
+      redirectUri: session.redirectUri,
+      createdAt: Date.now(),
+    };
+    pendingOAuthRef.current = pending;
+    AuthStorage.savePendingOAuth(pending);
+
     if (!inIframe) {
-      window.location.assign(loginUrl);
+      window.location.assign(session.authUrl);
       return;
     }
 
@@ -458,9 +479,9 @@ export function AuthDialog() {
         return;
       }
 
-      setOauthLoading(validation.provider);
+      setOauthLoading('google');
       try {
-        const tokenResult = await completeOAuthCodeLogin(validation.provider, {
+        const tokenResult = await completeOAuthCodeLogin('google', {
           code: validation.code,
           redirectUri: validation.redirectUri,
         });
@@ -470,6 +491,7 @@ export function AuthDialog() {
           tokenResult.mustChangePassword
             ? t('temp_password_change_required_toast')
             : t('signed_in_successfully'),
+          'success',
         );
       } catch (err) {
         setErrorMessage(
@@ -499,29 +521,26 @@ export function AuthDialog() {
     window.addEventListener('message', onMessage);
     oauthCleanupRef.current = teardown;
 
-    const width = 520;
-    const height = 660;
-    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
-    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
-    const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
-
-    const popup = window.open(loginUrl, 'release_today_oauth', features);
-    oauthPopupRef.current = popup;
-
-    if (!popup || popup.closed) {
+    if (!preOpenedPopup || preOpenedPopup.closed) {
       // Keep the message listener & pending state alive so clicking the direct fallback link finishes sign-in
       clearTimers();
       oauthPopupRef.current = null;
       setOauthLoading(null);
-      setFallbackAuthUrl({ provider, url: loginUrl });
+      setFallbackAuthUrl({ provider: 'google', url: session.authUrl });
       setErrorMessage(t('oauth_popup_blocked'));
       return;
     }
 
     try {
-      popup.focus();
+      preOpenedPopup.location.replace(session.authUrl);
+      preOpenedPopup.focus();
     } catch {
-      // Ignore focus errors
+      clearTimers();
+      oauthPopupRef.current = null;
+      setOauthLoading(null);
+      setFallbackAuthUrl({ provider: 'google', url: session.authUrl });
+      setErrorMessage(t('oauth_popup_blocked'));
+      return;
     }
 
     pollTimer = window.setInterval(() => {
@@ -839,7 +858,7 @@ export function AuthDialog() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => handleOAuthSignIn('google')}
+                onClick={() => void handleGoogleSignIn()}
                 className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
               >
                 {oauthLoading === 'google' ? (

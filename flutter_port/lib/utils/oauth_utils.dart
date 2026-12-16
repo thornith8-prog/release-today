@@ -152,9 +152,9 @@ OAuthCallbackValidationResult validateOAuthCallbackInput({
     );
   }
 
-  final cleanCode = code?.trim() ?? '';
+  final rawCode = code ?? '';
   final cleanState = state?.trim() ?? '';
-  if (cleanCode.isEmpty || cleanState.isEmpty) {
+  if (rawCode.trim().isEmpty || cleanState.isEmpty) {
     return const OAuthCallbackValidationResult.failure(
       'Missing authorization code or state parameter.',
     );
@@ -166,15 +166,21 @@ OAuthCallbackValidationResult validateOAuthCallbackInput({
     );
   }
 
-  if (pending!.state != cleanState) {
+  if (pending!.provider != OAuthProvider.google) {
+    return const OAuthCallbackValidationResult.failure(
+      'Invalid OAuth provider for authorization code login.',
+    );
+  }
+
+  if (pending.state != cleanState) {
     return const OAuthCallbackValidationResult.failure(
       'OAuth state mismatch. Please retry signing in.',
     );
   }
 
   return OAuthCallbackValidationResult.success(
-    provider: pending.provider,
-    code: cleanCode,
+    provider: OAuthProvider.google,
+    code: rawCode,
     redirectUri: pending.redirectUri,
   );
 }

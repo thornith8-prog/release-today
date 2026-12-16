@@ -18,6 +18,8 @@ class AuthCallbackScreen extends StatefulWidget {
 enum _CallbackStatus { processing, success, error }
 
 class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
+  static final Set<String> _processedGoogleCodes = <String>{};
+
   _CallbackStatus _status = _CallbackStatus.processing;
   String _message = '';
   bool _handled = false;
@@ -82,10 +84,15 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
       return;
     }
 
+    final authCode = validation.code!;
+    if (!_processedGoogleCodes.add(authCode)) {
+      return;
+    }
+
     try {
       await state.completeOAuthCodeLogin(
-        validation.provider!,
-        code: validation.code!,
+        OAuthProvider.google,
+        code: authCode,
         redirectUri: validation.redirectUri!,
       );
       if (!mounted) return;

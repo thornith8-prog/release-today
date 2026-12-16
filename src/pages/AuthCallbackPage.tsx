@@ -8,8 +8,12 @@ import { getAuthDisplayName } from '../types/models';
 import {
   parseTelegramAuthResultFromUrl,
   parseTelegramWidgetFromSearchParams,
+  stripOAuthCallbackParamsFromUrl,
+  stripTelegramAuthResultFromUrl,
   validateOAuthCallbackInput,
 } from '../utils/oauthUtils';
+
+const processedGoogleCodes = new Set<string>();
 
 export function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -33,6 +37,11 @@ export function AuthCallbackPage() {
       parseTelegramWidgetFromSearchParams(search) ??
       parseTelegramAuthResultFromUrl(window.location.href);
     if (telegramUser) {
+      window.history.replaceState(
+        null,
+        '',
+        stripTelegramAuthResultFromUrl(window.location.pathname),
+      );
       try {
         if (window.opener && !window.opener.closed && window.opener.location.origin === window.location.origin) {
           window.opener.postMessage(
@@ -81,9 +90,23 @@ export function AuthCallbackPage() {
     const error = search.get('error');
     const errorDescription = search.get('error_description');
 
+    // Immediately strip one-time OAuth parameters so StrictMode remounts or reloads cannot replay them
+    window.history.replaceState(
+      null,
+      '',
+      stripOAuthCallbackParamsFromUrl(window.location.href),
+    );
+
+    if (code && processedGoogleCodes.has(code)) {
+      return;
+    }
+    if (code) {
+      processedGoogleCodes.add(code);
+    }
+
     // Popup flow: hand the single-use code & state back to the opener and close
     try {
-      if (window.opener && !window.opener.closed) {
+      if (window.opener && !window.opener.closed && window.opener.location.origin === window.location.origin) {
         window.opener.postMessage(
           {
             type: 'OAUTH_CALLBACK',
@@ -109,7 +132,7 @@ export function AuthCallbackPage() {
       // Fall back to direct callback handling when opener is inaccessible
     }
 
-    // Direct redirect flow: verify pending state in storage and exchange code for tokens
+    // Direct redirect flow: verify pending state in storage and exchange code for tokens once
     const pending = AuthStorage.readPendingOAuth();
     AuthStorage.clearPendingOAuth();
 
@@ -127,7 +150,7 @@ export function AuthCallbackPage() {
       return;
     }
 
-    completeOAuthCodeLogin(validation.provider, {
+    completeOAuthCodeLogin('google', {
       code: validation.code,
       redirectUri: validation.redirectUri,
     })
@@ -136,6 +159,7 @@ export function AuthCallbackPage() {
           tokenResult.mustChangePassword
             ? t('temp_password_change_required_toast')
             : t('signed_in_successfully'),
+          'success',
         );
         navigate('/', { replace: true });
       })

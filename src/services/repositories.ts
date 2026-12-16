@@ -54,9 +54,7 @@ import {
 import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { buildMemorySettingsRequest } from '../utils/memoryUtils';
 import {
-  type OAuthProvider,
   type TelegramWidgetUser,
-  buildOAuthLoginRedirectUrl,
   isAllowedAuthRedirectUrl,
   normalizeTelegramWidgetPayload,
 } from '../utils/oauthUtils';
@@ -234,6 +232,8 @@ function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
   return res.body;
 }
 
+const inFlightGoogleCodeExchanges = new Map<string, Promise<AuthTokenResult>>();
+
 export const AuthRepository = {
   async register(email: string, password: string): Promise<AuthActionResult> {
     const res = await apiClient.post(Env.registerPath, {
@@ -325,60 +325,63 @@ export const AuthRepository = {
     return parseTokenEnvelope(body, 'Unexpected password update response from server.');
   },
 
-  getOAuthRedirectUrl(
-    provider: OAuthProvider,
-    options: { redirectUri: string; state: string; prompt?: string },
-  ): string {
-    const path = provider === 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
-    return buildOAuthLoginRedirectUrl({
-      apiBase: Env.apiUrl,
-      path,
-      redirectUri: options.redirectUri,
-      state: options.state,
-      prompt: options.prompt,
-    });
-  },
-
-  async getOAuthUrl(
-    provider: OAuthProvider,
-    options: { redirectUri: string; state: string; prompt?: string },
-  ): Promise<string> {
-    const path = provider === 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+  async getGoogleAuthSession(options: {
+    redirectUri: string;
+    state: string;
+    prompt?: string;
+  }): Promise<{ authUrl: string; redirectUri: string; state: string }> {
     const query: Record<string, string | boolean> = {
       redirect_uri: options.redirectUri,
       state: options.state,
-      redirect: false,
     };
-    if (options.prompt) {
-      query.prompt = options.prompt;
+    if (options.prompt && options.prompt.trim().length > 0) {
+      query.prompt = options.prompt.trim();
     }
-    const res = await apiClient.get(path, query);
-    const body = unwrapAuthResponse(
-      res,
-      `Unable to start ${provider === 'google' ? 'Google' : 'Telegram'} sign-in.`,
-    );
+    const res = await apiClient.get(Env.googleLoginPath, query);
+    const body = unwrapAuthResponse(res, 'Unable to start Google sign-in.');
     const dataMap = asMap(body.data) ?? body;
     const authUrl = typeof dataMap.auth_url === 'string' ? dataMap.auth_url.trim() : '';
     if (!isAllowedAuthRedirectUrl(authUrl)) {
       throw new AuthApiException('Invalid authorization URL returned by auth server.', res.status);
     }
-    return authUrl;
+    const resolvedRedirectUri =
+      typeof dataMap.redirect_uri === 'string' && dataMap.redirect_uri.trim().length > 0
+        ? dataMap.redirect_uri.trim()
+        : options.redirectUri;
+    const resolvedState =
+      typeof dataMap.state === 'string' && dataMap.state.trim().length > 0
+        ? dataMap.state.trim()
+        : options.state;
+    return {
+      authUrl,
+      redirectUri: resolvedRedirectUri,
+      state: resolvedState,
+    };
   },
 
-  async exchangeOAuthCode(
-    provider: OAuthProvider,
-    options: { code: string; redirectUri: string },
-  ): Promise<AuthTokenResult> {
-    const path = provider === 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
-    const res = await apiClient.post(path, {
-      code: options.code.trim(),
-      redirect_uri: options.redirectUri,
+  async exchangeGoogleCode(options: {
+    code: string;
+    redirectUri: string;
+  }): Promise<AuthTokenResult> {
+    const key = `${options.redirectUri}::${options.code}`;
+    const existing = inFlightGoogleCodeExchanges.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const request = (async () => {
+      const res = await apiClient.post(Env.googleLoginPath, {
+        code: options.code,
+        redirect_uri: options.redirectUri,
+      });
+      const body = unwrapAuthResponse(res, 'Could not complete Google sign-in.');
+      return parseTokenEnvelope(body, 'Unexpected OAuth authentication response from server.');
+    })().finally(() => {
+      inFlightGoogleCodeExchanges.delete(key);
     });
-    const body = unwrapAuthResponse(
-      res,
-      `Could not complete ${provider === 'google' ? 'Google' : 'Telegram'} sign-in.`,
-    );
-    return parseTokenEnvelope(body, 'Unexpected OAuth authentication response from server.');
+
+    inFlightGoogleCodeExchanges.set(key, request);
+    return request;
   },
 
   async loginWithTelegramWidget(rawPayload: TelegramWidgetUser): Promise<AuthTokenResult> {
