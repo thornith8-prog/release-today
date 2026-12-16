@@ -55,8 +55,10 @@ import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { buildMemorySettingsRequest } from '../utils/memoryUtils';
 import {
   type OAuthProvider,
+  type TelegramWidgetUser,
   buildOAuthLoginRedirectUrl,
   isAllowedAuthRedirectUrl,
+  normalizeTelegramWidgetPayload,
 } from '../utils/oauthUtils';
 import { apiClient, type ApiResponse } from './apiClient';
 
@@ -377,6 +379,19 @@ export const AuthRepository = {
       `Could not complete ${provider === 'google' ? 'Google' : 'Telegram'} sign-in.`,
     );
     return parseTokenEnvelope(body, 'Unexpected OAuth authentication response from server.');
+  },
+
+  async loginWithTelegramWidget(rawPayload: TelegramWidgetUser): Promise<AuthTokenResult> {
+    const payload = normalizeTelegramWidgetPayload(rawPayload);
+    if (!payload) {
+      throw new AuthApiException('Invalid Telegram Login Widget response.');
+    }
+    const res = await apiClient.post(Env.telegramLoginPath, payload);
+    const body = unwrapAuthResponse(
+      res,
+      'Could not complete Telegram sign-in.',
+    );
+    return parseTokenEnvelope(body, 'Unexpected Telegram authentication response from server.');
   },
 };
 

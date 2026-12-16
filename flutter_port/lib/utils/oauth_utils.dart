@@ -202,3 +202,97 @@ Uri buildOAuthLoginRedirectUri({
   }
   return parsed.replace(queryParameters: query);
 }
+
+class TelegramWidgetUser {
+  const TelegramWidgetUser({
+    required this.id,
+    this.firstName,
+    this.lastName,
+    this.username,
+    this.photoUrl,
+    required this.authDate,
+    required this.hash,
+  });
+
+  final int id;
+  final String? firstName;
+  final String? lastName;
+  final String? username;
+  final String? photoUrl;
+  final int authDate;
+  final String hash;
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{
+      'id': id,
+      'auth_date': authDate,
+      'hash': hash,
+    };
+    if (firstName != null && firstName!.isNotEmpty) {
+      map['first_name'] = firstName;
+    }
+    if (lastName != null && lastName!.isNotEmpty) {
+      map['last_name'] = lastName;
+    }
+    if (username != null && username!.isNotEmpty) {
+      map['username'] = username;
+    }
+    if (photoUrl != null && photoUrl!.isNotEmpty) {
+      map['photo_url'] = photoUrl;
+    }
+    return map;
+  }
+}
+
+String? _readOptionalWidgetText(Object? raw) {
+  if (raw == null) return null;
+  final trimmed = raw.toString().trim();
+  return trimmed.isNotEmpty ? trimmed : null;
+}
+
+int? _parsePositiveInt(Object? raw) {
+  if (raw is int) return raw > 0 ? raw : null;
+  if (raw is num) {
+    final val = raw.toInt();
+    return val > 0 ? val : null;
+  }
+  final parsed = int.tryParse(raw?.toString().trim() ?? '');
+  if (parsed == null || parsed <= 0) return null;
+  return parsed;
+}
+
+TelegramWidgetUser? normalizeTelegramWidgetPayload(Object? raw) {
+  if (raw is! Map) return null;
+  final id = _parsePositiveInt(raw['id']);
+  final authDate = _parsePositiveInt(raw['auth_date']);
+  final hash = raw['hash']?.toString().trim() ?? '';
+  if (id == null || authDate == null || hash.isEmpty) return null;
+
+  return TelegramWidgetUser(
+    id: id,
+    firstName: _readOptionalWidgetText(raw['first_name']),
+    lastName: _readOptionalWidgetText(raw['last_name']),
+    username: _readOptionalWidgetText(raw['username']),
+    photoUrl: _readOptionalWidgetText(raw['photo_url']),
+    authDate: authDate,
+    hash: hash,
+  );
+}
+
+TelegramWidgetUser? parseTelegramWidgetFromQueryParams(
+  Map<String, String> params,
+) {
+  final id = params['id'];
+  final authDate = params['auth_date'];
+  final hash = params['hash'];
+  if (id == null || authDate == null || hash == null) return null;
+  return normalizeTelegramWidgetPayload({
+    'id': id,
+    'first_name': params['first_name'],
+    'last_name': params['last_name'],
+    'username': params['username'],
+    'photo_url': params['photo_url'],
+    'auth_date': authDate,
+    'hash': hash,
+  });
+}

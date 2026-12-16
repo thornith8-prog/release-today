@@ -190,6 +190,14 @@ class Env {
     '/auth/telegram/callback',
   );
 
+  static final String telegramBotUsername = _clean(
+    const String.fromEnvironment(
+      'TELEGRAM_BOT_USERNAME',
+      defaultValue: '',
+    ),
+    'releasetoday_bot',
+  );
+
   static final String topicsPath = _clean(
     const String.fromEnvironment('NEWS_API_TOPICS_PATH', defaultValue: ''),
     '/search-topic/topics',

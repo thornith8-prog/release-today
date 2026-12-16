@@ -36,6 +36,32 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
 
     final state = context.appStateRead;
     final params = Uri.base.queryParameters;
+    final telegramUser = parseTelegramWidgetFromQueryParams(params);
+    if (telegramUser != null) {
+      try {
+        await state.loginWithTelegramWidget(telegramUser);
+        if (!mounted) return;
+        setState(() {
+          _status = _CallbackStatus.success;
+          _message = state.t('signed_in_successfully');
+        });
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _status = _CallbackStatus.error;
+          _message =
+              e.message.isNotEmpty ? e.message : state.t('oauth_failed');
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _status = _CallbackStatus.error;
+          _message = state.t('oauth_failed');
+        });
+      }
+      return;
+    }
+
     final pending = AuthStorage.readPendingOAuth();
     await AuthStorage.clearPendingOAuth();
 

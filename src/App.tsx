@@ -165,9 +165,18 @@ function SpeedInsightsTracker() {
   return <SpeedInsights route={route} />;
 }
 
+const AUTH_CALLBACK_PATHS = new Set([
+  '/auth/callback',
+  '/auth/callback/',
+  '/auth/telegram/callback',
+  '/auth/telegram/callback/',
+  '/auth/google/callback',
+  '/auth/google/callback/',
+]);
+
 function AppRoutes() {
   const location = useLocation();
-  if (location.pathname === '/auth/callback' || location.pathname === '/auth/callback/') {
+  if (AUTH_CALLBACK_PATHS.has(location.pathname)) {
     return (
       <Suspense fallback={<RouteLoadingFallback />}>
         <AuthCallbackPage />

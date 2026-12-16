@@ -74,6 +74,14 @@ export const Env = {
     import.meta.env.VITE_NEWS_API_TELEGRAM_LOGIN_PATH,
     '/auth/telegram/login',
   ),
+  telegramCallbackPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_TELEGRAM_CALLBACK_PATH,
+    '/auth/telegram/callback',
+  ),
+  telegramBotUsername: cleanEnv(
+    import.meta.env.VITE_TELEGRAM_BOT_USERNAME,
+    'releasetoday_bot',
+  ),
   topicsPath: cleanEnv(import.meta.env.VITE_NEWS_API_TOPICS_PATH, '/search-topic/topics'),
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),

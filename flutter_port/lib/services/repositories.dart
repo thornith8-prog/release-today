@@ -247,6 +247,30 @@ class AuthRepository {
     );
     return tokenResult;
   }
+
+  static Future<AuthTokenResult> loginWithTelegramWidget(
+    TelegramWidgetUser payload,
+  ) async {
+    final res = await ApiClient.post(
+      Env.telegramLoginPath,
+      includeAuth: false,
+      body: payload.toJson(),
+    );
+    final tokenResult = _parseTokenResponse(res);
+    if (tokenResult.accessToken.isEmpty) {
+      throw const ApiException(
+        message: 'Telegram login succeeded but no access token was returned.',
+      );
+    }
+    await AuthStorage.saveSession(
+      accessToken: tokenResult.accessToken,
+      refreshToken: tokenResult.refreshToken,
+      user: tokenResult.user,
+      mustChangePassword: tokenResult.mustChangePassword,
+      provider: 'telegram',
+    );
+    return tokenResult;
+  }
 }
 
 class NewsRepository {

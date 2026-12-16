@@ -5,7 +5,9 @@ import {
   createClientOAuthState,
   isAllowedAuthRedirectUrl,
   isPendingOAuthFresh,
+  normalizeTelegramWidgetPayload,
   parseOAuthProviderFromState,
+  parseTelegramWidgetFromSearchParams,
   validateOAuthCallbackInput,
 } from './oauthUtils.ts';
 
@@ -107,4 +109,44 @@ test('buildOAuthLoginRedirectUrl constructs redirect=true URLs for direct API an
   assert.equal(tUrl.pathname, '/api/auth/telegram/login');
   assert.equal(tUrl.searchParams.get('redirect'), 'true');
   assert.equal(tUrl.searchParams.get('prompt'), null);
+});
+
+test('normalizeTelegramWidgetPayload and parseTelegramWidgetFromSearchParams validate Telegram callback objects', () => {
+  const normalized = normalizeTelegramWidgetPayload({
+    id: 987654321,
+    first_name: 'Sora',
+    last_name: '',
+    username: 'sora_news',
+    photo_url: 'https://t.me/i/userpic/320/sora.jpg',
+    auth_date: 1734360000,
+    hash: 'abcdef123456',
+  });
+  assert.deepEqual(normalized, {
+    id: 987654321,
+    first_name: 'Sora',
+    username: 'sora_news',
+    photo_url: 'https://t.me/i/userpic/320/sora.jpg',
+    auth_date: 1734360000,
+    hash: 'abcdef123456',
+  });
+
+  const fromSearch = parseTelegramWidgetFromSearchParams(
+    new URLSearchParams(
+      'id=12345&first_name=Dara&last_name=Chan&username=dara&auth_date=1734360001&hash=xyz999',
+    ),
+  );
+  assert.deepEqual(fromSearch, {
+    id: 12345,
+    first_name: 'Dara',
+    last_name: 'Chan',
+    username: 'dara',
+    auth_date: 1734360001,
+    hash: 'xyz999',
+  });
+
+  assert.equal(normalizeTelegramWidgetPayload({ id: 12345, auth_date: 1734360000 }), null);
+  assert.equal(
+    parseTelegramWidgetFromSearchParams(new URLSearchParams('id=abc&auth_date=123&hash=h')),
+    null,
+  );
 });

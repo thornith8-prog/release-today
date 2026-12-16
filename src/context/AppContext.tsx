@@ -44,6 +44,7 @@ import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
 import { haveArticlesChanged, havePartnersChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
 import { isBrowserOnline, shouldAutoRetryOnRecovery } from '../utils/networkUtils';
+import type { TelegramWidgetUser } from '../utils/oauthUtils';
 import { detectBrowserRegionLanguage, parseRegionResponse } from '../utils/regionUtils';
 
 export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
@@ -127,6 +128,7 @@ interface AppContextValue {
     provider: 'google' | 'telegram',
     options: { code: string; redirectUri: string },
   ) => Promise<AuthTokenResult>;
+  loginWithTelegramWidget: (payload: TelegramWidgetUser) => Promise<AuthTokenResult>;
   completeForcedPasswordChange: (
     currentPassword: string,
     newPassword: string,
@@ -586,6 +588,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ): Promise<AuthTokenResult> => {
       const tokenResult = await AuthRepository.exchangeOAuthCode(provider, options);
       return applyAuthTokenResult(tokenResult, provider);
+    },
+    [applyAuthTokenResult],
+  );
+
+  const loginWithTelegramWidget = useCallback(
+    async (payload: TelegramWidgetUser): Promise<AuthTokenResult> => {
+      const tokenResult = await AuthRepository.loginWithTelegramWidget(payload);
+      return applyAuthTokenResult(tokenResult, 'telegram');
     },
     [applyAuthTokenResult],
   );
@@ -1405,6 +1415,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearSessionExpiredNotice,
       loginWithEmail,
       completeOAuthCodeLogin,
+      loginWithTelegramWidget,
       completeForcedPasswordChange,
       registerWithEmail,
       verifyEmailOtp,
@@ -1470,6 +1481,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearSessionExpiredNotice,
       loginWithEmail,
       completeOAuthCodeLogin,
+      loginWithTelegramWidget,
       completeForcedPasswordChange,
       registerWithEmail,
       verifyEmailOtp,

@@ -17,10 +17,12 @@ import { AuthApiException, AuthRepository } from '../services/repositories';
 import {
   type OAuthProvider,
   type PendingOAuthRequest,
+  type TelegramWidgetUser,
   createClientOAuthState,
   isEmbeddedInIframe,
   validateOAuthCallbackInput,
 } from '../utils/oauthUtils';
+import { TelegramLoginWidget } from './TelegramLoginWidget';
 
 function GoogleBrandIcon() {
   return (
@@ -40,18 +42,6 @@ function GoogleBrandIcon() {
       <path
         fill="#EA4335"
         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-      />
-    </svg>
-  );
-}
-
-function TelegramBrandIcon() {
-  return (
-    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="12" fill="#229ED9" />
-      <path
-        fill="#FFFFFF"
-        d="M17.34 7.42 15.27 17.2c-.15.69-.56.86-1.14.53l-3.16-2.33-1.52 1.46c-.17.17-.31.31-.64.31l.23-3.21 5.85-5.29c.25-.23-.06-.35-.39-.13l-7.23 4.55-3.11-.97c-.68-.21-.69-.68.14-1l12.16-4.69c.56-.2 1.05.14.88 1Z"
       />
     </svg>
   );
@@ -108,6 +98,7 @@ export function AuthDialog() {
     clearSessionExpiredNotice,
     loginWithEmail,
     completeOAuthCodeLogin,
+    loginWithTelegramWidget,
     registerWithEmail,
     verifyEmailOtp,
     resendVerificationOtp,
@@ -494,6 +485,31 @@ export function AuthDialog() {
     }, 400);
   };
 
+  const handleTelegramWidgetAuth = async (widgetUser: TelegramWidgetUser) => {
+    if (isSubmitting || isResending || oauthLoading) return;
+    cleanupOAuthListeners();
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setFallbackAuthUrl(null);
+    setOauthLoading('telegram');
+    try {
+      const tokenResult = await loginWithTelegramWidget(widgetUser);
+      clearSessionExpiredNotice();
+      closeAuthDialog();
+      showToast(
+        tokenResult.mustChangePassword
+          ? t('temp_password_change_required_toast')
+          : t('signed_in_successfully'),
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof AuthApiException ? err.message : t('oauth_failed'),
+      );
+    } finally {
+      setOauthLoading(null);
+    }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateCredentials(false)) return;
@@ -798,19 +814,11 @@ export function AuthDialog() {
                 <span>{t('continue_with_google')}</span>
               </button>
 
-              <button
-                type="button"
+              <TelegramLoginWidget
+                onAuth={handleTelegramWidgetAuth}
                 disabled={busy}
-                onClick={() => handleOAuthSignIn('telegram')}
-                className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
-              >
-                {oauthLoading === 'telegram' ? (
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent" />
-                ) : (
-                  <TelegramBrandIcon />
-                )}
-                <span>{t('continue_with_telegram')}</span>
-              </button>
+                loading={oauthLoading === 'telegram'}
+              />
             </div>
 
             <div className="my-4 flex items-center gap-3">

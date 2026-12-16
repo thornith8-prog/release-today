@@ -4,11 +4,20 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AuthStorage } from '../core/storage';
 import { AuthApiException } from '../services/repositories';
-import { validateOAuthCallbackInput } from '../utils/oauthUtils';
+import {
+  parseTelegramWidgetFromSearchParams,
+  validateOAuthCallbackInput,
+} from '../utils/oauthUtils';
 
 export function AuthCallbackPage() {
   const navigate = useNavigate();
-  const { completeOAuthCodeLogin, showToast, openAuthDialog, t } = useApp();
+  const {
+    completeOAuthCodeLogin,
+    loginWithTelegramWidget,
+    showToast,
+    openAuthDialog,
+    t,
+  } = useApp();
   const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
   const [message, setMessage] = useState<string>('');
   const handledRef = useRef(false);
@@ -18,6 +27,26 @@ export function AuthCallbackPage() {
     handledRef.current = true;
 
     const search = new URLSearchParams(window.location.search);
+    const telegramUser = parseTelegramWidgetFromSearchParams(search);
+    if (telegramUser) {
+      loginWithTelegramWidget(telegramUser)
+        .then((tokenResult) => {
+          showToast(
+            tokenResult.mustChangePassword
+              ? t('temp_password_change_required_toast')
+              : t('signed_in_successfully'),
+          );
+          navigate('/', { replace: true });
+        })
+        .catch((err) => {
+          setStatus('error');
+          setMessage(
+            err instanceof AuthApiException ? err.message : t('oauth_failed'),
+          );
+        });
+      return;
+    }
+
     const code = search.get('code');
     const state = search.get('state');
     const error = search.get('error');
@@ -87,7 +116,7 @@ export function AuthCallbackPage() {
           err instanceof AuthApiException ? err.message : t('oauth_failed'),
         );
       });
-  }, [completeOAuthCodeLogin, navigate, showToast, t]);
+  }, [completeOAuthCodeLogin, loginWithTelegramWidget, navigate, showToast, t]);
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-[var(--color-surface)] px-4 text-[var(--color-ink)]">

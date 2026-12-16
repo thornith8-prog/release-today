@@ -243,10 +243,19 @@ class AppState extends ChangeNotifier {
       final path = Uri.base.path.toLowerCase();
       final params = Uri.base.queryParameters;
       final isOAuthCallbackPath =
-          path == '/auth/callback' || path == '/auth/callback/';
+          path == '/auth/callback' ||
+          path == '/auth/callback/' ||
+          path == '/auth/telegram/callback' ||
+          path == '/auth/telegram/callback/' ||
+          path == '/auth/google/callback' ||
+          path == '/auth/google/callback/';
       final hasOAuthStateParams = params.containsKey('code') &&
           parseOAuthProviderFromState(params['state']) != null;
-      if (isOAuthCallbackPath || hasOAuthStateParams) {
+      final hasTelegramWidgetParams =
+          parseTelegramWidgetFromQueryParams(params) != null;
+      if (isOAuthCallbackPath ||
+          hasOAuthStateParams ||
+          hasTelegramWidgetParams) {
         _navCounter += 1;
         _routeStack
           ..clear()
@@ -674,6 +683,15 @@ class AppState extends ChangeNotifier {
       code: code,
       redirectUri: redirectUri,
     );
+    handleAuthSuccess(result);
+    goHome();
+    return result;
+  }
+
+  Future<AuthTokenResult> loginWithTelegramWidget(
+    TelegramWidgetUser payload,
+  ) async {
+    final result = await AuthRepository.loginWithTelegramWidget(payload);
     handleAuthSuccess(result);
     goHome();
     return result;

@@ -142,6 +142,76 @@ export function buildOAuthLoginRedirectUrl(params: {
   return url.toString();
 }
 
+export interface TelegramWidgetUser {
+  id: number;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  photo_url?: string;
+  auth_date: number;
+  hash: string;
+}
+
+function readOptionalText(val: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function normalizeTelegramWidgetPayload(raw: unknown): TelegramWidgetUser | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const map = raw as Record<string, unknown>;
+
+  const rawId = map.id;
+  const id = typeof rawId === 'number' ? rawId : Number(rawId);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+
+  const rawAuthDate = map.auth_date;
+  const authDate = typeof rawAuthDate === 'number' ? rawAuthDate : Number(rawAuthDate);
+  if (!Number.isSafeInteger(authDate) || authDate <= 0) return null;
+
+  const hash = typeof map.hash === 'string' ? map.hash.trim() : '';
+  if (!hash) return null;
+
+  const payload: TelegramWidgetUser = {
+    id,
+    auth_date: authDate,
+    hash,
+  };
+
+  const firstName = readOptionalText(map.first_name);
+  if (firstName) payload.first_name = firstName;
+
+  const lastName = readOptionalText(map.last_name);
+  if (lastName) payload.last_name = lastName;
+
+  const username = readOptionalText(map.username);
+  if (username) payload.username = username;
+
+  const photoUrl = readOptionalText(map.photo_url);
+  if (photoUrl) payload.photo_url = photoUrl;
+
+  return payload;
+}
+
+export function parseTelegramWidgetFromSearchParams(
+  search: URLSearchParams,
+): TelegramWidgetUser | null {
+  const id = search.get('id');
+  const authDate = search.get('auth_date');
+  const hash = search.get('hash');
+  if (!id || !authDate || !hash) return null;
+  return normalizeTelegramWidgetPayload({
+    id,
+    first_name: search.get('first_name') ?? undefined,
+    last_name: search.get('last_name') ?? undefined,
+    username: search.get('username') ?? undefined,
+    photo_url: search.get('photo_url') ?? undefined,
+    auth_date: authDate,
+    hash,
+  });
+}
+
 export function isEmbeddedInIframe(): boolean {
   if (typeof window === 'undefined') return false;
   try {
