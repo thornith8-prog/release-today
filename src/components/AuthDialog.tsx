@@ -292,7 +292,7 @@ export function AuthDialog() {
     closeAuthDialog();
   };
 
-  const handleOAuthSignIn = async (provider: OAuthProvider) => {
+  const handleOAuthSignIn = (provider: OAuthProvider) => {
     if (isSubmitting || isResending || oauthLoading) return;
     cleanupOAuthListeners();
     setErrorMessage(null);
@@ -311,18 +311,25 @@ export function AuthDialog() {
     pendingOAuthRef.current = pending;
     AuthStorage.savePendingOAuth(pending);
 
-    const inIframe = isEmbeddedInIframe();
-    let popup: Window | null = null;
-    const width = 520;
-    const height = 660;
-    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
-    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
-    const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
+    let loginUrl: string;
+    try {
+      loginUrl = AuthRepository.getOAuthRedirectUrl(provider, {
+        redirectUri,
+        state,
+        prompt: provider === 'google' ? 'select_account' : undefined,
+      });
+    } catch (err) {
+      pendingOAuthRef.current = null;
+      AuthStorage.clearPendingOAuth();
+      setOauthLoading(null);
+      setErrorMessage(err instanceof Error ? err.message : t('oauth_failed'));
+      return;
+    }
 
-    if (inIframe) {
-      // Pre-open synchronously inside click handler so browser popup blockers allow navigation
-      popup = window.open('about:blank', 'release_today_oauth', features);
-      oauthPopupRef.current = popup;
+    const inIframe = isEmbeddedInIframe();
+    if (!inIframe) {
+      window.location.assign(loginUrl);
+      return;
     }
 
     let settled = false;
@@ -437,70 +444,54 @@ export function AuthDialog() {
       }
     };
 
-    if (inIframe) {
-      window.addEventListener('message', onMessage);
-      oauthCleanupRef.current = teardown;
+    window.addEventListener('message', onMessage);
+    oauthCleanupRef.current = teardown;
+
+    const width = 520;
+    const height = 660;
+    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+    const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
+
+    const popup = window.open(loginUrl, 'release_today_oauth', features);
+    oauthPopupRef.current = popup;
+
+    if (!popup || popup.closed) {
+      // Keep the message listener & pending state alive so clicking the direct fallback link finishes sign-in
+      clearTimers();
+      oauthPopupRef.current = null;
+      setOauthLoading(null);
+      setFallbackAuthUrl({ provider, url: loginUrl });
+      setErrorMessage(t('oauth_popup_blocked'));
+      return;
     }
 
     try {
-      const authUrl = await AuthRepository.getOAuthUrl(provider, {
-        redirectUri,
-        state,
-        prompt: provider === 'google' ? 'select_account' : undefined,
-      });
-      if (settled) return;
-
-      if (!inIframe) {
-        window.location.assign(authUrl);
-        return;
-      }
-
-      if (!popup || popup.closed) {
-        popup = window.open(authUrl, 'release_today_oauth', features);
-        oauthPopupRef.current = popup;
-      } else {
-        popup.location.href = authUrl;
-      }
-
-      if (!popup || popup.closed) {
-        // Keep the message listener & pending state alive so clicking the fallback link can finish sign-in
-        clearTimers();
-        oauthPopupRef.current = null;
-        setOauthLoading(null);
-        setFallbackAuthUrl({ provider, url: authUrl });
-        setErrorMessage(t('oauth_popup_blocked'));
-        return;
-      }
-
-      try {
-        popup.focus();
-      } catch {
-        // Ignore focus errors
-      }
-
-      pollTimer = window.setInterval(() => {
-        if (settled) return;
-        const currentPopup = oauthPopupRef.current;
-        if (!currentPopup) return;
-        let isClosed = false;
-        try {
-          isClosed = currentPopup.closed;
-        } catch {
-          isClosed = false;
-        }
-        if (!isClosed) return;
-
-        clearTimers();
-        // Give postMessage a short grace window when the callback closes the popup immediately
-        closeGraceTimer = window.setTimeout(() => {
-          if (!settled) {
-            failOAuth(t('oauth_cancelled'));
-          }
-        }, 350);
-      }, 400);
-    } catch (err) {
-      failOAuth(err instanceof AuthApiException ? err.message : t('oauth_failed'));
+      popup.focus();
+    } catch {
+      // Ignore focus errors
     }
+
+    pollTimer = window.setInterval(() => {
+      if (settled) return;
+      const currentPopup = oauthPopupRef.current;
+      if (!currentPopup) return;
+      let isClosed = false;
+      try {
+        isClosed = currentPopup.closed;
+      } catch {
+        isClosed = false;
+      }
+      if (!isClosed) return;
+
+      clearTimers();
+      // Give postMessage a short grace window when the callback closes the popup immediately
+      closeGraceTimer = window.setTimeout(() => {
+        if (!settled) {
+          failOAuth(t('oauth_cancelled'));
+        }
+      }, 350);
+    }, 400);
   };
 
   const handleSignIn = async (e: React.FormEvent) => {

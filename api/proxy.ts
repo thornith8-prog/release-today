@@ -359,6 +359,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     let upstreamRes = await fetch(targetUrl.toString(), fetchInit);
 
     // Follow at most one same-origin redirect (e.g. FastAPI trailing-slash normalization)
+    // or forward external HTTPS Location headers on /auth/ OAuth redirect=true calls
     if (
       upstreamRes.status === 301 ||
       upstreamRes.status === 302 ||
@@ -367,16 +368,32 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     ) {
       const loc = upstreamRes.headers.get('location');
       if (loc) {
-        const redirectUrl = new URL(loc, targetUrl);
-        const redirectRelPath =
-          basePath && redirectUrl.pathname.startsWith(basePath)
-            ? redirectUrl.pathname.slice(basePath.length) || '/'
-            : redirectUrl.pathname;
-        if (
-          redirectUrl.origin === upstreamBase.origin &&
-          isAllowedRelativePath(redirectRelPath, allowedPrefixes)
-        ) {
-          upstreamRes = await fetch(redirectUrl.toString(), fetchInit);
+        try {
+          const redirectUrl = new URL(loc, targetUrl);
+          const redirectRelPath =
+            basePath && redirectUrl.pathname.startsWith(basePath)
+              ? redirectUrl.pathname.slice(basePath.length) || '/'
+              : redirectUrl.pathname;
+          if (
+            redirectUrl.origin === upstreamBase.origin &&
+            isAllowedRelativePath(redirectRelPath, allowedPrefixes) &&
+            !resolvedRelPath.startsWith('/auth/')
+          ) {
+            upstreamRes = await fetch(redirectUrl.toString(), fetchInit);
+          } else if (
+            resolvedRelPath.startsWith('/auth/') &&
+            redirectUrl.protocol === 'https:' &&
+            !isBlockedHost(redirectUrl.hostname)
+          ) {
+            res.statusCode = upstreamRes.status;
+            res.setHeader('Location', redirectUrl.toString());
+            res.setHeader('Cache-Control', 'private, no-store');
+            res.setHeader('Vercel-CDN-Cache-Control', 'private, no-store');
+            res.end();
+            return;
+          }
+        } catch {
+          // Ignore malformed redirect URL
         }
       }
     }

@@ -169,6 +169,23 @@ class AuthRepository {
     return tokenResult;
   }
 
+  static Uri getOAuthRedirectUri(
+    String provider, {
+    required String redirectUri,
+    required String state,
+    String? prompt,
+  }) {
+    final path =
+        provider == 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+    return buildOAuthLoginRedirectUri(
+      apiBase: Env.apiUrl,
+      path: path,
+      redirectUri: redirectUri,
+      state: state,
+      prompt: prompt,
+    );
+  }
+
   static Future<String> getOAuthLoginUrl(
     String provider, {
     required String redirectUri,

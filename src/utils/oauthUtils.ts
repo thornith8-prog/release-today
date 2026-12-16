@@ -111,6 +111,37 @@ export function validateOAuthCallbackInput(params: {
   };
 }
 
+export function buildOAuthLoginRedirectUrl(params: {
+  apiBase: string;
+  path: string;
+  redirectUri: string;
+  state: string;
+  prompt?: string;
+  origin?: string;
+}): string {
+  const normalizedBase = params.apiBase.trim().replace(/\/+$/, '');
+  const normalizedPath = params.path.startsWith('/') ? params.path : `/${params.path}`;
+  const isAbsolute = /^https?:\/\//i.test(normalizedBase);
+  const url = isAbsolute
+    ? new URL(`${normalizedBase}${normalizedPath}`)
+    : new URL(
+        `${normalizedBase}${normalizedPath}`,
+        params.origin || (typeof window !== 'undefined' ? window.location.origin : 'https://www.releasetoday.online'),
+      );
+
+  if (!isAllowedAuthRedirectUrl(url.toString())) {
+    throw new Error('Invalid OAuth endpoint URL.');
+  }
+
+  url.searchParams.set('redirect_uri', params.redirectUri);
+  url.searchParams.set('state', params.state);
+  url.searchParams.set('redirect', 'true');
+  if (params.prompt && params.prompt.trim().length > 0) {
+    url.searchParams.set('prompt', params.prompt.trim());
+  }
+  return url.toString();
+}
+
 export function isEmbeddedInIframe(): boolean {
   if (typeof window === 'undefined') return false;
   try {

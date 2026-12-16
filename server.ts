@@ -12,6 +12,7 @@ import {
   isNegotiablePagePath,
   prefersMarkdown,
 } from './src/utils/markdownNegotiation.ts';
+import { isAllowedAuthRedirectUrl } from './src/utils/oauthUtils.ts';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -450,6 +451,33 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
       },
       (upstreamRes) => {
         const statusCode = upstreamRes.statusCode || 502;
+        if (
+          statusCode >= 300 &&
+          statusCode < 400 &&
+          resolvedRelPath.startsWith('/auth/')
+        ) {
+          const rawLocation = upstreamRes.headers['location'];
+          const loc = Array.isArray(rawLocation) ? rawLocation[0] : rawLocation;
+          if (loc) {
+            try {
+              const redirectUrl = new URL(loc, targetUrl).toString();
+              if (isAllowedAuthRedirectUrl(redirectUrl)) {
+                res.status(statusCode);
+                res.setHeader('Location', redirectUrl);
+                res.setHeader('Cache-Control', 'private, no-store');
+                upstreamRes.resume();
+                res.end();
+                return;
+              }
+            } catch {
+              // Reject malformed redirect header
+            }
+          }
+          upstreamRes.resume();
+          res.status(502).json({ detail: 'Invalid authentication redirect target.' });
+          return;
+        }
+
         res.status(statusCode);
         const ct = upstreamRes.headers['content-type'];
         if (ct) {

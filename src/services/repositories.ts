@@ -53,7 +53,11 @@ import {
 } from '../types/models';
 import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { buildMemorySettingsRequest } from '../utils/memoryUtils';
-import { type OAuthProvider, isAllowedAuthRedirectUrl } from '../utils/oauthUtils';
+import {
+  type OAuthProvider,
+  buildOAuthLoginRedirectUrl,
+  isAllowedAuthRedirectUrl,
+} from '../utils/oauthUtils';
 import { apiClient, type ApiResponse } from './apiClient';
 
 export class AuthApiException extends Error {
@@ -317,6 +321,20 @@ export const AuthRepository = {
       'Could not update password. Please verify your temporary password and try again.',
     );
     return parseTokenEnvelope(body, 'Unexpected password update response from server.');
+  },
+
+  getOAuthRedirectUrl(
+    provider: OAuthProvider,
+    options: { redirectUri: string; state: string; prompt?: string },
+  ): string {
+    const path = provider === 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+    return buildOAuthLoginRedirectUrl({
+      apiBase: Env.apiUrl,
+      path,
+      redirectUri: options.redirectUri,
+      state: options.state,
+      prompt: options.prompt,
+    });
   },
 
   async getOAuthUrl(

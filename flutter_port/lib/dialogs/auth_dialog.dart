@@ -128,14 +128,14 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
           createdAtMs: DateTime.now().millisecondsSinceEpoch,
         ),
       );
-      final authUrl = await AuthRepository.getOAuthLoginUrl(
+      final loginUri = AuthRepository.getOAuthRedirectUri(
         oauthProvider.key,
         redirectUri: redirectUri,
         state: clientState,
         prompt: oauthProvider == OAuthProvider.google ? 'select_account' : null,
       );
       final launched = await launchUrl(
-        Uri.parse(authUrl),
+        loginUri,
         mode: kIsWeb
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
