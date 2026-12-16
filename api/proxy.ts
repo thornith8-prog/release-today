@@ -306,6 +306,10 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     sendJson(res, 403, { detail: 'Forbidden proxy path.' });
     return;
   }
+  if (method === 'GET' && resolvedRelPath.replace(/\/+$/, '') === '/auth/telegram/login') {
+    sendJson(res, 405, { detail: 'Use POST /auth/telegram/login with Telegram Login Widget payload.' });
+    return;
+  }
 
   const headers: Record<string, string> = {
     Accept: 'application/json',

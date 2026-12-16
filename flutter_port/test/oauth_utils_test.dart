@@ -96,23 +96,6 @@ void main() {
   });
 
   group('OAuth & Telegram widget URIs', () {
-    test('buildOAuthLoginRedirectUri always sets redirect=true along with redirect_uri and state', () {
-      final uri = buildOAuthLoginRedirectUri(
-        apiBase: 'https://www.releasetoday.online/api',
-        path: '/auth/google/login',
-        redirectUri: 'https://www.releasetoday.online/auth/callback',
-        state: 'rt_google_123',
-        prompt: 'select_account',
-      );
-      expect(uri.queryParameters['redirect'], 'true');
-      expect(
-        uri.queryParameters['redirect_uri'],
-        'https://www.releasetoday.online/auth/callback',
-      );
-      expect(uri.queryParameters['state'], 'rt_google_123');
-      expect(uri.queryParameters['prompt'], 'select_account');
-    });
-
     test('buildTelegramWidgetAuthUri builds oauth.telegram.org URL', () {
       final uri = buildTelegramWidgetAuthUri(
         botId: '9114263737',

@@ -185,31 +185,6 @@ OAuthCallbackValidationResult validateOAuthCallbackInput({
   );
 }
 
-Uri buildOAuthLoginRedirectUri({
-  required String apiBase,
-  required String path,
-  required String redirectUri,
-  required String state,
-  String? prompt,
-}) {
-  final normalizedBase = apiBase.trim().replaceAll(RegExp(r'/+$'), '');
-  final normalizedPath = path.startsWith('/') ? path : '/$path';
-  final parsed = Uri.parse('$normalizedBase$normalizedPath');
-  if (!isAllowedAuthRedirectUrl(parsed.toString())) {
-    throw const FormatException('Invalid OAuth endpoint URL.');
-  }
-  final query = <String, String>{
-    ...parsed.queryParameters,
-    'redirect_uri': redirectUri,
-    'state': state,
-    'redirect': 'true',
-  };
-  if (prompt != null && prompt.trim().isNotEmpty) {
-    query['prompt'] = prompt.trim();
-  }
-  return parsed.replace(queryParameters: query);
-}
-
 class TelegramWidgetUser {
   const TelegramWidgetUser({
     required this.id,

@@ -344,6 +344,10 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
     res.status(403).json({ detail: 'Forbidden proxy path.' });
     return;
   }
+  if (method === 'GET' && resolvedRelPath.replace(/\/+$/, '') === '/auth/telegram/login') {
+    res.status(405).json({ detail: 'Use POST /auth/telegram/login with Telegram Login Widget payload.' });
+    return;
+  }
 
   const isHttps = targetUrl.protocol === 'https:';
   const transport = isHttps ? https : http;

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildOAuthLoginRedirectUrl,
   createClientOAuthState,
   isAllowedAuthRedirectUrl,
   isPendingOAuthFresh,
@@ -101,36 +100,6 @@ test('validateOAuthCallbackInput validates state, expiry, and errors cleanly', (
     stripOAuthCallbackParamsFromUrl('https://www.releasetoday.online/auth/callback?code=uuid.code.1&state=abc'),
     '/auth/callback',
   );
-});
-
-test('buildOAuthLoginRedirectUrl constructs redirect=true URLs for direct API and proxy paths', () => {
-  const directGoogle = buildOAuthLoginRedirectUrl({
-    apiBase: 'https://news-ai-d115c798.fastapicloud.dev',
-    path: '/auth/google/login',
-    redirectUri: 'https://www.releasetoday.online/auth/callback',
-    state: 'rt_google_abc',
-    prompt: 'select_account',
-  });
-  const gUrl = new URL(directGoogle);
-  assert.equal(gUrl.origin, 'https://news-ai-d115c798.fastapicloud.dev');
-  assert.equal(gUrl.pathname, '/auth/google/login');
-  assert.equal(gUrl.searchParams.get('redirect'), 'true');
-  assert.equal(gUrl.searchParams.get('redirect_uri'), 'https://www.releasetoday.online/auth/callback');
-  assert.equal(gUrl.searchParams.get('state'), 'rt_google_abc');
-  assert.equal(gUrl.searchParams.get('prompt'), 'select_account');
-
-  const proxyTelegram = buildOAuthLoginRedirectUrl({
-    apiBase: '/api',
-    path: '/auth/telegram/login',
-    redirectUri: 'https://www.releasetoday.online/auth/callback',
-    state: 'rt_telegram_xyz',
-    origin: 'https://www.releasetoday.online',
-  });
-  const tUrl = new URL(proxyTelegram);
-  assert.equal(tUrl.origin, 'https://www.releasetoday.online');
-  assert.equal(tUrl.pathname, '/api/auth/telegram/login');
-  assert.equal(tUrl.searchParams.get('redirect'), 'true');
-  assert.equal(tUrl.searchParams.get('prompt'), null);
 });
 
 test('normalizeTelegramWidgetPayload and parseTelegramWidgetFromSearchParams validate Telegram callback objects', () => {
