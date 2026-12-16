@@ -7,6 +7,7 @@ import 'core/translations.dart';
 import 'models/models.dart';
 import 'screens/agent_screen.dart';
 import 'screens/article_detail_screen.dart';
+import 'screens/auth_callback_screen.dart';
 import 'screens/for_fun_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
@@ -155,6 +156,8 @@ class _RootRouter extends StatelessWidget {
       case AppRouteType.telegram:
         page = const TelegramSupportScreen();
         break;
+      case AppRouteType.authCallback:
+        return const AuthCallbackScreen();
       case AppRouteType.notFound:
         page = const NotFoundScreen();
         showBottomSearch = true;

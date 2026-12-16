@@ -613,6 +613,14 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'Reported by {source}. Release Today provides indexing and concise context while linking directly to the primary newsroom report.',
     article_not_found_desc:
       'This story could not be loaded directly right now. You can browse the latest verified coverage or open the shared article link.',
+    continue_with_google: 'Continue with Google',
+    continue_with_telegram: 'Continue with Telegram',
+    or_continue_with_email: 'or continue with email',
+    oauth_connecting: 'Connecting to {provider}…',
+    oauth_popup_blocked:
+      'Popup window was blocked. Please allow popups for this site and try again.',
+    oauth_cancelled: 'Sign-in was cancelled before completion.',
+    oauth_failed: 'Unable to complete sign-in. Please try again.',
   },
   km: {
     app_name: 'Release Today',
@@ -1228,6 +1236,14 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'រាយការណ៍ដោយ {source}។ Release Today ផ្ដល់ការសង្ខេប និងភ្ជាប់ផ្ទាល់ទៅកាន់អត្ថបទដើមរបស់ស្ថាប័នព័ត៌មាន។',
     article_not_found_desc:
       'មិនអាចទាញយកព័ត៌មានលម្អិតបានទេនៅពេលនេះ។ អ្នកអាចរុករកព័ត៌មានថ្មីៗ ឬបើកតំណអត្ថបទដើម។',
+    continue_with_google: 'បន្តជាមួយ Google',
+    continue_with_telegram: 'បន្តជាមួយ Telegram',
+    or_continue_with_email: 'ឬបន្តជាមួយអ៊ីមែល',
+    oauth_connecting: 'កំពុងភ្ជាប់ទៅ {provider}…',
+    oauth_popup_blocked:
+      'ផ្ទាំងលេចឡើងត្រូវបានទប់ស្កាត់។ សូមអនុញ្ញាតផ្ទាំងលេចឡើងសម្រាប់គេហទំព័រនេះ ហើយព្យាយាមម្ដងទៀត។',
+    oauth_cancelled: 'ការចូលគណនីត្រូវបានបោះបង់មុនពេលបញ្ចប់។',
+    oauth_failed: 'មិនអាចបញ្ចប់ការចូលគណនីបានទេ។ សូមព្យាយាមម្ដងទៀត។',
   },
 };
 

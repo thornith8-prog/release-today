@@ -57,6 +57,9 @@ const TermPage = lazy(() =>
 const PrivacyPage = lazy(() =>
   import('./pages/SettingsPages').then((m) => ({ default: m.PrivacyPage })),
 );
+const AuthCallbackPage = lazy(() =>
+  import('./pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })),
+);
 
 function RouteLoadingFallback() {
   return (
@@ -162,6 +165,45 @@ function SpeedInsightsTracker() {
   return <SpeedInsights route={route} />;
 }
 
+function AppRoutes() {
+  const location = useLocation();
+  if (location.pathname === '/auth/callback' || location.pathname === '/auth/callback/') {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <AuthCallbackPage />
+      </Suspense>
+    );
+  }
+
+  return (
+    <AppShell>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/more" element={<MorePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/what-we-do" element={<WhatWeDoPage />} />
+          <Route path="/terms" element={<TermPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/search" element={<KeyedSearchResults />} />
+          <Route
+            path="/topics/:topicId/entries"
+            element={<KeyedTopicResults />}
+          />
+          <Route path="/article/:id" element={<ArticleDetailPage />} />
+          <Route path="/telegram-support" element={<TelegramSupportPage />} />
+          <Route path="/agent" element={<AgentPage />} />
+          <Route path="/for-fun" element={<ForFunPage />} />
+          <Route path="/meeting" element={<MeetingPage />} />
+          <Route path="/memory" element={<MemoryPage />} />
+          <Route path="/settings" element={<SettingPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </AppShell>
+  );
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -170,31 +212,7 @@ export function App() {
         <SeoManager />
         <AnalyticsTracker />
         {import.meta.env.PROD && <SpeedInsightsTracker />}
-        <AppShell>
-          <Suspense fallback={<RouteLoadingFallback />}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/more" element={<MorePage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/what-we-do" element={<WhatWeDoPage />} />
-              <Route path="/terms" element={<TermPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/search" element={<KeyedSearchResults />} />
-              <Route
-                path="/topics/:topicId/entries"
-                element={<KeyedTopicResults />}
-              />
-              <Route path="/article/:id" element={<ArticleDetailPage />} />
-              <Route path="/telegram-support" element={<TelegramSupportPage />} />
-              <Route path="/agent" element={<AgentPage />} />
-              <Route path="/for-fun" element={<ForFunPage />} />
-              <Route path="/meeting" element={<MeetingPage />} />
-              <Route path="/memory" element={<MemoryPage />} />
-              <Route path="/settings" element={<SettingPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </AppShell>
+        <AppRoutes />
       </AppProvider>
     </BrowserRouter>
   );

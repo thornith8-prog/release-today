@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../utils/cache_utils.dart';
+import '../utils/oauth_utils.dart';
 import '../utils/region_utils.dart';
 import 'translations.dart';
 
@@ -59,6 +60,7 @@ class AuthStorage {
   static const _kUserJson = 'auth_user_json';
   static const _kMustChangePassword = 'auth_must_change_password';
   static const _kProvider = 'auth_provider';
+  static const _kPendingOAuth = 'auth_oauth_pending';
 
   static String? get accessToken {
     final val = AppStorage.prefs.getString(_kAccessToken)?.trim();
@@ -166,6 +168,24 @@ class AuthStorage {
     }
   }
 
+  static Future<void> savePendingOAuth(PendingOAuthRequest pending) async {
+    await AppStorage.prefs.setString(_kPendingOAuth, jsonEncode(pending.toJson()));
+  }
+
+  static PendingOAuthRequest? readPendingOAuth() {
+    final raw = AppStorage.prefs.getString(_kPendingOAuth);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return PendingOAuthRequest.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> clearPendingOAuth() async {
+    await AppStorage.prefs.remove(_kPendingOAuth);
+  }
+
   static Future<void> clear() async {
     final p = AppStorage.prefs;
     await p.remove(_kAccessToken);
@@ -173,6 +193,7 @@ class AuthStorage {
     await p.remove(_kUserJson);
     await p.remove(_kMustChangePassword);
     await p.remove(_kProvider);
+    await p.remove(_kPendingOAuth);
   }
 }
 

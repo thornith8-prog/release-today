@@ -388,6 +388,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     }
     const hasAuthHeaders = Boolean(headers['Authorization'] || headers['X-User-Id']);
     const isPrivateUserRoute =
+      resolvedRelPath.startsWith('/auth/') ||
       resolvedRelPath === '/memory' ||
       resolvedRelPath.startsWith('/memory/') ||
       resolvedRelPath === '/user-prompts' ||

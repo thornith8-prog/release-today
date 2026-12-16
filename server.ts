@@ -119,6 +119,10 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_ARTICLES_PATH',
   'NEWS_API_USER_PROMPTS_PATH',
   'VITE_NEWS_API_USER_PROMPTS_PATH',
+  'NEWS_API_GOOGLE_LOGIN_PATH',
+  'VITE_NEWS_API_GOOGLE_LOGIN_PATH',
+  'NEWS_API_TELEGRAM_LOGIN_PATH',
+  'VITE_NEWS_API_TELEGRAM_LOGIN_PATH',
 ];
 
 function getAllowedPrefixes(): string[] {
@@ -483,6 +487,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
           method !== 'GET' ||
           hasAuthHeader ||
           hasUserIdHeader ||
+          resolvedRelPath.startsWith('/auth/') ||
           resolvedRelPath === '/memory' ||
           resolvedRelPath.startsWith('/memory/') ||
           resolvedRelPath === '/user-prompts' ||
@@ -561,6 +566,7 @@ const STATIC_COMPRESSIBLE_MIME: Record<string, string> = {
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
   const sitemapHandler = createLazyHandler(() => import('./api/sitemap.ts'));

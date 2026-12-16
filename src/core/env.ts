@@ -66,6 +66,14 @@ export const Env = {
     import.meta.env.VITE_NEWS_API_SET_NEW_PASSWORD_PATH,
     '/auth/set-new-password',
   ),
+  googleLoginPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_GOOGLE_LOGIN_PATH,
+    '/auth/google/login',
+  ),
+  telegramLoginPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_TELEGRAM_LOGIN_PATH,
+    '/auth/telegram/login',
+  ),
   topicsPath: cleanEnv(import.meta.env.VITE_NEWS_API_TOPICS_PATH, '/search-topic/topics'),
   settingsPath: cleanEnv(import.meta.env.VITE_NEWS_API_SETTINGS_PATH, '/settings'),
   profilePath: cleanEnv(import.meta.env.VITE_NEWS_API_PROFILE_PATH, '/profile'),

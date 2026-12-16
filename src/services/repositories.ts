@@ -53,6 +53,7 @@ import {
 } from '../types/models';
 import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { buildMemorySettingsRequest } from '../utils/memoryUtils';
+import { type OAuthProvider, isAllowedAuthRedirectUrl } from '../utils/oauthUtils';
 import { apiClient, type ApiResponse } from './apiClient';
 
 export class AuthApiException extends Error {
@@ -316,6 +317,48 @@ export const AuthRepository = {
       'Could not update password. Please verify your temporary password and try again.',
     );
     return parseTokenEnvelope(body, 'Unexpected password update response from server.');
+  },
+
+  async getOAuthUrl(
+    provider: OAuthProvider,
+    options: { redirectUri: string; state: string; prompt?: string },
+  ): Promise<string> {
+    const path = provider === 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+    const query: Record<string, string | boolean> = {
+      redirect_uri: options.redirectUri,
+      state: options.state,
+      redirect: false,
+    };
+    if (options.prompt) {
+      query.prompt = options.prompt;
+    }
+    const res = await apiClient.get(path, query);
+    const body = unwrapAuthResponse(
+      res,
+      `Unable to start ${provider === 'google' ? 'Google' : 'Telegram'} sign-in.`,
+    );
+    const dataMap = asMap(body.data) ?? body;
+    const authUrl = typeof dataMap.auth_url === 'string' ? dataMap.auth_url.trim() : '';
+    if (!isAllowedAuthRedirectUrl(authUrl)) {
+      throw new AuthApiException('Invalid authorization URL returned by auth server.', res.status);
+    }
+    return authUrl;
+  },
+
+  async exchangeOAuthCode(
+    provider: OAuthProvider,
+    options: { code: string; redirectUri: string },
+  ): Promise<AuthTokenResult> {
+    const path = provider === 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+    const res = await apiClient.post(path, {
+      code: options.code.trim(),
+      redirect_uri: options.redirectUri,
+    });
+    const body = unwrapAuthResponse(
+      res,
+      `Could not complete ${provider === 'google' ? 'Google' : 'Telegram'} sign-in.`,
+    );
+    return parseTokenEnvelope(body, 'Unexpected OAuth authentication response from server.');
   },
 };
 

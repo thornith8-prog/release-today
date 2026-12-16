@@ -12,6 +12,7 @@ import {
   parseCacheEnvelope,
   serializeCacheEnvelope,
 } from '../utils/cacheUtils';
+import type { PendingOAuthRequest } from '../utils/oauthUtils';
 import { detectBrowserRegionLanguage } from '../utils/regionUtils';
 
 const memoryFallback = new Map<string, string>();
@@ -50,6 +51,8 @@ const KEYS = {
   tokenType: 'auth.token_type',
   expiresAt: 'auth.expires_at',
   user: 'auth.user',
+  provider: 'auth.provider',
+  pendingOAuth: 'auth.oauth_pending',
   language: 'app.language_code.v2',
   explicitLanguage: 'app.language_explicit.v1',
   regionLanguage: 'app.region_language.v1',
@@ -67,6 +70,7 @@ export const AuthStorage = {
     refreshToken?: string | null;
     tokenType?: string;
     expiresInSeconds?: number;
+    provider?: string;
   }): void {
     writeRaw(KEYS.accessToken, params.accessToken);
     if (params.refreshToken) {
@@ -77,10 +81,17 @@ export const AuthStorage = {
     if (params.tokenType) {
       writeRaw(KEYS.tokenType, params.tokenType);
     }
+    if (params.provider) {
+      writeRaw(KEYS.provider, params.provider);
+    }
     if (params.expiresInSeconds && params.expiresInSeconds > 0) {
       const expiresAt = new Date(Date.now() + params.expiresInSeconds * 1000).toISOString();
       writeRaw(KEYS.expiresAt, expiresAt);
     }
+  },
+
+  get provider(): string {
+    return readRaw(KEYS.provider) || 'email';
   },
 
   get accessToken(): string | null {
@@ -146,6 +157,35 @@ export const AuthStorage = {
   clear(): void {
     this.clearTokens();
     removeRaw(KEYS.user);
+    removeRaw(KEYS.provider);
+  },
+
+  savePendingOAuth(req: PendingOAuthRequest): void {
+    writeRaw(KEYS.pendingOAuth, JSON.stringify(req));
+  },
+
+  readPendingOAuth(): PendingOAuthRequest | null {
+    const raw = readRaw(KEYS.pendingOAuth);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<PendingOAuthRequest> | null;
+      if (
+        !parsed ||
+        (parsed.provider !== 'google' && parsed.provider !== 'telegram') ||
+        typeof parsed.state !== 'string' ||
+        typeof parsed.redirectUri !== 'string' ||
+        typeof parsed.createdAt !== 'number'
+      ) {
+        return null;
+      }
+      return parsed as PendingOAuthRequest;
+    } catch {
+      return null;
+    }
+  },
+
+  clearPendingOAuth(): void {
+    removeRaw(KEYS.pendingOAuth);
   },
 };
 

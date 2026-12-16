@@ -123,6 +123,10 @@ interface AppContextValue {
   sessionExpiredNotice: string | null;
   clearSessionExpiredNotice: () => void;
   loginWithEmail: (username: string, password: string) => Promise<AuthTokenResult>;
+  completeOAuthCodeLogin: (
+    provider: 'google' | 'telegram',
+    options: { code: string; redirectUri: string },
+  ) => Promise<AuthTokenResult>;
   completeForcedPasswordChange: (
     currentPassword: string,
     newPassword: string,
@@ -270,7 +274,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     return {
       name: getAuthDisplayName(stored),
-      provider: 'email',
+      provider: AuthStorage.provider,
       userId: stored.userId,
       email: stored.email,
       isVerified: stored.isVerified,
@@ -515,9 +519,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [loadTopics, mustChangePassword, sessionVerified, syncUserProfile, user]);
 
   // Auth methods
-  const loginWithEmail = useCallback(
-    async (username: string, password: string): Promise<AuthTokenResult> => {
-      const tokenResult = await AuthRepository.login(username, password);
+  const applyAuthTokenResult = useCallback(
+    (
+      tokenResult: AuthTokenResult,
+      provider: 'email' | 'google' | 'telegram',
+      tempPassword?: string,
+    ): AuthTokenResult => {
       const requiresChange = Boolean(
         tokenResult.mustChangePassword || tokenResult.user.mustChangePassword,
       );
@@ -528,6 +535,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshToken: tokenResult.refreshToken ?? null,
         tokenType: tokenResult.tokenType,
         expiresInSeconds: tokenResult.expiresIn,
+        provider,
       });
       const userSummary = {
         ...tokenResult.user,
@@ -539,7 +547,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSessionVerified(true);
       setSessionExpiredNotice(null);
       setMustChangePassword(requiresChange);
-      setPendingTempPassword(requiresChange ? password : '');
+      setPendingTempPassword(requiresChange ? (tempPassword ?? '') : '');
       if (requiresChange) {
         setProfileDialogOpen(false);
         setTopics([]);
@@ -547,7 +555,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       setUser({
         name: getAuthDisplayName(userSummary),
-        provider: 'email',
+        provider,
         userId: userSummary.userId,
         email: userSummary.email,
         isVerified: userSummary.isVerified,
@@ -561,6 +569,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     },
     [],
+  );
+
+  const loginWithEmail = useCallback(
+    async (username: string, password: string): Promise<AuthTokenResult> => {
+      const tokenResult = await AuthRepository.login(username, password);
+      return applyAuthTokenResult(tokenResult, 'email', password);
+    },
+    [applyAuthTokenResult],
+  );
+
+  const completeOAuthCodeLogin = useCallback(
+    async (
+      provider: 'google' | 'telegram',
+      options: { code: string; redirectUri: string },
+    ): Promise<AuthTokenResult> => {
+      const tokenResult = await AuthRepository.exchangeOAuthCode(provider, options);
+      return applyAuthTokenResult(tokenResult, provider);
+    },
+    [applyAuthTokenResult],
   );
 
   const completeForcedPasswordChange = useCallback(
@@ -1377,6 +1404,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       loginWithEmail,
+      completeOAuthCodeLogin,
       completeForcedPasswordChange,
       registerWithEmail,
       verifyEmailOtp,
@@ -1441,6 +1469,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       loginWithEmail,
+      completeOAuthCodeLogin,
       completeForcedPasswordChange,
       registerWithEmail,
       verifyEmailOtp,

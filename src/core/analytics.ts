@@ -46,13 +46,13 @@ export function initAnalytics(): boolean {
   }
 
   const encodedId = encodeURIComponent(measurementId);
-  const existingScript =
+  const existingGtagScript =
     document.getElementById(GA_SCRIPT_ID) ||
     document.querySelector<HTMLScriptElement>(
-      `script[src*="googletagmanager.com/gtag/js?id=${encodedId}"]`,
+      'script[src*="googletagmanager.com/gtag/js"]',
     );
 
-  if (!existingScript) {
+  if (!existingGtagScript) {
     const script = document.createElement('script');
     script.id = GA_SCRIPT_ID;
     script.async = true;
@@ -60,6 +60,14 @@ export function initAnalytics(): boolean {
     document.head.appendChild(script);
 
     window.gtag('js', new Date());
+    window.gtag('config', measurementId, {
+      send_page_view: false,
+      cookie_flags:
+        window.location.protocol === 'https:'
+          ? 'SameSite=None;Secure'
+          : 'SameSite=Lax',
+    });
+  } else if (measurementId !== 'G-TR6NPLTXQV') {
     window.gtag('config', measurementId, {
       send_page_view: false,
       cookie_flags:

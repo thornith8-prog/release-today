@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/storage.dart';
@@ -11,6 +12,7 @@ import '../services/repositories.dart';
 import '../utils/article_feed_utils.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/image_utils.dart';
+import '../utils/oauth_utils.dart';
 import '../utils/region_utils.dart';
 
 enum AppRouteType {
@@ -28,6 +30,7 @@ enum AppRouteType {
   terms,
   privacy,
   telegram,
+  authCallback,
   notFound,
 }
 
@@ -234,6 +237,21 @@ class AppState extends ChangeNotifier {
     _user = AuthStorage.currentAppUser;
     if (_user?.mustChangePassword == true) {
       _forcePasswordDialogOpen = true;
+    }
+
+    if (kIsWeb) {
+      final path = Uri.base.path.toLowerCase();
+      final params = Uri.base.queryParameters;
+      final isOAuthCallbackPath =
+          path == '/auth/callback' || path == '/auth/callback/';
+      final hasOAuthStateParams = params.containsKey('code') &&
+          parseOAuthProviderFromState(params['state']) != null;
+      if (isOAuthCallbackPath || hasOAuthStateParams) {
+        _navCounter += 1;
+        _routeStack
+          ..clear()
+          ..add(AppRoute(type: AppRouteType.authCallback, navKey: _navCounter));
+      }
     }
 
     // SWR instant hydration from local cache filtered by active language
@@ -644,6 +662,21 @@ class AppState extends ChangeNotifier {
       unawaited(refreshAds(silent: true));
     }
     _safeNotify();
+  }
+
+  Future<AuthTokenResult> completeOAuthCodeLogin(
+    OAuthProvider provider, {
+    required String code,
+    required String redirectUri,
+  }) async {
+    final result = await AuthRepository.exchangeOAuthCode(
+      provider.key,
+      code: code,
+      redirectUri: redirectUri,
+    );
+    handleAuthSuccess(result);
+    goHome();
+    return result;
   }
 
   void handlePasswordChanged(AuthTokenResult result) {

@@ -158,6 +158,38 @@ class Env {
     '/auth/set-new-password',
   );
 
+  static final String googleLoginPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_GOOGLE_LOGIN_PATH',
+      defaultValue: '',
+    ),
+    '/auth/google/login',
+  );
+
+  static final String telegramLoginPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_TELEGRAM_LOGIN_PATH',
+      defaultValue: '',
+    ),
+    '/auth/telegram/login',
+  );
+
+  static final String googleCallbackPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_GOOGLE_CALLBACK_PATH',
+      defaultValue: '',
+    ),
+    '/auth/google/callback',
+  );
+
+  static final String telegramCallbackPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_TELEGRAM_CALLBACK_PATH',
+      defaultValue: '',
+    ),
+    '/auth/telegram/callback',
+  );
+
   static final String topicsPath = _clean(
     const String.fromEnvironment('NEWS_API_TOPICS_PATH', defaultValue: ''),
     '/search-topic/topics',

@@ -605,6 +605,13 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'setting_coming_soon_desc':
         'Workspace preferences and notification controls are on the way. In the meantime, you can customize your feed in Memory or update your details in User profile.',
     'setting_open_memory': 'Open Memory',
+    'continue_with_google': 'Continue with Google',
+    'continue_with_telegram': 'Continue with Telegram',
+    'or_continue_with_email': 'or continue with email',
+    'oauth_connecting': 'Connecting to {provider}…',
+    'oauth_failed': 'Unable to complete sign-in. Please try again.',
+    'oauth_browser_opened':
+        'Finish signing in using your browser and return to Release Today.',
   },
   LanguageCode.km: {
     'app_name': 'Release Today',
@@ -1200,6 +1207,13 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'setting_coming_soon_desc':
         'ការកំណត់កម្មវិធី និងការគ្រប់គ្រងការជូនដំណឹងបន្ថែម កំពុងត្រូវបានអភិវឌ្ឍ។ ក្នុងអំឡុងពេលនេះ អ្នកអាចកែសម្រួលការណែនាំផ្ទាល់ខ្លួននៅក្នុង ការចងចាំ ឬកែប្រែព័ត៌មាននៅក្នុង ប្រវត្តិរូបអ្នកប្រើប្រាស់។',
     'setting_open_memory': 'បើកការចងចាំ',
+    'continue_with_google': 'បន្តជាមួយ Google',
+    'continue_with_telegram': 'បន្តជាមួយ Telegram',
+    'or_continue_with_email': 'ឬបន្តជាមួយអ៊ីមែល',
+    'oauth_connecting': 'កំពុងភ្ជាប់ទៅ {provider}…',
+    'oauth_failed': 'មិនអាចបញ្ចប់ការចូលគណនីបានទេ។ សូមព្យាយាមម្ដងទៀត។',
+    'oauth_browser_opened':
+        'សូមបញ្ចប់ការចូលគណនីនៅក្នុងកម្មវិធីរុករករបស់អ្នក ហើយត្រឡប់មក Release Today វិញ។',
   },
 };
 

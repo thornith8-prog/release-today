@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
   Lock,
@@ -11,7 +12,50 @@ import {
   X,
 } from 'lucide-react';
 import { type AuthDialogMode, useApp } from '../context/AppContext';
-import { AuthApiException } from '../services/repositories';
+import { AuthStorage } from '../core/storage';
+import { AuthApiException, AuthRepository } from '../services/repositories';
+import {
+  type OAuthProvider,
+  type PendingOAuthRequest,
+  createClientOAuthState,
+  isEmbeddedInIframe,
+  validateOAuthCallbackInput,
+} from '../utils/oauthUtils';
+
+function GoogleBrandIcon() {
+  return (
+    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
+function TelegramBrandIcon() {
+  return (
+    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#229ED9" />
+      <path
+        fill="#FFFFFF"
+        d="M17.34 7.42 15.27 17.2c-.15.69-.56.86-1.14.53l-3.16-2.33-1.52 1.46c-.17.17-.31.31-.64.31l.23-3.21 5.85-5.29c.25-.23-.06-.35-.39-.13l-7.23 4.55-3.11-.97c-.68-.21-.69-.68.14-1l12.16-4.69c.56-.2 1.05.14.88 1Z"
+      />
+    </svg>
+  );
+}
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -63,6 +107,7 @@ export function AuthDialog() {
     sessionExpiredNotice,
     clearSessionExpiredNotice,
     loginWithEmail,
+    completeOAuthCodeLogin,
     registerWithEmail,
     verifyEmailOtp,
     resendVerificationOtp,
@@ -79,6 +124,11 @@ export function AuthDialog() {
   const [obscurePassword, setObscurePassword] = useState(true);
   const [obscureConfirm, setObscureConfirm] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
+  const [fallbackAuthUrl, setFallbackAuthUrl] = useState<{
+    provider: OAuthProvider;
+    url: string;
+  } | null>(null);
   const [isResending, setIsResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -91,6 +141,14 @@ export function AuthDialog() {
 
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const timerRef = useRef<number | null>(null);
+  const oauthPopupRef = useRef<Window | null>(null);
+  const oauthCleanupRef = useRef<(() => void) | null>(null);
+  const pendingOAuthRef = useRef<PendingOAuthRequest | null>(null);
+
+  const cleanupOAuthListeners = useCallback(() => {
+    oauthCleanupRef.current?.();
+    oauthCleanupRef.current = null;
+  }, []);
 
   useEffect(() => {
     if (authDialogOpen) {
@@ -103,26 +161,34 @@ export function AuthDialog() {
       setConfirmPassword('');
       setOtpDigits(Array(OTP_LENGTH).fill(''));
       setResendSeconds(0);
+      setOauthLoading(null);
+      setFallbackAuthUrl(null);
+      pendingOAuthRef.current = null;
+    } else {
+      cleanupOAuthListeners();
+      setFallbackAuthUrl(null);
+      pendingOAuthRef.current = null;
     }
     return () => {
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current);
         timerRef.current = null;
       }
+      cleanupOAuthListeners();
     };
-  }, [authDialogOpen, authDialogMode, sessionExpiredNotice]);
+  }, [authDialogOpen, authDialogMode, sessionExpiredNotice, cleanupOAuthListeners]);
 
   useEffect(() => {
     if (!authDialogOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting && !isResending) {
+      if (e.key === 'Escape' && !isSubmitting && !isResending && !oauthLoading) {
         clearSessionExpiredNotice();
         closeAuthDialog();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [authDialogOpen, isSubmitting, isResending, clearSessionExpiredNotice, closeAuthDialog]);
+  }, [authDialogOpen, isSubmitting, isResending, oauthLoading, clearSessionExpiredNotice, closeAuthDialog]);
 
   if (!authDialogOpen) return null;
 
@@ -150,6 +216,7 @@ export function AuthDialog() {
     setMode(nextMode);
     setErrorMessage(null);
     setInfoMessage(info ?? null);
+    setFallbackAuthUrl(null);
     setFieldErrors({});
     if (nextMode === 'verifyCode') {
       setOtpDigits(Array(OTP_LENGTH).fill(''));
@@ -208,8 +275,232 @@ export function AuthDialog() {
   };
 
   const handleClose = () => {
+    cleanupOAuthListeners();
+    try {
+      if (oauthPopupRef.current && !oauthPopupRef.current.closed) {
+        oauthPopupRef.current.close();
+      }
+    } catch {
+      // Ignore cross-origin close restrictions
+    }
+    oauthPopupRef.current = null;
+    pendingOAuthRef.current = null;
+    AuthStorage.clearPendingOAuth();
+    setFallbackAuthUrl(null);
+    setOauthLoading(null);
     clearSessionExpiredNotice();
     closeAuthDialog();
+  };
+
+  const handleOAuthSignIn = async (provider: OAuthProvider) => {
+    if (isSubmitting || isResending || oauthLoading) return;
+    cleanupOAuthListeners();
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setFallbackAuthUrl(null);
+    setOauthLoading(provider);
+
+    const state = createClientOAuthState(provider);
+    const redirectUri = `${window.location.origin}/auth/callback`;
+    const pending: PendingOAuthRequest = {
+      provider,
+      state,
+      redirectUri,
+      createdAt: Date.now(),
+    };
+    pendingOAuthRef.current = pending;
+    AuthStorage.savePendingOAuth(pending);
+
+    const inIframe = isEmbeddedInIframe();
+    let popup: Window | null = null;
+    const width = 520;
+    const height = 660;
+    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+    const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
+
+    if (inIframe) {
+      // Pre-open synchronously inside click handler so browser popup blockers allow navigation
+      popup = window.open('about:blank', 'release_today_oauth', features);
+      oauthPopupRef.current = popup;
+    }
+
+    let settled = false;
+    let pollTimer: number | null = null;
+    let closeGraceTimer: number | null = null;
+
+    const clearTimers = () => {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (closeGraceTimer !== null) {
+        window.clearTimeout(closeGraceTimer);
+        closeGraceTimer = null;
+      }
+    };
+
+    const teardown = () => {
+      window.removeEventListener('message', onMessage);
+      clearTimers();
+    };
+
+    const closePopupIfOpen = () => {
+      try {
+        if (oauthPopupRef.current && !oauthPopupRef.current.closed) {
+          oauthPopupRef.current.close();
+        }
+      } catch {
+        // Ignore cross-origin close restrictions
+      }
+      oauthPopupRef.current = null;
+    };
+
+    const failOAuth = (message: string) => {
+      if (settled) return;
+      settled = true;
+      teardown();
+      oauthCleanupRef.current = null;
+      pendingOAuthRef.current = null;
+      AuthStorage.clearPendingOAuth();
+      closePopupIfOpen();
+      setOauthLoading(null);
+      setErrorMessage(message);
+    };
+
+    const completeFromCallbackPayload = async (payload: {
+      code?: unknown;
+      state?: unknown;
+      error?: unknown;
+      errorDescription?: unknown;
+    }) => {
+      if (settled) return;
+      settled = true;
+      teardown();
+      oauthCleanupRef.current = null;
+      closePopupIfOpen();
+
+      const validation = validateOAuthCallbackInput({
+        code: typeof payload.code === 'string' ? payload.code : null,
+        state: typeof payload.state === 'string' ? payload.state : null,
+        error: typeof payload.error === 'string' ? payload.error : null,
+        errorDescription:
+          typeof payload.errorDescription === 'string' ? payload.errorDescription : null,
+        pending: pendingOAuthRef.current,
+      });
+
+      pendingOAuthRef.current = null;
+      AuthStorage.clearPendingOAuth();
+      setFallbackAuthUrl(null);
+
+      if (!validation.ok) {
+        setOauthLoading(null);
+        setErrorMessage(validation.error);
+        return;
+      }
+
+      setOauthLoading(validation.provider);
+      try {
+        const tokenResult = await completeOAuthCodeLogin(validation.provider, {
+          code: validation.code,
+          redirectUri: validation.redirectUri,
+        });
+        clearSessionExpiredNotice();
+        closeAuthDialog();
+        showToast(
+          tokenResult.mustChangePassword
+            ? t('temp_password_change_required_toast')
+            : t('signed_in_successfully'),
+        );
+      } catch (err) {
+        setErrorMessage(
+          err instanceof AuthApiException ? err.message : t('oauth_failed'),
+        );
+      } finally {
+        setOauthLoading(null);
+      }
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (oauthPopupRef.current && event.source !== oauthPopupRef.current) return;
+      const data = event.data as {
+        type?: unknown;
+        code?: unknown;
+        state?: unknown;
+        error?: unknown;
+        errorDescription?: unknown;
+      } | null;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'OAUTH_CALLBACK') {
+        void completeFromCallbackPayload(data);
+      }
+    };
+
+    if (inIframe) {
+      window.addEventListener('message', onMessage);
+      oauthCleanupRef.current = teardown;
+    }
+
+    try {
+      const authUrl = await AuthRepository.getOAuthUrl(provider, {
+        redirectUri,
+        state,
+        prompt: provider === 'google' ? 'select_account' : undefined,
+      });
+      if (settled) return;
+
+      if (!inIframe) {
+        window.location.assign(authUrl);
+        return;
+      }
+
+      if (!popup || popup.closed) {
+        popup = window.open(authUrl, 'release_today_oauth', features);
+        oauthPopupRef.current = popup;
+      } else {
+        popup.location.href = authUrl;
+      }
+
+      if (!popup || popup.closed) {
+        // Keep the message listener & pending state alive so clicking the fallback link can finish sign-in
+        clearTimers();
+        oauthPopupRef.current = null;
+        setOauthLoading(null);
+        setFallbackAuthUrl({ provider, url: authUrl });
+        setErrorMessage(t('oauth_popup_blocked'));
+        return;
+      }
+
+      try {
+        popup.focus();
+      } catch {
+        // Ignore focus errors
+      }
+
+      pollTimer = window.setInterval(() => {
+        if (settled) return;
+        const currentPopup = oauthPopupRef.current;
+        if (!currentPopup) return;
+        let isClosed = false;
+        try {
+          isClosed = currentPopup.closed;
+        } catch {
+          isClosed = false;
+        }
+        if (!isClosed) return;
+
+        clearTimers();
+        // Give postMessage a short grace window when the callback closes the popup immediately
+        closeGraceTimer = window.setTimeout(() => {
+          if (!settled) {
+            failOAuth(t('oauth_cancelled'));
+          }
+        }, 350);
+      }, 400);
+    } catch (err) {
+      failOAuth(err instanceof AuthApiException ? err.message : t('oauth_failed'));
+    }
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -337,12 +628,13 @@ export function AuthDialog() {
 
   const isSignUp = mode === 'signUp';
   const hasValidEmail = email.trim().length > 0 && isValidEmail(email);
+  const busy = isSubmitting || oauthLoading !== null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting && !isResending) {
+        if (e.target === e.currentTarget && !busy && !isResending) {
           handleClose();
         }
       }}
@@ -478,14 +770,67 @@ export function AuthDialog() {
               {isSignUp ? t('sign_up_desc') : t('welcome_back')}
             </p>
 
-            {(errorMessage || infoMessage) && (
+            {(errorMessage || infoMessage || fallbackAuthUrl) && (
               <div className="mt-4 space-y-2">
                 {errorMessage && <StatusBanner message={errorMessage} isError />}
                 {infoMessage && <StatusBanner message={infoMessage} isError={false} />}
+                {fallbackAuthUrl && (
+                  <a
+                    href={fallbackAuthUrl.url}
+                    target="_blank"
+                    rel="opener"
+                    className="flex items-center justify-center gap-2 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] px-3.5 py-2.5 text-sm font-semibold text-[var(--color-badge)] hover:opacity-90"
+                  >
+                    <span>
+                      {fallbackAuthUrl.provider === 'google'
+                        ? t('continue_with_google')
+                        : t('continue_with_telegram')}
+                    </span>
+                    <ExternalLink className="h-4 w-4 shrink-0" />
+                  </a>
+                )}
               </div>
             )}
 
-            <div className="mt-5 space-y-3.5">
+            <div className="mt-5 flex flex-col gap-2.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleOAuthSignIn('google')}
+                className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
+              >
+                {oauthLoading === 'google' ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent" />
+                ) : (
+                  <GoogleBrandIcon />
+                )}
+                <span>{t('continue_with_google')}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleOAuthSignIn('telegram')}
+                className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
+              >
+                {oauthLoading === 'telegram' ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent" />
+                ) : (
+                  <TelegramBrandIcon />
+                )}
+                <span>{t('continue_with_telegram')}</span>
+              </button>
+            </div>
+
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-[var(--color-line)]" />
+              <span className="text-[11.5px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
+                {t('or_continue_with_email')}
+              </span>
+              <div className="h-px flex-1 bg-[var(--color-line)]" />
+            </div>
+
+            <div className="space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
                   {t('email_address')}
@@ -495,7 +840,7 @@ export function AuthDialog() {
                   <input
                     type="email"
                     autoComplete="email"
-                    disabled={isSubmitting}
+                    disabled={busy}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('hint_email')}
@@ -520,7 +865,7 @@ export function AuthDialog() {
                   <input
                     type={obscurePassword ? 'password' : 'text'}
                     autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                    disabled={isSubmitting}
+                    disabled={busy}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={
@@ -562,7 +907,7 @@ export function AuthDialog() {
                     <input
                       type={obscureConfirm ? 'password' : 'text'}
                       autoComplete="new-password"
-                      disabled={isSubmitting}
+                      disabled={busy}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder={t('hint_confirm_password')}
@@ -596,7 +941,7 @@ export function AuthDialog() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={busy}
               className="mt-5 flex h-[46px] items-center justify-center rounded-full bg-[var(--color-ink)] text-[15px] font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
@@ -612,7 +957,7 @@ export function AuthDialog() {
               <div className="mt-2.5 flex justify-end">
                 <button
                   type="button"
-                  disabled={isSubmitting}
+                  disabled={busy}
                   onClick={() => switchMode('verifyCode')}
                   className="text-[13px] font-medium text-[var(--color-badge)] hover:underline cursor-pointer"
                 >
@@ -627,7 +972,7 @@ export function AuthDialog() {
               </span>
               <button
                 type="button"
-                disabled={isSubmitting}
+                disabled={busy}
                 onClick={() => switchMode(isSignUp ? 'signIn' : 'signUp')}
                 className="font-bold text-[var(--color-badge)] hover:underline cursor-pointer"
               >

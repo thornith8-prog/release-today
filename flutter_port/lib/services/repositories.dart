@@ -8,6 +8,7 @@ import '../core/storage.dart';
 import '../models/models.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/memory_utils.dart';
+import '../utils/oauth_utils.dart';
 import '../utils/profile_utils.dart';
 import '../utils/region_utils.dart';
 import 'api_client.dart';
@@ -165,6 +166,68 @@ class AuthRepository {
     } else {
       await AuthStorage.setMustChangePassword(false);
     }
+    return tokenResult;
+  }
+
+  static Future<String> getOAuthLoginUrl(
+    String provider, {
+    required String redirectUri,
+    String? state,
+    String? prompt,
+  }) async {
+    final path =
+        provider == 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+    final res = await ApiClient.get(
+      path,
+      includeAuth: false,
+      deduplicate: false,
+      query: {
+        'redirect_uri': redirectUri,
+        'redirect': false,
+        if (state != null && state.isNotEmpty) 'state': state,
+        if (prompt != null && prompt.isNotEmpty) 'prompt': prompt,
+      },
+    );
+    final root = asMap(res) ?? const <String, dynamic>{};
+    final data = asMap(root['data']) ?? root;
+    final authUrl = toStr(data['auth_url'] ?? data['authUrl'])?.trim() ?? '';
+    if (!isAllowedAuthRedirectUrl(authUrl)) {
+      throw const ApiException(
+        message: 'Invalid authorization URL returned by authentication server.',
+      );
+    }
+    return authUrl;
+  }
+
+  static Future<AuthTokenResult> exchangeOAuthCode(
+    String provider, {
+    required String code,
+    required String redirectUri,
+  }) async {
+    final normalizedProvider = provider == 'telegram' ? 'telegram' : 'google';
+    final path =
+        normalizedProvider == 'telegram' ? Env.telegramLoginPath : Env.googleLoginPath;
+    final res = await ApiClient.post(
+      path,
+      includeAuth: false,
+      body: {
+        'code': code.trim(),
+        'redirect_uri': redirectUri,
+      },
+    );
+    final tokenResult = _parseTokenResponse(res);
+    if (tokenResult.accessToken.isEmpty) {
+      throw const ApiException(
+        message: 'OAuth login succeeded but no access token was returned.',
+      );
+    }
+    await AuthStorage.saveSession(
+      accessToken: tokenResult.accessToken,
+      refreshToken: tokenResult.refreshToken,
+      user: tokenResult.user,
+      mustChangePassword: tokenResult.mustChangePassword,
+      provider: normalizedProvider,
+    );
     return tokenResult;
   }
 }

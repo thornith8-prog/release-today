@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { AuthStorage } from '../core/storage';
+import { AuthApiException } from '../services/repositories';
+import { validateOAuthCallbackInput } from '../utils/oauthUtils';
+
+export function AuthCallbackPage() {
+  const navigate = useNavigate();
+  const { completeOAuthCodeLogin, showToast, openAuthDialog, t } = useApp();
+  const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
+  const [message, setMessage] = useState<string>('');
+  const handledRef = useRef(false);
+
+  useEffect(() => {
+    if (handledRef.current) return;
+    handledRef.current = true;
+
+    const search = new URLSearchParams(window.location.search);
+    const code = search.get('code');
+    const state = search.get('state');
+    const error = search.get('error');
+    const errorDescription = search.get('error_description');
+
+    // Popup flow: hand the single-use code & state back to the opener and close
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(
+          {
+            type: 'OAUTH_CALLBACK',
+            code,
+            state,
+            error,
+            errorDescription,
+          },
+          window.location.origin,
+        );
+        setStatus('success');
+        setMessage(t('signed_in_successfully'));
+        window.setTimeout(() => {
+          try {
+            window.close();
+          } catch {
+            // Ignore browser close restrictions
+          }
+        }, 120);
+        return;
+      }
+    } catch {
+      // Fall back to direct callback handling when opener is inaccessible
+    }
+
+    // Direct redirect flow: verify pending state in storage and exchange code for tokens
+    const pending = AuthStorage.readPendingOAuth();
+    AuthStorage.clearPendingOAuth();
+
+    const validation = validateOAuthCallbackInput({
+      code,
+      state,
+      error,
+      errorDescription,
+      pending,
+    });
+
+    if (!validation.ok) {
+      setStatus('error');
+      setMessage(validation.error);
+      return;
+    }
+
+    completeOAuthCodeLogin(validation.provider, {
+      code: validation.code,
+      redirectUri: validation.redirectUri,
+    })
+      .then((tokenResult) => {
+        showToast(
+          tokenResult.mustChangePassword
+            ? t('temp_password_change_required_toast')
+            : t('signed_in_successfully'),
+        );
+        navigate('/', { replace: true });
+      })
+      .catch((err) => {
+        setStatus('error');
+        setMessage(
+          err instanceof AuthApiException ? err.message : t('oauth_failed'),
+        );
+      });
+  }, [completeOAuthCodeLogin, navigate, showToast, t]);
+
+  return (
+    <div className="flex min-h-screen w-full items-center justify-center bg-[var(--color-surface)] px-4 text-[var(--color-ink)]">
+      <div className="w-full max-w-[400px] rounded-[20px] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 text-center shadow-lg">
+        {status === 'processing' && (
+          <>
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--color-accent)]" />
+            <h1 className="mt-4 text-lg font-bold">{t('sign_in')}</h1>
+            <p className="mt-1.5 text-sm text-[var(--color-muted)]">
+              {t('oauth_connecting', { provider: 'Release Today' })}
+            </p>
+          </>
+        )}
+
+        {status === 'success' && (
+          <>
+            <CheckCircle2 className="mx-auto h-9 w-9 text-[var(--color-badge)]" />
+            <h1 className="mt-4 text-lg font-bold">{t('signed_in_successfully')}</h1>
+            <p className="mt-1.5 text-sm text-[var(--color-muted)]">
+              {message}
+            </p>
+          </>
+        )}
+
+        {status === 'error' && (
+          <>
+            <AlertCircle className="mx-auto h-9 w-9 text-[var(--color-danger)]" />
+            <h1 className="mt-4 text-lg font-bold">{t('oauth_failed')}</h1>
+            <p className="mt-1.5 text-sm text-[var(--color-muted)]">{message}</p>
+            <div className="mt-6 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate('/', { replace: true })}
+                className="rounded-full border border-[var(--color-line)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
+              >
+                {t('back_to_home')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('/', { replace: true });
+                  openAuthDialog('signIn');
+                }}
+                className="rounded-full bg-[var(--color-ink)] px-4 py-2 text-sm font-semibold text-[var(--color-surface)] hover:opacity-90 cursor-pointer"
+              >
+                {t('sign_in')}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
