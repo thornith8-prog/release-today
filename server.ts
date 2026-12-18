@@ -626,6 +626,10 @@ async function startServer(): Promise<void> {
   app.all(['/api/meeting-summary', '/api/meeting/summary'], meetingSummaryHandler);
   app.all(['/api/bot', '/api/bot/:action'], botHandler);
 
+  app.all(['/auth/linkedin/login', '/auth/linkedin/login/'], (req, res) => {
+    proxyRequest(req, res, req.originalUrl || req.url || '/auth/linkedin/login');
+  });
+
   app.use('/api', (req, res) => {
     proxyRequest(req, res, req.url || '/');
   });

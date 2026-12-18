@@ -109,8 +109,8 @@ export const Env = {
   botJoinPath: '/bot/join',
   botLeavePath: '/bot/leave',
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
-  facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://t.me/releasetodays'),
-  linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://t.me/releasetodays'),
+  facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://web.facebook.com/releasetoday'),
+  linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://www.linkedin.com/company/releasetoday'),
   gaMeasurementId: cleanEnv(import.meta.env.VITE_GA_MEASUREMENT_ID, 'G-TR6NPLTXQV'),
 
   timeoutMs: safeTimeoutSec * 1000,

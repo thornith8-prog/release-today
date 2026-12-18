@@ -215,6 +215,14 @@
       "destination": "/api/region"
     },
     {
+      "source": "/auth/linkedin/login/",
+      "destination": "/api/proxy?__path=/auth/linkedin/login/"
+    },
+    {
+      "source": "/auth/linkedin/login",
+      "destination": "/api/proxy?__path=/auth/linkedin/login"
+    },
+    {
       "source": "/api/:path*/",
       "destination": "/api/proxy?__path=:path*/"
     },

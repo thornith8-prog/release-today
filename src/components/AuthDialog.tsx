@@ -391,45 +391,64 @@ export function AuthDialog() {
     const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
 
     let preOpenedPopup: Window | null = null;
-    if (inIframe) {
-      preOpenedPopup = window.open('about:blank', 'release_today_oauth', features);
-      oauthPopupRef.current = preOpenedPopup;
-    }
+    let authNavigationUrl: string;
+    let resolvedState = clientState;
+    let resolvedRedirectUri = callbackUrl;
 
-    let session: { authUrl: string; redirectUri: string; state: string };
-    try {
-      session = await AuthRepository.getOAuthAuthSession(provider, {
+    if (provider === 'linkedin') {
+      authNavigationUrl = AuthRepository.getLinkedInRedirectUrl({
         redirectUri: callbackUrl,
         state: clientState,
-        prompt: provider === 'google' ? 'select_account' : undefined,
       });
-    } catch (err) {
-      try {
-        if (preOpenedPopup && !preOpenedPopup.closed) {
-          preOpenedPopup.close();
-        }
-      } catch {
-        // Ignore close errors
+      if (inIframe) {
+        preOpenedPopup = window.open(authNavigationUrl, 'release_today_oauth', features);
+        oauthPopupRef.current = preOpenedPopup;
       }
-      oauthPopupRef.current = null;
-      pendingOAuthRef.current = null;
-      AuthStorage.clearPendingOAuth();
-      setOauthLoading(null);
-      setErrorMessage(err instanceof Error ? err.message : t('oauth_failed'));
-      return;
+    } else {
+      if (inIframe) {
+        preOpenedPopup = window.open('about:blank', 'release_today_oauth', features);
+        oauthPopupRef.current = preOpenedPopup;
+      }
+
+      let session: { authUrl: string; redirectUri: string; state: string };
+      try {
+        session = await AuthRepository.getOAuthAuthSession(provider, {
+          redirectUri: callbackUrl,
+          state: clientState,
+          prompt: 'select_account',
+        });
+      } catch (err) {
+        try {
+          if (preOpenedPopup && !preOpenedPopup.closed) {
+            preOpenedPopup.close();
+          }
+        } catch {
+          // Ignore close errors
+        }
+        oauthPopupRef.current = null;
+        pendingOAuthRef.current = null;
+        AuthStorage.clearPendingOAuth();
+        setOauthLoading(null);
+        setErrorMessage(err instanceof Error ? err.message : t('oauth_failed'));
+        return;
+      }
+
+      authNavigationUrl = session.authUrl;
+      resolvedState = session.state;
+      resolvedRedirectUri = session.redirectUri;
     }
 
     const pending: PendingOAuthRequest = {
       provider,
-      state: session.state,
-      redirectUri: session.redirectUri,
+      state: resolvedState,
+      redirectUri: resolvedRedirectUri,
       createdAt: Date.now(),
     };
     pendingOAuthRef.current = pending;
     AuthStorage.savePendingOAuth(pending);
 
     if (!inIframe) {
-      window.location.assign(session.authUrl);
+      window.location.assign(authNavigationUrl);
       return;
     }
 
@@ -554,19 +573,21 @@ export function AuthDialog() {
       clearTimers();
       oauthPopupRef.current = null;
       setOauthLoading(null);
-      setFallbackAuthUrl({ provider, url: session.authUrl });
+      setFallbackAuthUrl({ provider, url: authNavigationUrl });
       setErrorMessage(t('oauth_popup_blocked'));
       return;
     }
 
     try {
-      preOpenedPopup.location.replace(session.authUrl);
+      if (provider !== 'linkedin') {
+        preOpenedPopup.location.replace(authNavigationUrl);
+      }
       preOpenedPopup.focus();
     } catch {
       clearTimers();
       oauthPopupRef.current = null;
       setOauthLoading(null);
-      setFallbackAuthUrl({ provider, url: session.authUrl });
+      setFallbackAuthUrl({ provider, url: authNavigationUrl });
       setErrorMessage(t('oauth_popup_blocked'));
       return;
     }

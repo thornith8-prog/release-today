@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildOAuthRedirectEndpointUrl,
   buildTelegramWidgetAuthUrl,
   createClientOAuthState,
   isAllowedAuthRedirectUrl,
@@ -26,6 +27,23 @@ test('createClientOAuthState encodes provider prefix and unique entropy', () => 
   assert.equal(parseOAuthProviderFromState(l1), 'linkedin');
   assert.equal(parseOAuthProviderFromState(t1), 'telegram');
   assert.equal(parseOAuthProviderFromState('unknown_123'), null);
+
+  const redirectUrl = new URL(
+    buildOAuthRedirectEndpointUrl({
+      baseUrl: 'https://www.releasetoday.online',
+      path: '/auth/linkedin/login',
+      redirectUri: 'https://www.releasetoday.online/auth/callback',
+      state: l1,
+    }),
+  );
+  assert.equal(redirectUrl.origin, 'https://www.releasetoday.online');
+  assert.equal(redirectUrl.pathname, '/auth/linkedin/login');
+  assert.equal(redirectUrl.searchParams.get('redirect'), 'true');
+  assert.equal(
+    redirectUrl.searchParams.get('redirect_uri'),
+    'https://www.releasetoday.online/auth/callback',
+  );
+  assert.equal(redirectUrl.searchParams.get('state'), l1);
 });
 
 test('isAllowedAuthRedirectUrl accepts HTTPS public URLs and rejects unsafe schemes/hosts', () => {

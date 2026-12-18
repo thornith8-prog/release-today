@@ -40,6 +40,21 @@ export function parseOAuthProviderFromState(state?: string | null): OAuthProvide
   return null;
 }
 
+export function buildOAuthRedirectEndpointUrl(params: {
+  baseUrl: string;
+  path: string;
+  redirectUri: string;
+  state: string;
+}): string {
+  const cleanBase = params.baseUrl.replace(/\/+$/, '');
+  const cleanPath = params.path.startsWith('/') ? params.path : `/${params.path}`;
+  const url = new URL(`${cleanBase}${cleanPath}`);
+  url.searchParams.set('redirect', 'true');
+  url.searchParams.set('redirect_uri', params.redirectUri);
+  url.searchParams.set('state', params.state);
+  return url.toString();
+}
+
 export function isAllowedAuthRedirectUrl(rawUrl: string): boolean {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   try {

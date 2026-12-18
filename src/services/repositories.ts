@@ -56,6 +56,7 @@ import { buildMemorySettingsRequest } from '../utils/memoryUtils';
 import {
   type OAuthCodeProvider,
   type TelegramWidgetUser,
+  buildOAuthRedirectEndpointUrl,
   isAllowedAuthRedirectUrl,
   normalizeTelegramWidgetPayload,
 } from '../utils/oauthUtils';
@@ -408,6 +409,22 @@ export const AuthRepository = {
     redirectUri: string;
   }): Promise<AuthTokenResult> {
     return this.exchangeOAuthCode('google', options);
+  },
+
+  getLinkedInRedirectUrl(options: {
+    redirectUri: string;
+    state: string;
+  }): string {
+    const baseUrl =
+      Env.useProxy && typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : Env.apiUrl;
+    return buildOAuthRedirectEndpointUrl({
+      baseUrl,
+      path: Env.linkedinLoginPath,
+      redirectUri: options.redirectUri,
+      state: options.state,
+    });
   },
 
   async getLinkedInAuthSession(options: {
