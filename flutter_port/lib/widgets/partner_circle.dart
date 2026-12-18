@@ -151,12 +151,12 @@ class PartnerCard extends StatelessWidget {
             border: Border.all(color: c.line),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 48,
-                height: 48,
-                padding: const EdgeInsets.all(4),
+                width: 56,
+                height: 56,
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: c.card,
                   shape: BoxShape.circle,
@@ -215,6 +215,7 @@ class PartnerCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
+                              height: 1.35,
                               fontWeight: FontWeight.w600,
                               color: c.ink,
                             ),
@@ -245,14 +246,14 @@ class PartnerCard extends StatelessWidget {
                       ],
                     ),
                     if (description.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         description,
-                        maxLines: 3,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          height: 1.45,
+                          height: 1.38,
                           color: c.muted,
                         ),
                       ),

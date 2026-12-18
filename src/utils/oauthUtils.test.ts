@@ -18,10 +18,12 @@ import {
 test('createClientOAuthState encodes provider prefix and unique entropy', () => {
   const g1 = createClientOAuthState('google');
   const g2 = createClientOAuthState('google');
+  const l1 = createClientOAuthState('linkedin');
   const t1 = createClientOAuthState('telegram');
 
   assert.notEqual(g1, g2);
   assert.equal(parseOAuthProviderFromState(g1), 'google');
+  assert.equal(parseOAuthProviderFromState(l1), 'linkedin');
   assert.equal(parseOAuthProviderFromState(t1), 'telegram');
   assert.equal(parseOAuthProviderFromState('unknown_123'), null);
 });
@@ -58,6 +60,25 @@ test('validateOAuthCallbackInput validates state, expiry, and errors cleanly', (
     ok: true,
     provider: 'google',
     code: 'auth-code-123',
+    redirectUri: 'https://www.releasetoday.online/auth/callback',
+  });
+
+  const linkedinState = createClientOAuthState('linkedin');
+  const linkedinOk = validateOAuthCallbackInput({
+    code: 'linkedin-code-456',
+    state: linkedinState,
+    pending: {
+      provider: 'linkedin',
+      state: linkedinState,
+      redirectUri: 'https://www.releasetoday.online/auth/callback',
+      createdAt: now - 3_000,
+    },
+    nowMs: now,
+  });
+  assert.deepEqual(linkedinOk, {
+    ok: true,
+    provider: 'linkedin',
+    code: 'linkedin-code-456',
     redirectUri: 'https://www.releasetoday.online/auth/callback',
   });
 

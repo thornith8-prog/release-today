@@ -70,6 +70,10 @@ export const Env = {
     import.meta.env.VITE_NEWS_API_GOOGLE_LOGIN_PATH,
     '/auth/google/login',
   ),
+  linkedinLoginPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_LINKEDIN_LOGIN_PATH,
+    '/auth/linkedin/login',
+  ),
   telegramLoginPath: cleanEnv(
     import.meta.env.VITE_NEWS_API_TELEGRAM_LOGIN_PATH,
     '/auth/telegram/login',

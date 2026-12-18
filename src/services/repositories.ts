@@ -54,6 +54,7 @@ import {
 import { extractMustChangePassword } from '../utils/authFlowUtils';
 import { buildMemorySettingsRequest } from '../utils/memoryUtils';
 import {
+  type OAuthCodeProvider,
   type TelegramWidgetUser,
   isAllowedAuthRedirectUrl,
   normalizeTelegramWidgetPayload,
@@ -232,7 +233,7 @@ function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
   return res.body;
 }
 
-const inFlightGoogleCodeExchanges = new Map<string, Promise<AuthTokenResult>>();
+const inFlightOAuthCodeExchanges = new Map<string, Promise<AuthTokenResult>>();
 
 export const AuthRepository = {
   async register(email: string, password: string): Promise<AuthActionResult> {
@@ -325,11 +326,16 @@ export const AuthRepository = {
     return parseTokenEnvelope(body, 'Unexpected password update response from server.');
   },
 
-  async getGoogleAuthSession(options: {
-    redirectUri: string;
-    state: string;
-    prompt?: string;
-  }): Promise<{ authUrl: string; redirectUri: string; state: string }> {
+  async getOAuthAuthSession(
+    provider: OAuthCodeProvider,
+    options: {
+      redirectUri: string;
+      state: string;
+      prompt?: string;
+    },
+  ): Promise<{ authUrl: string; redirectUri: string; state: string }> {
+    const loginPath = provider === 'linkedin' ? Env.linkedinLoginPath : Env.googleLoginPath;
+    const providerLabel = provider === 'linkedin' ? 'LinkedIn' : 'Google';
     const query: Record<string, string | boolean> = {
       redirect_uri: options.redirectUri,
       state: options.state,
@@ -337,8 +343,8 @@ export const AuthRepository = {
     if (options.prompt && options.prompt.trim().length > 0) {
       query.prompt = options.prompt.trim();
     }
-    const res = await apiClient.get(Env.googleLoginPath, query);
-    const body = unwrapAuthResponse(res, 'Unable to start Google sign-in.');
+    const res = await apiClient.get(loginPath, query);
+    const body = unwrapAuthResponse(res, `Unable to start ${providerLabel} sign-in.`);
     const dataMap = asMap(body.data) ?? body;
     const authUrl = typeof dataMap.auth_url === 'string' ? dataMap.auth_url.trim() : '';
     if (!isAllowedAuthRedirectUrl(authUrl)) {
@@ -359,29 +365,64 @@ export const AuthRepository = {
     };
   },
 
-  async exchangeGoogleCode(options: {
-    code: string;
-    redirectUri: string;
-  }): Promise<AuthTokenResult> {
-    const key = `${options.redirectUri}::${options.code}`;
-    const existing = inFlightGoogleCodeExchanges.get(key);
+  async exchangeOAuthCode(
+    provider: OAuthCodeProvider,
+    options: {
+      code: string;
+      redirectUri: string;
+    },
+  ): Promise<AuthTokenResult> {
+    const loginPath = provider === 'linkedin' ? Env.linkedinLoginPath : Env.googleLoginPath;
+    const providerLabel = provider === 'linkedin' ? 'LinkedIn' : 'Google';
+    const key = `${provider}::${options.redirectUri}::${options.code}`;
+    const existing = inFlightOAuthCodeExchanges.get(key);
     if (existing) {
       return existing;
     }
 
     const request = (async () => {
-      const res = await apiClient.post(Env.googleLoginPath, {
+      const res = await apiClient.post(loginPath, {
         code: options.code,
         redirect_uri: options.redirectUri,
       });
-      const body = unwrapAuthResponse(res, 'Could not complete Google sign-in.');
+      const body = unwrapAuthResponse(res, `Could not complete ${providerLabel} sign-in.`);
       return parseTokenEnvelope(body, 'Unexpected OAuth authentication response from server.');
     })().finally(() => {
-      inFlightGoogleCodeExchanges.delete(key);
+      inFlightOAuthCodeExchanges.delete(key);
     });
 
-    inFlightGoogleCodeExchanges.set(key, request);
+    inFlightOAuthCodeExchanges.set(key, request);
     return request;
+  },
+
+  async getGoogleAuthSession(options: {
+    redirectUri: string;
+    state: string;
+    prompt?: string;
+  }): Promise<{ authUrl: string; redirectUri: string; state: string }> {
+    return this.getOAuthAuthSession('google', options);
+  },
+
+  async exchangeGoogleCode(options: {
+    code: string;
+    redirectUri: string;
+  }): Promise<AuthTokenResult> {
+    return this.exchangeOAuthCode('google', options);
+  },
+
+  async getLinkedInAuthSession(options: {
+    redirectUri: string;
+    state: string;
+    prompt?: string;
+  }): Promise<{ authUrl: string; redirectUri: string; state: string }> {
+    return this.getOAuthAuthSession('linkedin', options);
+  },
+
+  async exchangeLinkedInCode(options: {
+    code: string;
+    redirectUri: string;
+  }): Promise<AuthTokenResult> {
+    return this.exchangeOAuthCode('linkedin', options);
   },
 
   async loginWithTelegramWidget(rawPayload: TelegramWidgetUser): Promise<AuthTokenResult> {

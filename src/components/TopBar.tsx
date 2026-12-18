@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { LanguageCode } from '../core/translations';
 import { BrandLogo } from './BrandLogo';
+import { ChristmasHollyMark } from './ChristmasDecor';
 import { PillButton } from './PillButton';
 
 export function TopBar({
@@ -33,10 +34,14 @@ export function TopBar({
 
   return (
     <header
-      className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/70 bg-[var(--color-surface)]/85 backdrop-blur-xl ${
+      className={`relative flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/70 bg-[var(--color-surface)]/85 backdrop-blur-xl ${
         wide ? 'px-5' : 'px-2.5 sm:px-4'
       }`}
     >
+      <div
+        aria-hidden="true"
+        className="xmas-garland-line pointer-events-none absolute inset-x-0 bottom-0"
+      />
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
@@ -63,6 +68,7 @@ export function TopBar({
         >
           <BrandLogo className="h-7 w-7 shrink-0" />
           <span className="hidden truncate sm:inline">{t('app_name')}</span>
+          <ChristmasHollyMark className="h-4 w-4" />
         </button>
       </div>
 

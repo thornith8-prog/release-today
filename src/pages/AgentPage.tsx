@@ -300,7 +300,7 @@ export function AgentPage() {
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
               <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#0F172A]/85 shadow-md">
                 {canAccessAssistant && activeTab === 'assistant' ? (
-                  <AiAssistantIcon className="h-6 w-6 text-[#A5B4FC]" />
+                  <AiAssistantIcon className="h-6 w-6 text-[#FDE68A]" />
                 ) : !coreImgFailed ? (
                   <img
                     src={aiIntelligenceCoreImg}
@@ -310,7 +310,7 @@ export function AgentPage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <BrainCircuit className="h-6 w-6 text-[#A5B4FC]" />
+                  <BrainCircuit className="h-6 w-6 text-[#FDE68A]" />
                 )}
               </div>
               <div className="min-w-0 flex-1">

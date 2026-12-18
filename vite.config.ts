@@ -27,6 +27,11 @@ const PUBLIC_ENV_KEYS = [
   'NEWS_API_ADS_PATH',
   'NEWS_API_MEMORY_PATH',
   'NEWS_API_ARTICLES_PATH',
+  'NEWS_API_GOOGLE_LOGIN_PATH',
+  'NEWS_API_TELEGRAM_LOGIN_PATH',
+  'NEWS_API_TELEGRAM_CALLBACK_PATH',
+  'TELEGRAM_BOT_USERNAME',
+  'TELEGRAM_BOT_ID',
   'NEWS_API_TIMEOUT',
   'USE_API_PROXY',
   'CONTACT_TELEGRAM_URL',
@@ -60,6 +65,8 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 3000,
+      hmr: false,
+      ws: false,
     },
     build: {
       target: 'es2022',

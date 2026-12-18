@@ -88,7 +88,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     the_latest_news: 'The latest news',
     more: 'More',
     more_news: 'More news',
-    truth_by_partner: 'Corporate Research by',
+    truth_by_partner: 'Corporate Research',
     no_articles_available: 'No articles available',
     retry: 'Retry',
     article: 'Article',
@@ -616,6 +616,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     article_not_found_desc:
       'This story could not be loaded directly right now. You can browse the latest verified coverage or open the shared article link.',
     continue_with_google: 'Continue with Google',
+    continue_with_linkedin: 'Continue with LinkedIn',
     continue_with_telegram: 'Continue with Telegram',
     or_continue_with_email: 'or continue with email',
     oauth_connecting: 'Connecting to {provider}…',
@@ -712,7 +713,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     the_latest_news: 'ព័ត៌មានចុងក្រោយបំផុត',
     more: 'បន្ថែម',
     more_news: 'ព័ត៌មានបន្ថែម',
-    truth_by_partner: 'ដៃគូសហការណ៍',
+    truth_by_partner: 'សហការណ៍ស្រាវជ្រាវ',
     no_articles_available: 'មិនមានអត្ថបទទេ',
     retry: 'ព្យាយាមម្ដងទៀត',
     article: 'អត្ថបទ',
@@ -1241,6 +1242,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     article_not_found_desc:
       'មិនអាចទាញយកព័ត៌មានលម្អិតបានទេនៅពេលនេះ។ អ្នកអាចរុករកព័ត៌មានថ្មីៗ ឬបើកតំណអត្ថបទដើម។',
     continue_with_google: 'បន្តជាមួយ Google',
+    continue_with_linkedin: 'បន្តជាមួយ LinkedIn',
     continue_with_telegram: 'បន្តជាមួយ Telegram',
     or_continue_with_email: 'ឬបន្តជាមួយអ៊ីមែល',
     oauth_connecting: 'កំពុងភ្ជាប់ទៅ {provider}…',

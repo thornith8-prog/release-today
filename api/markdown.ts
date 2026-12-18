@@ -355,7 +355,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
     ];
 
     if (partnerSection) {
-      sections.push('## Corporate Research by (Verified Media Partners)', '', partnerSection, '');
+      sections.push('## Corporate Research (Verified Media Partners)', '', partnerSection, '');
     }
 
     sections.push(

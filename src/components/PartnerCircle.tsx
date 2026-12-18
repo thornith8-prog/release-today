@@ -36,7 +36,7 @@ export const PartnerCircle = memo(function PartnerCircle({
       aria-label={name || 'Partner'}
       onClick={handleOpen}
       style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_1px_4px_rgba(15,23,42,0.05)] transition-all duration-150 hover:scale-105 hover:border-[var(--color-accent)]/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--color-line)] bg-[var(--color-card)] p-1.5 shadow-[0_1px_4px_rgba(15,23,42,0.05)] transition-all duration-150 hover:scale-105 hover:border-[var(--color-accent)]/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
     >
       {logoUrl && !imgError ? (
         <img
@@ -48,7 +48,7 @@ export const PartnerCircle = memo(function PartnerCircle({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          className="h-full w-full object-contain"
+          className="h-full w-full rounded-full object-contain"
         />
       ) : name ? (
         <span className="text-base font-semibold text-[var(--color-ink)]">

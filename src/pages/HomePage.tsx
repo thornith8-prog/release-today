@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { canServeAdsOnScreen, filterEnglishArticles } from '../utils/adPolicyUtils';
 import { createArticleKeyFactory } from '../utils/articleFeedUtils';
 import { BrandLogo } from '../components/BrandLogo';
+import { ChristmasHollyMark } from '../components/ChristmasDecor';
 import { AdPlacementArea } from '../components/DisplayAdSlot';
 import { NewsCard } from '../components/NewsCard';
 import { PartnerCircle } from '../components/PartnerCircle';
@@ -147,12 +148,12 @@ export function HomePage() {
                   return (
                     <article
                       key={`partner-card-${partner.id ?? partner.url ?? partner.name ?? idx}`}
-                      className="flex items-start gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-4"
+                      className="flex items-center gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-4"
                     >
-                      <PartnerCircle partner={partner} size={52} />
+                      <PartnerCircle partner={partner} size={56} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-[var(--color-ink)] truncate">
+                          <h3 className="text-sm font-semibold leading-5 text-[var(--color-ink)] truncate">
                             {partner.name || domain || 'Partner'}
                           </h3>
                           {partner.url && (
@@ -169,7 +170,10 @@ export function HomePage() {
                           )}
                         </div>
                         {description && (
-                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted)] line-clamp-3">
+                          <p
+                            title={description}
+                            className="mt-1 text-xs leading-4 text-[var(--color-muted)] line-clamp-2"
+                          >
                             {description}
                           </p>
                         )}
@@ -191,8 +195,9 @@ export function HomePage() {
 
         {/* Centered Editorial Prompt Starter Section */}
         <section className="mt-auto flex flex-col items-center justify-center py-6 sm:py-8 text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_4px_14px_-4px_rgba(79,70,229,0.16)]">
+          <div className="relative mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_6px_18px_-4px_color-mix(in_srgb,var(--color-accent)_22%,transparent)]">
             <BrandLogo className="h-7 w-7" />
+            <ChristmasHollyMark className="pointer-events-none absolute -top-1.5 -right-1.5 h-4 w-4" />
           </div>
 
           <h1 className="text-balance text-[22px] sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)]">

@@ -172,6 +172,8 @@ const AUTH_CALLBACK_PATHS = new Set([
   '/auth/telegram/callback/',
   '/auth/google/callback',
   '/auth/google/callback/',
+  '/auth/linkedin/callback',
+  '/auth/linkedin/callback/',
 ]);
 
 function AppRoutes() {

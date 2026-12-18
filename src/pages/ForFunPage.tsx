@@ -514,14 +514,14 @@ export function ForFunPage() {
 
           <div className="relative z-10 space-y-2.5">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-[#A5B4FC]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-[#FDE68A]">
                 <ForFunVoiceIcon active className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
                   {t('fun_title')}
                 </h1>
-                <p className="mt-0.5 text-xs font-medium text-[#A5B4FC]">
+                <p className="mt-0.5 text-xs font-medium text-[#FDE68A]">
                   {t('fun_meta_line')}
                 </p>
               </div>

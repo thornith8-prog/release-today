@@ -31,36 +31,38 @@
 }
 
 :root {
-  --color-ink: #0F172A;
-  --color-muted: #5B657E;
-  --color-line: #DCE3F0;
-  --color-field: #EBF0F8;
-  --color-sidebar: #F1F4FA;
-  --color-surface: #F8FAFD;
+  --color-ink: #171D1A;
+  --color-muted: #55615C;
+  --color-line: #E2DCD3;
+  --color-field: #F2EEE7;
+  --color-sidebar: #F6F3EC;
+  --color-surface: #FCFBF8;
   --color-card: #FFFFFF;
-  --color-accent: #4F46E5;
-  --color-ai-cyan: #0284C7;
+  --color-accent: #B91C1C;
+  --color-ai-cyan: #15803D;
+  --color-xmas-gold: #B45309;
   --color-on-accent: #FFFFFF;
-  --color-accent-soft: #E8ECFE;
-  --color-badge: #3730A3;
-  --color-avatar: #1E1B4B;
+  --color-accent-soft: #FDECEC;
+  --color-badge: #166534;
+  --color-avatar: #7F1D1D;
   --color-danger: #DC2626;
 }
 
 .dark {
-  --color-ink: #F1F5F9;
-  --color-muted: #94A3B8;
-  --color-line: #222B3E;
-  --color-field: #151C2B;
-  --color-sidebar: #06090F;
-  --color-surface: #0A0E16;
-  --color-card: #101623;
-  --color-accent: #818CF8;
-  --color-ai-cyan: #38BDF8;
-  --color-on-accent: #0A0E16;
-  --color-accent-soft: #1B2340;
-  --color-badge: #A5B4FC;
-  --color-avatar: #1E2542;
+  --color-ink: #F4F5F0;
+  --color-muted: #A1ABA5;
+  --color-line: #203129;
+  --color-field: #12201A;
+  --color-sidebar: #070E0B;
+  --color-surface: #0A1410;
+  --color-card: #0F1D17;
+  --color-accent: #DC2626;
+  --color-ai-cyan: #34D399;
+  --color-xmas-gold: #FBBF24;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #2A1619;
+  --color-badge: #6EE7B7;
+  --color-avatar: #7F1D1D;
   --color-danger: #F87171;
 }
 
@@ -79,30 +81,94 @@ body,
 .ai-canvas-backdrop {
   background-image:
     radial-gradient(
-      ellipse 72% 42% at 50% -12%,
+      ellipse 72% 42% at 22% -10%,
       color-mix(in srgb, var(--color-accent) 9%, transparent),
       transparent 72%
     ),
     radial-gradient(
-      ellipse 45% 28% at 90% 8%,
-      color-mix(in srgb, var(--color-ai-cyan) 6%, transparent),
+      ellipse 56% 34% at 86% -4%,
+      color-mix(in srgb, var(--color-ai-cyan) 9%, transparent),
       transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 24% at 50% 0%,
+      color-mix(in srgb, var(--color-xmas-gold) 5%, transparent),
+      transparent 68%
     );
 }
 
 .ai-command-bar {
   background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
   box-shadow:
-    0 8px 28px -8px color-mix(in srgb, var(--color-accent) 12%, rgba(15, 23, 42, 0.08)),
-    0 1px 2px rgba(15, 23, 42, 0.04);
+    0 8px 28px -8px color-mix(in srgb, var(--color-accent) 14%, rgba(23, 29, 26, 0.08)),
+    0 1px 2px rgba(23, 29, 26, 0.04);
 }
 
 .dark .ai-command-bar {
   background-color: color-mix(in srgb, var(--color-card) 94%, transparent);
   box-shadow:
-    0 12px 32px -10px rgba(0, 0, 0, 0.65),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 10%, transparent);
+    0 12px 32px -10px rgba(0, 0, 0, 0.7),
+    0 0 0 1px color-mix(in srgb, var(--color-xmas-gold) 14%, transparent);
 }
+
+.xmas-garland-line {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-ai-cyan) 62%, transparent) 20%,
+    color-mix(in srgb, var(--color-xmas-gold) 70%, transparent) 50%,
+    color-mix(in srgb, var(--color-accent) 68%, transparent) 80%,
+    transparent 100%
+  );
+}
+
+@keyframes xmas-snow-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(26px, 106vh, 0);
+    opacity: 0;
+  }
+}
+
+.xmas-flake {
+  position: absolute;
+  top: -16px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-ink) 26%, #ffffff) 0%,
+    transparent 74%
+  );
+  animation: xmas-snow-fall 14s linear infinite;
+  will-change: transform, opacity;
+}
+
+.dark .xmas-flake {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, transparent 74%);
+}
+
+.xmas-flake-1 { left: 6%; width: 5px; height: 5px; animation-duration: 13s; animation-delay: -2s; }
+.xmas-flake-2 { left: 14%; width: 7px; height: 7px; animation-duration: 16s; animation-delay: -7s; }
+.xmas-flake-3 { left: 23%; width: 4px; height: 4px; animation-duration: 11s; animation-delay: -4s; }
+.xmas-flake-4 { left: 32%; width: 6px; height: 6px; animation-duration: 15s; animation-delay: -10s; }
+.xmas-flake-5 { left: 41%; width: 5px; height: 5px; animation-duration: 12s; animation-delay: -1s; }
+.xmas-flake-6 { left: 49%; width: 7px; height: 7px; animation-duration: 17s; animation-delay: -9s; }
+.xmas-flake-7 { left: 58%; width: 4px; height: 4px; animation-duration: 14s; animation-delay: -5s; }
+.xmas-flake-8 { left: 66%; width: 6px; height: 6px; animation-duration: 13.5s; animation-delay: -11s; }
+.xmas-flake-9 { left: 74%; width: 5px; height: 5px; animation-duration: 16.5s; animation-delay: -3s; }
+.xmas-flake-10 { left: 82%; width: 7px; height: 7px; animation-duration: 14.5s; animation-delay: -8s; }
+.xmas-flake-11 { left: 90%; width: 4px; height: 4px; animation-duration: 12.5s; animation-delay: -6s; }
+.xmas-flake-12 { left: 96%; width: 6px; height: 6px; animation-duration: 15.5s; animation-delay: -12s; }
 
 @keyframes shimmer-sweep {
   0% {
@@ -378,8 +444,12 @@ body,
   .profile-menu-in,
   .ai-icon-orbit,
   .ai-icon-core,
-  .ai-icon-spark {
+  .ai-icon-spark,
+  .xmas-flake {
     animation: none !important;
+  }
+  .xmas-flake {
+    display: none;
   }
   .ai-text-shimmer {
     background: none;

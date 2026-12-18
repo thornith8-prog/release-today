@@ -132,7 +132,7 @@ interface AppContextValue {
   clearSessionExpiredNotice: () => void;
   loginWithEmail: (username: string, password: string) => Promise<AuthTokenResult>;
   completeOAuthCodeLogin: (
-    provider: 'google',
+    provider: 'google' | 'linkedin',
     options: { code: string; redirectUri: string },
   ) => Promise<AuthTokenResult>;
   loginWithTelegramWidget: (payload: TelegramWidgetUser) => Promise<AuthTokenResult>;
@@ -531,7 +531,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const applyAuthTokenResult = useCallback(
     (
       tokenResult: AuthTokenResult,
-      provider: 'email' | 'google' | 'telegram',
+      provider: 'email' | 'google' | 'linkedin' | 'telegram',
       tempPassword?: string,
     ): AuthTokenResult => {
       const requiresChange = Boolean(
@@ -590,11 +590,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const completeOAuthCodeLogin = useCallback(
     async (
-      _provider: 'google',
+      provider: 'google' | 'linkedin',
       options: { code: string; redirectUri: string },
     ): Promise<AuthTokenResult> => {
-      const tokenResult = await AuthRepository.exchangeGoogleCode(options);
-      return applyAuthTokenResult(tokenResult, 'google');
+      const tokenResult = await AuthRepository.exchangeOAuthCode(provider, options);
+      return applyAuthTokenResult(tokenResult, provider);
     },
     [applyAuthTokenResult],
   );

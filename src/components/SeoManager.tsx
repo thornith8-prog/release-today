@@ -171,7 +171,7 @@ export function SeoManager() {
       };
     } else if (pathname === '/agent') {
       const agentUrl = `${origin}/agent`;
-      const agentImage = `${origin}/og-preview.jpg`;
+      const agentImage = `${origin}/assets/aistudio/Gemini_Generated_Image_9cedc9d94c0e4166_aa687ae6.jpeg`;
       meta = {
         title: isKm
           ? 'ភ្នាក់ងារជំនួយការព័ត៌មាន AI | Release Today'
@@ -272,7 +272,7 @@ export function SeoManager() {
       };
     } else if (pathname === '/for-fun') {
       const forFunUrl = `${origin}/for-fun`;
-      const forFunImage = `${origin}/og-preview.jpg`;
+      const forFunImage = `${origin}/assets/aistudio/Gemini_Generated_Image_9cedc9d94c0e4166_aa687ae6.jpeg`;
       meta = {
         title: isKm
           ? 'បំប្លែងអក្សរខ្មែរជាសំឡេង – Khmer Voice | Release Today'
@@ -568,12 +568,12 @@ export function SeoManager() {
     }
 
     const canonicalUrl = `${origin}${meta.canonicalPath}`;
-    const defaultImage = `${origin}/og-preview.jpg`;
+    const defaultImage = `${origin}/assets/aistudio/Gemini_Generated_Image_9cedc9d94c0e4166_aa687ae6.jpeg`;
     const imageAlt =
       meta.imageAlt ||
       (isKm
         ? 'Release Today – ប្រព័ន្ធស្វែងរកព័ត៌មានដោយ AI និងព័ត៌មានទាន់ហេតុការណ៍'
-        : 'Release Today AI News Search Engine connecting verified breaking news headlines');
+        : 'Release Today – Find What Matters Now (releasetoday.online)');
 
     document.title = meta.title;
     setMeta('name', 'description', meta.description);
@@ -595,8 +595,8 @@ export function SeoManager() {
     setMeta('property', 'og:image', defaultImage);
     setMeta('property', 'og:image:secure_url', defaultImage);
     setMeta('property', 'og:image:type', 'image/jpeg');
-    setMeta('property', 'og:image:width', '1200');
-    setMeta('property', 'og:image:height', '630');
+    setMeta('property', 'og:image:width', '2720');
+    setMeta('property', 'og:image:height', '1530');
     setMeta('property', 'og:image:alt', imageAlt);
 
     setMeta('name', 'twitter:card', 'summary_large_image');

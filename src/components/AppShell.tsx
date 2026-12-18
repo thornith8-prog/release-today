@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, RefreshCw, Wifi, WifiOff } from 'lucide-reac
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { PromptSearchBar } from './PromptSearchBar';
+import { ChristmasSnowOverlay } from './ChristmasDecor';
 import { AppSidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
@@ -61,7 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-ink)]">
+    <div className="relative flex h-full w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-ink)]">
+      <ChristmasSnowOverlay />
       {/* Desktop collapsible sidebar */}
       {isWide && (
         <div

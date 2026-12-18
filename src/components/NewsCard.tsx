@@ -93,7 +93,7 @@ export const NewsCard = memo(function NewsCard({
       {/* Bottom-left title container */}
       <div className="absolute bottom-2.5 left-2.5 right-12 sm:right-14 z-10">
         {article.source && (
-          <p className="mb-0.5 truncate text-[11px] font-semibold tracking-wide text-[#A5B4FC]">
+          <p className="mb-0.5 truncate text-[11px] font-semibold tracking-wide text-[#FDE68A]">
             {article.source}
           </p>
         )}

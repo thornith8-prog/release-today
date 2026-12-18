@@ -306,7 +306,7 @@ function renderShareHtml(params: {
     ? `\n    <meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}" />`
     : '';
   const fallbackImageMeta = !hasArticleImage
-    ? `\n    <meta property="og:image:type" content="image/jpeg" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />`
+    ? `\n    <meta property="og:image:type" content="image/jpeg" />\n    <meta property="og:image:width" content="2720" />\n    <meta property="og:image:height" content="1530" />`
     : '';
   const publishedMeta = publishedAt
     ? `\n    <meta property="article:published_time" content="${escapeHtml(publishedAt)}" />`
@@ -510,7 +510,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
   // Social crawlers (TelegramBot, Facebook, X, LinkedIn, WhatsApp, Discord, Slack, etc.)
   // receive full SSR OpenGraph + Twitter Card + JSON-LD metadata on our site domain
   const articleImage = parseSafeExternalUrl(article?.image_url);
-  const fallbackImage = `${siteOrigin}/og-preview.jpg`;
+  const fallbackImage = `${siteOrigin}/assets/aistudio/Gemini_Generated_Image_9cedc9d94c0e4166_aa687ae6.jpeg`;
   const imageUrl = articleImage || fallbackImage;
 
   const html = renderShareHtml({

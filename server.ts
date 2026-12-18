@@ -643,15 +643,36 @@ async function startServer(): Promise<void> {
     next();
   });
 
+  let viteServer: { close: () => Promise<void> } | null = null;
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
-    const { createServer } = await import('vite');
-    const vite = await createServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+    const viteReadyPromise = import('vite').then(({ createServer }) =>
+      createServer({
+        server: {
+          middlewareMode: true,
+          hmr: false,
+          ws: false,
+        },
+        appType: 'spa',
+      }),
+    );
+    viteReadyPromise
+      .then((vite) => {
+        viteServer = vite;
+      })
+      .catch((err) => {
+        console.error('Failed to initialize Vite dev middleware:', err);
+        process.exit(1);
+      });
+
+    app.use((req, res, next) => {
+      void viteReadyPromise
+        .then((vite) => {
+          vite.middlewares(req, res, next);
+        })
+        .catch(next);
     });
-    app.use(vite.middlewares);
   } else {
     const distDir = path.join(__dirname, 'dist');
     const distPrefix = `${distDir}${path.sep}`;
@@ -727,10 +748,22 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(PORT, HOST, () => {
+  const httpServer = app.listen(PORT, HOST, () => {
     console.log(`Release Today server listening on http://${HOST}:${PORT}`);
     setTimeout(warmPublicCaches, 150);
   });
+
+  const shutdown = () => {
+    httpServer.close(() => {
+      void viteServer?.close().finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Failed to start Release Today server:', err);
+  process.exit(1);
+});

@@ -1,4 +1,5 @@
-export type OAuthProvider = 'google' | 'telegram';
+export type OAuthProvider = 'google' | 'linkedin' | 'telegram';
+export type OAuthCodeProvider = 'google' | 'linkedin';
 
 export interface PendingOAuthRequest {
   provider: OAuthProvider;
@@ -22,13 +23,19 @@ function randomHex(byteLength = 16): string {
 }
 
 export function createClientOAuthState(provider: OAuthProvider): string {
-  const prefix = provider === 'telegram' ? 'rt_telegram_' : 'rt_google_';
+  const prefix =
+    provider === 'telegram'
+      ? 'rt_telegram_'
+      : provider === 'linkedin'
+        ? 'rt_linkedin_'
+        : 'rt_google_';
   return `${prefix}${randomHex(16)}`;
 }
 
 export function parseOAuthProviderFromState(state?: string | null): OAuthProvider | null {
   if (!state || typeof state !== 'string') return null;
   if (state.startsWith('rt_google_')) return 'google';
+  if (state.startsWith('rt_linkedin_')) return 'linkedin';
   if (state.startsWith('rt_telegram_')) return 'telegram';
   return null;
 }
@@ -60,7 +67,13 @@ export function isPendingOAuthFresh(
   ttlMs: number = PENDING_OAUTH_TTL_MS,
 ): boolean {
   if (!pending) return false;
-  if (pending.provider !== 'google' && pending.provider !== 'telegram') return false;
+  if (
+    pending.provider !== 'google' &&
+    pending.provider !== 'linkedin' &&
+    pending.provider !== 'telegram'
+  ) {
+    return false;
+  }
   if (!pending.state || !pending.redirectUri) return false;
   if (!Number.isFinite(pending.createdAt)) return false;
   const age = nowMs - pending.createdAt;
@@ -75,7 +88,7 @@ export function validateOAuthCallbackInput(params: {
   pending: PendingOAuthRequest | null | undefined;
   nowMs?: number;
 }):
-  | { ok: true; provider: 'google'; code: string; redirectUri: string }
+  | { ok: true; provider: OAuthCodeProvider; code: string; redirectUri: string }
   | { ok: false; error: string } {
   const err = params.error?.trim();
   const errDesc = params.errorDescription?.trim();
@@ -99,7 +112,8 @@ export function validateOAuthCallbackInput(params: {
     return { ok: false, error: 'Authentication session expired. Please try again.' };
   }
 
-  if (params.pending!.provider !== 'google') {
+  const pendingProvider = params.pending!.provider;
+  if (pendingProvider !== 'google' && pendingProvider !== 'linkedin') {
     return { ok: false, error: 'Invalid OAuth provider for authorization code login.' };
   }
 
@@ -109,7 +123,7 @@ export function validateOAuthCallbackInput(params: {
 
   return {
     ok: true,
-    provider: 'google',
+    provider: pendingProvider,
     code: rawCode,
     redirectUri: params.pending!.redirectUri,
   };

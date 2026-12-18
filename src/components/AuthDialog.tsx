@@ -17,6 +17,7 @@ import { AuthStorage } from '../core/storage';
 import { AuthApiException, AuthRepository } from '../services/repositories';
 import { getAuthDisplayName } from '../types/models';
 import {
+  type OAuthCodeProvider,
   type OAuthProvider,
   type PendingOAuthRequest,
   type TelegramWidgetUser,
@@ -47,6 +48,18 @@ function GoogleBrandIcon() {
       <path
         fill="#EA4335"
         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
+function LinkedInBrandIcon() {
+  return (
+    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="4" fill="#0A66C2" />
+      <path
+        fill="#FFFFFF"
+        d="M7.36 9.54H4.68v9.12h2.68V9.54ZM6.02 5.26a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1Zm13.3 7.82c0-2.64-1.41-3.87-3.29-3.87-1.52 0-2.2.83-2.58 1.42v-1.22H10.8c.04.8 0 9.25 0 9.25h2.65v-5.17c0-.28.02-.55.1-.75.22-.55.73-1.12 1.58-1.12 1.11 0 1.56.85 1.56 2.09v4.95h2.65v-5.58Z"
       />
     </svg>
   );
@@ -194,7 +207,8 @@ export function AuthDialog() {
         telegramExchangeInFlightRef.current ||
         isSubmitting ||
         isResending ||
-        oauthLoading === 'google'
+        oauthLoading === 'google' ||
+        oauthLoading === 'linkedin'
       ) {
         return;
       }
@@ -358,16 +372,16 @@ export function AuthDialog() {
     closeAuthDialog();
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleOAuthCodeSignIn = async (provider: OAuthCodeProvider) => {
     if (isSubmitting || isResending || oauthLoading) return;
     cleanupOAuthListeners();
     setErrorMessage(null);
     setInfoMessage(null);
     setFallbackAuthUrl(null);
-    setOauthLoading('google');
+    setOauthLoading(provider);
 
     const callbackUrl = `${window.location.origin}/auth/callback`;
-    const clientState = createClientOAuthState('google');
+    const clientState = createClientOAuthState(provider);
     const inIframe = isEmbeddedInIframe();
 
     const width = 520;
@@ -384,10 +398,10 @@ export function AuthDialog() {
 
     let session: { authUrl: string; redirectUri: string; state: string };
     try {
-      session = await AuthRepository.getGoogleAuthSession({
+      session = await AuthRepository.getOAuthAuthSession(provider, {
         redirectUri: callbackUrl,
         state: clientState,
-        prompt: 'select_account',
+        prompt: provider === 'google' ? 'select_account' : undefined,
       });
     } catch (err) {
       try {
@@ -406,7 +420,7 @@ export function AuthDialog() {
     }
 
     const pending: PendingOAuthRequest = {
-      provider: 'google',
+      provider,
       state: session.state,
       redirectUri: session.redirectUri,
       createdAt: Date.now(),
@@ -493,9 +507,9 @@ export function AuthDialog() {
         return;
       }
 
-      setOauthLoading('google');
+      setOauthLoading(validation.provider);
       try {
-        const tokenResult = await completeOAuthCodeLogin('google', {
+        const tokenResult = await completeOAuthCodeLogin(validation.provider, {
           code: validation.code,
           redirectUri: validation.redirectUri,
         });
@@ -540,7 +554,7 @@ export function AuthDialog() {
       clearTimers();
       oauthPopupRef.current = null;
       setOauthLoading(null);
-      setFallbackAuthUrl({ provider: 'google', url: session.authUrl });
+      setFallbackAuthUrl({ provider, url: session.authUrl });
       setErrorMessage(t('oauth_popup_blocked'));
       return;
     }
@@ -552,7 +566,7 @@ export function AuthDialog() {
       clearTimers();
       oauthPopupRef.current = null;
       setOauthLoading(null);
-      setFallbackAuthUrl({ provider: 'google', url: session.authUrl });
+      setFallbackAuthUrl({ provider, url: session.authUrl });
       setErrorMessage(t('oauth_popup_blocked'));
       return;
     }
@@ -987,7 +1001,9 @@ export function AuthDialog() {
                     <span>
                       {fallbackAuthUrl.provider === 'google'
                         ? t('continue_with_google')
-                        : t('continue_with_telegram')}
+                        : fallbackAuthUrl.provider === 'linkedin'
+                          ? t('continue_with_linkedin')
+                          : t('continue_with_telegram')}
                     </span>
                     <ExternalLink className="h-4 w-4 shrink-0" />
                   </a>
@@ -999,7 +1015,7 @@ export function AuthDialog() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void handleGoogleSignIn()}
+                onClick={() => void handleOAuthCodeSignIn('google')}
                 className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
               >
                 {oauthLoading === 'google' ? (
@@ -1008,6 +1024,20 @@ export function AuthDialog() {
                   <GoogleBrandIcon />
                 )}
                 <span>{t('continue_with_google')}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleOAuthCodeSignIn('linkedin')}
+                className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
+              >
+                {oauthLoading === 'linkedin' ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent" />
+                ) : (
+                  <LinkedInBrandIcon />
+                )}
+                <span>{t('continue_with_linkedin')}</span>
               </button>
 
               <TelegramLoginWidget

@@ -136,7 +136,7 @@ export function ArticleDetailPage() {
     const origin = 'https://www.releasetoday.online';
     const isKm = language === 'km';
     const canonicalUrl = id ? `${origin}/s/${encodeURIComponent(id)}` : `${origin}/`;
-    const fallbackImage = `${origin}/og-preview.jpg`;
+    const fallbackImage = `${origin}/assets/aistudio/Gemini_Generated_Image_9cedc9d94c0e4166_aa687ae6.jpeg`;
     const imageUrl = article?.imageUrl || fallbackImage;
 
     const headline =

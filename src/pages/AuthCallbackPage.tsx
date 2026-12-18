@@ -13,7 +13,7 @@ import {
   validateOAuthCallbackInput,
 } from '../utils/oauthUtils';
 
-const processedGoogleCodes = new Set<string>();
+const processedOAuthCodes = new Set<string>();
 
 export function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -97,11 +97,11 @@ export function AuthCallbackPage() {
       stripOAuthCallbackParamsFromUrl(window.location.href),
     );
 
-    if (code && processedGoogleCodes.has(code)) {
+    if (code && processedOAuthCodes.has(code)) {
       return;
     }
     if (code) {
-      processedGoogleCodes.add(code);
+      processedOAuthCodes.add(code);
     }
 
     // Popup flow: hand the single-use code & state back to the opener and close
@@ -150,7 +150,7 @@ export function AuthCallbackPage() {
       return;
     }
 
-    completeOAuthCodeLogin('google', {
+    completeOAuthCodeLogin(validation.provider, {
       code: validation.code,
       redirectUri: validation.redirectUri,
     })

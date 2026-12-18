@@ -171,7 +171,9 @@ export const AuthStorage = {
       const parsed = JSON.parse(raw) as Partial<PendingOAuthRequest> | null;
       if (
         !parsed ||
-        (parsed.provider !== 'google' && parsed.provider !== 'telegram') ||
+        (parsed.provider !== 'google' &&
+          parsed.provider !== 'linkedin' &&
+          parsed.provider !== 'telegram') ||
         typeof parsed.state !== 'string' ||
         typeof parsed.redirectUri !== 'string' ||
         typeof parsed.createdAt !== 'number'
