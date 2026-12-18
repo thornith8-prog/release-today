@@ -79,6 +79,7 @@ class ApiClient {
       path.endsWith(Env.verifyEmailPath) ||
       path.endsWith(Env.resendOtpPath) ||
       path.endsWith(Env.googleLoginPath) ||
+      path.endsWith(Env.linkedinLoginPath) ||
       path.endsWith(Env.telegramLoginPath)
     );
   }

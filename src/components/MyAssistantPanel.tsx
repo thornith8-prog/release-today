@@ -16,7 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BotRepository, UserPromptsRepository } from '../services/repositories';
+import { ApiException, BotRepository, UserPromptsRepository } from '../services/repositories';
 import {
   TIME_OF_DAY_SLOTS,
   type BotStatusData,
@@ -25,6 +25,7 @@ import {
   type UserPromptSlotUpsertPayload,
   createEmptyPromptSlots,
 } from '../types/models';
+import { isBotServiceComingSoonStatus } from '../utils/botStatusUtils';
 import { AiAssistantIcon } from './AiAssistantIcon';
 import { ChatErrorBanner } from './ChatWidgets';
 
@@ -174,9 +175,13 @@ function formatUpdatedTimestamp(iso: string | undefined, locale: string): string
 
 export interface MyAssistantPanelProps {
   onRunInResearchAgent: (promptText: string) => void;
+  onServiceUnavailableChange?: (unavailable: boolean) => void;
 }
 
-export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps) {
+export function MyAssistantPanel({
+  onRunInResearchAgent,
+  onServiceUnavailableChange,
+}: MyAssistantPanelProps) {
   const { language, showToast, onlineRecoveryCount, t } = useApp();
 
   const userTimezone = useMemo(() => detectBrowserTimezone(), []);
@@ -262,6 +267,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
         const nextStatus = await BotRepository.getStatus();
         if (seq !== statusSeqRef.current) return null;
 
+        onServiceUnavailableChange?.(false);
         setBotStatus((prev) => {
           if (prev && !prev.joined && nextStatus.joined) {
             showToast(t('assistant_bot_toast_joined'));
@@ -279,6 +285,12 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
         return nextStatus;
       } catch (err) {
         if (seq !== statusSeqRef.current) return null;
+        const statusCode = err instanceof ApiException ? err.statusCode : null;
+        if (isBotServiceComingSoonStatus(statusCode)) {
+          onServiceUnavailableChange?.(true);
+          return null;
+        }
+        onServiceUnavailableChange?.(false);
         const msg = err instanceof Error ? err.message.trim() : '';
         if (mode === 'initial' || mode === 'refresh' || mode === 'manual') {
           setStatusError(msg || t('assistant_bot_status_error'));
@@ -291,7 +303,7 @@ export function MyAssistantPanel({ onRunInResearchAgent }: MyAssistantPanelProps
         }
       }
     },
-    [loadPrompts, showToast, t],
+    [loadPrompts, onServiceUnavailableChange, showToast, t],
   );
 
   useEffect(() => {

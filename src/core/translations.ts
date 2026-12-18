@@ -209,6 +209,9 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'No matching articles were returned for this query. Try broadening the topic or switching to Trend Scan.',
     agent_tab_research: 'News Search',
     agent_tab_assistant: 'My Assistant',
+    agent_coming_soon_title: 'Coming Soon',
+    agent_coming_soon_desc:
+      'The Agent experience is currently being prepared and will be available soon.',
     assistant_title: 'My Assistant',
     assistant_subtitle:
       'Write personalized news instructions for each part of your day. Your assistant follows the active prompt for the current time window and delivers briefings directly to your Telegram Bot.',
@@ -836,6 +839,9 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'មិនមានអត្ថបទត្រូវគ្នាទេ។ សូមសាកល្បងពង្រីកប្រធានបទ ឬប្ដូរទៅរបៀបតាមដាននិន្នាការ។',
     agent_tab_research: 'ស្វែងរកព័ត៌មាន',
     agent_tab_assistant: 'ជំនួយការរបស់ខ្ញុំ',
+    agent_coming_soon_title: 'ឆាប់ៗនេះ',
+    agent_coming_soon_desc:
+      'មុខងារភ្នាក់ងារ AI កំពុងត្រូវបានរៀបចំ ហើយនឹងដាក់ឱ្យប្រើប្រាស់ក្នុងពេលឆាប់ៗនេះ។',
     assistant_title: 'ជំនួយការរបស់ខ្ញុំ',
     assistant_subtitle:
       'កំណត់ការណែនាំព័ត៌មានផ្ទាល់ខ្លួនសម្រាប់ពេលវេលានីមួយៗក្នុងមួយថ្ងៃ។ ជំនួយការរបស់អ្នកនឹងប្រើការណែនាំដែលសកម្មតាមម៉ោងបច្ចុប្បន្ន ហើយផ្ញើរបាយការណ៍សង្ខេបទៅកាន់ Telegram Bot របស់អ្នក។',

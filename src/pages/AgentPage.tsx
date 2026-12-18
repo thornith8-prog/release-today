@@ -20,8 +20,10 @@ import {
 import aiBriefingBackdropImg from '../assets/images/ai_briefing_backdrop_1797057205099.jpg';
 import aiIntelligenceCoreImg from '../assets/images/ai_intelligence_core_1797057201650.jpg';
 import { useApp } from '../context/AppContext';
+import { ApiException, BotRepository } from '../services/repositories';
 import { NewsRepository } from '../services/repositories';
 import { type ArticleData, getTopicLabel } from '../types/models';
+import { isBotServiceComingSoonStatus } from '../utils/botStatusUtils';
 import { AiAssistantIcon } from '../components/AiAssistantIcon';
 import { ChatErrorBanner } from '../components/ChatWidgets';
 import { MyAssistantPanel } from '../components/MyAssistantPanel';
@@ -91,6 +93,32 @@ export function AgentPage() {
   const [error, setError] = useState<string | null>(null);
   const [headerBgFailed, setHeaderBgFailed] = useState(false);
   const [coreImgFailed, setCoreImgFailed] = useState(false);
+  const [botComingSoon, setBotComingSoon] = useState(false);
+  const [checkingBotAvailability, setCheckingBotAvailability] = useState(false);
+  const botCheckSeqRef = useRef(0);
+
+  const checkBotAvailability = useCallback(async () => {
+    const seq = ++botCheckSeqRef.current;
+    setCheckingBotAvailability(true);
+    try {
+      await BotRepository.getStatus();
+      if (seq === botCheckSeqRef.current) {
+        setBotComingSoon(false);
+      }
+    } catch (err) {
+      if (seq !== botCheckSeqRef.current) return;
+      const statusCode = err instanceof ApiException ? err.statusCode : null;
+      setBotComingSoon(isBotServiceComingSoonStatus(statusCode));
+    } finally {
+      if (seq === botCheckSeqRef.current) {
+        setCheckingBotAvailability(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkBotAvailability();
+  }, [checkBotAvailability, user?.userId, onlineRecoveryCount]);
 
   const selectTab = useCallback((tab: 'assistant' | 'research') => {
     hasUserSelectedTabRef.current = true;
@@ -272,6 +300,37 @@ export function AgentPage() {
 
   const hasSessionOutput = isRunning || result !== null || error !== null;
 
+  if (botComingSoon) {
+    return (
+      <div className="flex h-full w-full items-center justify-center overflow-y-auto px-4 py-8">
+        <div className="w-full max-w-[440px] rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-7 sm:p-8 text-center shadow-[0_12px_32px_-12px_rgba(15,23,42,0.16)]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+            <AiAssistantIcon className="h-7 w-7" />
+          </div>
+          <h1 className="mt-4 text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+            {t('agent_coming_soon_title')}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+            {t('agent_coming_soon_desc')}
+          </p>
+          <div className="mt-6 flex items-center justify-center">
+            <button
+              type="button"
+              disabled={checkingBotAvailability}
+              onClick={() => void checkBotAvailability()}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-55 cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${checkingBotAvailability ? 'animate-spin' : ''}`}
+              />
+              <span>{t('retry')}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex w-full max-w-[960px] flex-col px-3 pt-4 pb-10 sm:px-6">
@@ -380,6 +439,7 @@ export function AgentPage() {
               selectTab('research');
               void runAgent(promptText);
             }}
+            onServiceUnavailableChange={setBotComingSoon}
           />
         ) : (
           <>
