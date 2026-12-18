@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { ArrowUpRight, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import type { PartnerItem } from '../types/models';
 import { canServeAdsOnScreen, filterEnglishArticles } from '../utils/adPolicyUtils';
 import { createArticleKeyFactory } from '../utils/articleFeedUtils';
 import { BrandLogo } from '../components/BrandLogo';
 import { ChristmasHollyMark } from '../components/ChristmasDecor';
 import { AdPlacementArea } from '../components/DisplayAdSlot';
 import { NewsCard } from '../components/NewsCard';
-import { PartnerCircle } from '../components/PartnerCircle';
+import { PartnerCircle, isValidPartnerUrl } from '../components/PartnerCircle';
+import { PartnerDetailDialog } from '../components/PartnerDetailDialog';
 import {
   ErrorView,
   ShimmerCarousel,
@@ -47,6 +50,7 @@ export function HomePage() {
     adsConfig,
     t,
   } = useApp();
+  const [selectedPartner, setSelectedPartner] = useState<PartnerItem | null>(null);
   const nextArticleKey = createArticleKeyFactory('home-art');
 
   const visibleArticles =
@@ -143,24 +147,37 @@ export function HomePage() {
             ) : activePartners.length === 0 ? null : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {activePartners.map((partner, idx) => {
-                  const domain = formatPartnerDomain(partner.url);
+                  const hasValidUrl = isValidPartnerUrl(partner.url);
+                  const domain = hasValidUrl ? formatPartnerDomain(partner.url) : '';
                   const description = partner.description?.trim();
+                  const title = partner.name?.trim() || domain || 'Partner';
                   return (
                     <article
                       key={`partner-card-${partner.id ?? partner.url ?? partner.name ?? idx}`}
-                      className="flex items-center gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-4"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={title}
+                      onClick={() => setSelectedPartner(partner)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedPartner(partner);
+                        }
+                      }}
+                      className="flex items-center gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 text-left transition-colors hover:border-[var(--color-accent)]/60 hover:bg-[var(--color-accent-soft)]/35 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] cursor-pointer"
                     >
-                      <PartnerCircle partner={partner} size={56} />
+                      <PartnerCircle partner={partner} size={56} interactive={false} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="text-sm font-semibold leading-5 text-[var(--color-ink)] truncate">
-                            {partner.name || domain || 'Partner'}
+                            {title}
                           </h3>
-                          {partner.url && (
+                          {hasValidUrl && (
                             <a
-                              href={partner.url}
+                              href={partner.url!.trim()}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
                               aria-label={partner.name ?? 'Partner website'}
                               className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-badge)] hover:underline"
                             >
@@ -227,6 +244,11 @@ export function HomePage() {
           </div>
         </section>
       </div>
+
+      <PartnerDetailDialog
+        partner={selectedPartner}
+        onClose={() => setSelectedPartner(null)}
+      />
     </div>
   );
 }

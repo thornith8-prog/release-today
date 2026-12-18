@@ -624,6 +624,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'Popup window was blocked. Please allow popups for this site and try again.',
     oauth_cancelled: 'Sign-in was cancelled before completion.',
     oauth_failed: 'Unable to complete sign-in. Please try again.',
+    visit_website: 'Visit website',
+    no_partner_description: 'No additional details provided.',
   },
   km: {
     app_name: 'Release Today',
@@ -1250,6 +1252,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
       'ផ្ទាំងលេចឡើងត្រូវបានទប់ស្កាត់។ សូមអនុញ្ញាតផ្ទាំងលេចឡើងសម្រាប់គេហទំព័រនេះ ហើយព្យាយាមម្ដងទៀត។',
     oauth_cancelled: 'ការចូលគណនីត្រូវបានបោះបង់មុនពេលបញ្ចប់។',
     oauth_failed: 'មិនអាចបញ្ចប់ការចូលគណនីបានទេ។ សូមព្យាយាមម្ដងទៀត។',
+    visit_website: 'ចូលមើលគេហទំព័រ',
+    no_partner_description: 'មិនមានព័ត៌មានបន្ថែមទេ។',
   },
 };
 
