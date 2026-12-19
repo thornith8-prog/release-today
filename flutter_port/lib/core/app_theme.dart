@@ -12,6 +12,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.card,
     required this.accent,
     required this.aiCyan,
+    required this.xmasGold,
     required this.onAccent,
     required this.accentSoft,
     required this.badge,
@@ -28,6 +29,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color card;
   final Color accent;
   final Color aiCyan;
+  final Color xmasGold;
   final Color onAccent;
   final Color accentSoft;
   final Color badge;
@@ -35,36 +37,38 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color danger;
 
   static const AppColors light = AppColors(
-    ink: Color(0xFF0F172A),
-    muted: Color(0xFF5B657E),
-    line: Color(0xFFDCE3F0),
-    field: Color(0xFFEBF0F8),
-    sidebar: Color(0xFFF1F4FA),
-    surface: Color(0xFFF8FAFD),
+    ink: Color(0xFF171D1A),
+    muted: Color(0xFF55615C),
+    line: Color(0xFFE2DCD3),
+    field: Color(0xFFF2EEE7),
+    sidebar: Color(0xFFF6F3EC),
+    surface: Color(0xFFFCFBF8),
     card: Color(0xFFFFFFFF),
-    accent: Color(0xFF4F46E5),
-    aiCyan: Color(0xFF0284C7),
+    accent: Color(0xFFB91C1C),
+    aiCyan: Color(0xFF15803D),
+    xmasGold: Color(0xFFB45309),
     onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0xFFE8ECFE),
-    badge: Color(0xFF3730A3),
-    avatar: Color(0xFF1E1B4B),
+    accentSoft: Color(0xFFFDECEC),
+    badge: Color(0xFF166534),
+    avatar: Color(0xFF7F1D1D),
     danger: Color(0xFFDC2626),
   );
 
   static const AppColors dark = AppColors(
-    ink: Color(0xFFF1F5F9),
-    muted: Color(0xFF94A3B8),
-    line: Color(0xFF222B3E),
-    field: Color(0xFF151C2B),
-    sidebar: Color(0xFF06090F),
-    surface: Color(0xFF0A0E16),
-    card: Color(0xFF101623),
-    accent: Color(0xFF818CF8),
-    aiCyan: Color(0xFF38BDF8),
-    onAccent: Color(0xFF0A0E16),
-    accentSoft: Color(0xFF1B2340),
-    badge: Color(0xFFA5B4FC),
-    avatar: Color(0xFF1E2542),
+    ink: Color(0xFFF4F5F0),
+    muted: Color(0xFFA1ABA5),
+    line: Color(0xFF203129),
+    field: Color(0xFF12201A),
+    sidebar: Color(0xFF070E0B),
+    surface: Color(0xFF0A1410),
+    card: Color(0xFF0F1D17),
+    accent: Color(0xFFDC2626),
+    aiCyan: Color(0xFF34D399),
+    xmasGold: Color(0xFFFBBF24),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFF2A1619),
+    badge: Color(0xFF6EE7B7),
+    avatar: Color(0xFF7F1D1D),
     danger: Color(0xFFF87171),
   );
 
@@ -79,6 +83,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? card,
     Color? accent,
     Color? aiCyan,
+    Color? xmasGold,
     Color? onAccent,
     Color? accentSoft,
     Color? badge,
@@ -95,6 +100,7 @@ class AppColors extends ThemeExtension<AppColors> {
       card: card ?? this.card,
       accent: accent ?? this.accent,
       aiCyan: aiCyan ?? this.aiCyan,
+      xmasGold: xmasGold ?? this.xmasGold,
       onAccent: onAccent ?? this.onAccent,
       accentSoft: accentSoft ?? this.accentSoft,
       badge: badge ?? this.badge,
@@ -116,6 +122,7 @@ class AppColors extends ThemeExtension<AppColors> {
       card: Color.lerp(card, other.card, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       aiCyan: Color.lerp(aiCyan, other.aiCyan, t)!,
+      xmasGold: Color.lerp(xmasGold, other.xmasGold, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       badge: Color.lerp(badge, other.badge, t)!,

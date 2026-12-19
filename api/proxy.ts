@@ -325,6 +325,18 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     headers['X-User-Id'] = userIdHeader;
   }
 
+  const rawAcceptLanguage = req.headers['accept-language'];
+  const acceptLanguage = (
+    Array.isArray(rawAcceptLanguage) ? rawAcceptLanguage[0] : rawAcceptLanguage || ''
+  )
+    .trim()
+    .toLowerCase();
+  if (acceptLanguage.startsWith('km')) {
+    headers['Accept-Language'] = 'km';
+  } else if (acceptLanguage.startsWith('en')) {
+    headers['Accept-Language'] = 'en';
+  }
+
   const hasBodyMethod = method === 'POST' || method === 'PUT';
   const requestContentType = resolveForwardContentType(req.headers['content-type']);
   const maxAllowedBodyBytes = requestContentType.toLowerCase().startsWith('multipart/form-data')
@@ -430,7 +442,7 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
         'Vercel-CDN-Cache-Control',
         'public, s-maxage=120, stale-while-revalidate=600, stale-if-error=1800',
       );
-      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Vary', 'Accept-Encoding, Accept-Language');
     } else {
       const cacheControl = upstreamRes.headers.get('cache-control');
       if (cacheControl) {

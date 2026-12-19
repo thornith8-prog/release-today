@@ -11,7 +11,6 @@ import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../utils/article_feed_utils.dart';
-import '../utils/region_utils.dart';
 import '../widgets/ai_assistant_icon.dart';
 import '../widgets/display_ad_slot.dart';
 import '../widgets/result_tile.dart';
@@ -51,12 +50,12 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   void _hydrateFromCache(String? userId, LanguageCode lang) {
-    final cached = FeedCacheStorage.readMoreArticles(userId: userId);
+    final cached = FeedCacheStorage.readMoreArticles(
+      userId: userId,
+      language: lang,
+    );
     if (cached == null || cached.data.articles.isEmpty) return;
-    final cachedArticles = lang == LanguageCode.en
-        ? filterEnglishArticles(cached.data.articles)
-        : filterKhmerArticles(cached.data.articles);
-    if (cachedArticles.isEmpty) return;
+    final cachedArticles = cached.data.articles;
     final nextState = computeNextPageState(
       requestedPage: cached.data.pagination?.page ?? 1,
       pageLimit: _pageLimit,
@@ -102,18 +101,23 @@ class _MoreScreenState extends State<MoreScreen> {
         _isLoading = true;
         _error = null;
       });
-      unawaited(_loadFirst(force: true, silent: false));
+      unawaited(
+        _loadFirst(
+          force: true,
+          silent: false,
+          overrideLanguage: currentLang,
+        ),
+      );
       return;
     }
 
     if (currentUserId != _lastUserId) {
       _lastUserId = currentUserId;
-      final cached = FeedCacheStorage.readMoreArticles(userId: currentUserId);
-      final cachedList = cached != null
-          ? (currentLang == LanguageCode.en
-              ? filterEnglishArticles(cached.data.articles)
-              : filterKhmerArticles(cached.data.articles))
-          : const <ArticleData>[];
+      final cached = FeedCacheStorage.readMoreArticles(
+        userId: currentUserId,
+        language: currentLang,
+      );
+      final cachedList = cached?.data.articles ?? const <ArticleData>[];
       if (cachedList.isNotEmpty && haveArticlesChanged(_articles, cachedList)) {
         setState(() {
           _articles = cachedList;
@@ -150,18 +154,22 @@ class _MoreScreenState extends State<MoreScreen> {
     }
   }
 
-  Future<void> _loadFirst({required bool force, bool silent = false}) async {
+  Future<void> _loadFirst({
+    required bool force,
+    bool silent = false,
+    LanguageCode? overrideLanguage,
+  }) async {
     final state = context.appStateRead;
     final scopeUserId = state.user?.userId;
-    final activeLang = state.language;
+    final activeLang = overrideLanguage ?? state.language;
+    ApiClient.setLanguage(activeLang.code);
 
-    if (_articles.isEmpty) {
-      final cached = FeedCacheStorage.readMoreArticles(userId: scopeUserId);
-      final cachedArticles = cached != null
-          ? (activeLang == LanguageCode.en
-              ? filterEnglishArticles(cached.data.articles)
-              : filterKhmerArticles(cached.data.articles))
-          : const <ArticleData>[];
+    if (overrideLanguage == null && _articles.isEmpty) {
+      final cached = FeedCacheStorage.readMoreArticles(
+        userId: scopeUserId,
+        language: activeLang,
+      );
+      final cachedArticles = cached?.data.articles ?? const <ArticleData>[];
       if (cached != null && cachedArticles.isNotEmpty) {
         final nextState = computeNextPageState(
           requestedPage: cached.data.pagination?.page ?? 1,
@@ -183,7 +191,7 @@ class _MoreScreenState extends State<MoreScreen> {
     }
 
     if (!force && _articles.isNotEmpty) return;
-    if (_fetchingFirst) return;
+    if (_fetchingFirst && overrideLanguage == null) return;
     if (!state.isOnline) {
       setState(() {
         _isLoading = false;
@@ -212,26 +220,10 @@ class _MoreScreenState extends State<MoreScreen> {
         page: 1,
         limit: _pageLimit,
         explain: true,
+        languageCode: activeLang.code,
       );
       if (!mounted || reqId != _firstRequestId) return;
-      var incoming = res.data;
-      if (activeLang == LanguageCode.en) {
-        final englishPool = filterEnglishArticles(incoming);
-        if (englishPool.length < _pageLimit) {
-          try {
-            final feedRes = await NewsRepository.latestFeed(limit: 50);
-            if (!mounted || reqId != _firstRequestId) return;
-            incoming = mergeUniqueArticles(
-              englishPool,
-              filterEnglishArticles(feedRes.data),
-            ).merged;
-          } catch (_) {
-            incoming = englishPool;
-          }
-        } else {
-          incoming = englishPool;
-        }
-      }
+      final incoming = res.data;
       final result = mergeUniqueArticles(const [], incoming);
       final freshPage1 = result.merged;
       final nextState = computeNextPageState(
@@ -248,6 +240,7 @@ class _MoreScreenState extends State<MoreScreen> {
             freshPage1,
             pagination: res.pagination,
             userId: scopeUserId,
+            language: activeLang,
           ),
         );
       }
@@ -301,6 +294,7 @@ class _MoreScreenState extends State<MoreScreen> {
       return;
     }
 
+    final activeLang = state.language;
     final targetPage = _nextPage < 1 ? 1 : _nextPage;
     _fetchingMore = true;
     setState(() {
@@ -313,18 +307,16 @@ class _MoreScreenState extends State<MoreScreen> {
         page: targetPage,
         limit: _pageLimit,
         explain: true,
+        languageCode: activeLang.code,
       );
-      if (!mounted) return;
-      final rawIncoming = res.data;
-      final incoming = state.language == LanguageCode.en
-          ? filterEnglishArticles(rawIncoming)
-          : rawIncoming;
+      if (!mounted || state.language != activeLang) return;
+      final incoming = res.data;
       final result = mergeUniqueArticles(_articles, incoming);
       final nextState = computeNextPageState(
         requestedPage: targetPage,
         pageLimit: _pageLimit,
-        incomingCount: rawIncoming.length,
-        addedCount: rawIncoming.isNotEmpty ? (result.addedCount > 0 ? result.addedCount : 1) : 0,
+        incomingCount: incoming.length,
+        addedCount: result.addedCount,
         pagination: res.pagination,
       );
       setState(() {
@@ -338,7 +330,7 @@ class _MoreScreenState extends State<MoreScreen> {
         _hasMore = nextState.hasMore;
       });
     } catch (err) {
-      if (!mounted) return;
+      if (!mounted || state.language != activeLang) return;
       setState(() {
         _error = err.toString().trim().isNotEmpty
             ? err.toString().trim()

@@ -310,9 +310,10 @@ class FeedCacheStorage {
   static const int _adsTtlMs = 3 * 60 * 1000;
   static const int _maxAgeMs = 7 * 24 * 60 * 60 * 1000;
 
-  static String _normalizeScope(String? userId) {
+  static String _normalizeScope(String? userId, {LanguageCode? language}) {
     final trimmed = userId?.trim() ?? '';
-    return trimmed.isNotEmpty ? 'u_$trimmed' : 'anon';
+    final userScope = trimmed.isNotEmpty ? 'u_$trimmed' : 'anon';
+    return language != null ? '${userScope}_${language.code}' : userScope;
   }
 
   static ParsedCacheEntry<List<ArticleData>>? _parseArticlesEntry(String? raw) {
@@ -329,20 +330,24 @@ class FeedCacheStorage {
 
   static ParsedCacheEntry<List<ArticleData>>? readHomeArticles({
     String? userId,
+    LanguageCode? language,
   }) {
-    final scope = _normalizeScope(userId);
+    final scope = _normalizeScope(userId, language: language);
     final scoped = _parseArticlesEntry(
       AppStorage.prefs.getString('${_kHomeArticles}_$scope'),
     );
     if (scoped != null) return scoped;
 
-    final anonRaw = AppStorage.prefs.getString('${_kHomeArticles}_anon');
+    final anonScope = _normalizeScope(null, language: language);
+    final anonRaw = AppStorage.prefs.getString('${_kHomeArticles}_$anonScope');
     final fallback = anonRaw != null
         ? _parseArticlesEntry(anonRaw)
-        : _parseArticlesEntry(AppStorage.prefs.getString(_kHomeArticles));
+        : (language == null
+            ? _parseArticlesEntry(AppStorage.prefs.getString(_kHomeArticles))
+            : null);
 
     if (fallback == null) return null;
-    if (scope == 'anon') return fallback;
+    if (scope == anonScope) return fallback;
     return ParsedCacheEntry<List<ArticleData>>(
       data: fallback.data,
       updatedAt: fallback.updatedAt,
@@ -353,9 +358,10 @@ class FeedCacheStorage {
   static Future<void> writeHomeArticles(
     List<ArticleData> items, {
     String? userId,
+    LanguageCode? language,
   }) async {
     if (items.isEmpty) return;
-    final scope = _normalizeScope(userId);
+    final scope = _normalizeScope(userId, language: language);
     final serialized =
         serializeCacheEnvelope(items.map((a) => a.toJson()).toList());
     await AppStorage.prefs.setString('${_kHomeArticles}_$scope', serialized);
@@ -385,16 +391,18 @@ class FeedCacheStorage {
 
   static ParsedCacheEntry<CachedMoreFeed>? readMoreArticles({
     String? userId,
+    LanguageCode? language,
   }) {
-    final scope = _normalizeScope(userId);
+    final scope = _normalizeScope(userId, language: language);
     final scoped = _parseMoreEntry(
       AppStorage.prefs.getString('${_kMoreArticles}_$scope'),
     );
     if (scoped != null) return scoped;
 
-    if (scope != 'anon') {
+    final anonScope = _normalizeScope(null, language: language);
+    if (scope != anonScope) {
       final anonMore = _parseMoreEntry(
-        AppStorage.prefs.getString('${_kMoreArticles}_anon'),
+        AppStorage.prefs.getString('${_kMoreArticles}_$anonScope'),
       );
       if (anonMore != null) {
         return ParsedCacheEntry<CachedMoreFeed>(
@@ -405,7 +413,7 @@ class FeedCacheStorage {
       }
     }
 
-    final homeEntry = readHomeArticles(userId: userId);
+    final homeEntry = readHomeArticles(userId: userId, language: language);
     if (homeEntry != null && homeEntry.data.isNotEmpty) {
       final seeded = homeEntry.data.take(10).toList();
       return ParsedCacheEntry<CachedMoreFeed>(
@@ -428,9 +436,10 @@ class FeedCacheStorage {
     List<ArticleData> items, {
     ArticlesPagination? pagination,
     String? userId,
+    LanguageCode? language,
   }) async {
     if (items.isEmpty) return;
-    final scope = _normalizeScope(userId);
+    final scope = _normalizeScope(userId, language: language);
     final trimmed = items.take(20).toList();
     final payload = <String, dynamic>{
       'articles': trimmed.map((a) => a.toJson()).toList(),

@@ -95,3 +95,43 @@ test('FeedCacheStorage persists scoped home & more recommendations and seeds Mor
   store.set('feed.home_articles.v1.anon', JSON.stringify(parsed));
   assert.equal(FeedCacheStorage.getHomeArticles(null), null);
 });
+
+test('FeedCacheStorage isolates en and km recommendations caches', async () => {
+  installMockLocalStorage();
+  const { FeedCacheStorage } = await import('../core/storage');
+
+  const enItems = [
+    {
+      id: 1,
+      title: 'English Tech Update',
+      summary: 'Summary in English',
+      source: 'Global News',
+      url: 'https://example.com/en/1',
+      imageUrl: 'https://cdn.example.com/en/1.jpg',
+    },
+  ];
+  const kmItems = [
+    {
+      id: 2,
+      title: 'ព័ត៌មានបច្ចេកវិទ្យា',
+      summary: 'សេចក្តីសង្ខេបជាភាសាខ្មែរ',
+      source: 'Khmer News',
+      url: 'https://example.com/km/2',
+      imageUrl: 'https://cdn.example.com/km/2.jpg',
+    },
+  ];
+
+  FeedCacheStorage.saveHomeArticles(enItems, null, 'en');
+  FeedCacheStorage.saveHomeArticles(kmItems, null, 'km');
+
+  const cachedEn = FeedCacheStorage.getHomeArticles(null, 'en');
+  const cachedKm = FeedCacheStorage.getHomeArticles(null, 'km');
+  assert.equal(cachedEn?.data[0]?.id, 1);
+  assert.equal(cachedKm?.data[0]?.id, 2);
+
+  const seededMoreEn = FeedCacheStorage.getMoreArticles(null, 'en');
+  const seededMoreKm = FeedCacheStorage.getMoreArticles(null, 'km');
+  assert.equal(seededMoreEn?.data.articles[0]?.id, 1);
+  assert.equal(seededMoreKm?.data.articles[0]?.id, 2);
+});
+

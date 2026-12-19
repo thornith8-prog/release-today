@@ -169,17 +169,21 @@ class AuthRepository {
     return tokenResult;
   }
 
-  static final Map<String, Future<AuthTokenResult>> _inFlightGoogleExchanges =
+  static final Map<String, Future<AuthTokenResult>> _inFlightOAuthExchanges =
       <String, Future<AuthTokenResult>>{};
 
   static Future<({String authUrl, String redirectUri, String state})>
-      getGoogleAuthSession({
+      getOAuthAuthSession(
+    OAuthProvider provider, {
     required String redirectUri,
     required String state,
     String? prompt,
   }) async {
+    final loginPath = provider == OAuthProvider.linkedin
+        ? Env.linkedinLoginPath
+        : Env.googleLoginPath;
     final res = await ApiClient.get(
-      Env.googleLoginPath,
+      loginPath,
       includeAuth: false,
       deduplicate: false,
       query: {
@@ -212,17 +216,21 @@ class AuthRepository {
     );
   }
 
-  static Future<AuthTokenResult> exchangeGoogleCode({
+  static Future<AuthTokenResult> exchangeOAuthCode(
+    OAuthProvider provider, {
     required String code,
     required String redirectUri,
   }) {
-    final dedupeKey = '$redirectUri::$code';
-    final existing = _inFlightGoogleExchanges[dedupeKey];
+    final loginPath = provider == OAuthProvider.linkedin
+        ? Env.linkedinLoginPath
+        : Env.googleLoginPath;
+    final dedupeKey = '${provider.key}::$redirectUri::$code';
+    final existing = _inFlightOAuthExchanges[dedupeKey];
     if (existing != null) return existing;
 
     final future = () async {
       final res = await ApiClient.post(
-        Env.googleLoginPath,
+        loginPath,
         includeAuth: false,
         body: {
           'code': code,
@@ -240,18 +248,86 @@ class AuthRepository {
         refreshToken: tokenResult.refreshToken,
         user: tokenResult.user,
         mustChangePassword: tokenResult.mustChangePassword,
-        provider: 'google',
+        provider: provider.key,
       );
       return tokenResult;
     }();
 
-    _inFlightGoogleExchanges[dedupeKey] = future;
+    _inFlightOAuthExchanges[dedupeKey] = future;
     future.whenComplete(() {
-      if (identical(_inFlightGoogleExchanges[dedupeKey], future)) {
-        _inFlightGoogleExchanges.remove(dedupeKey);
+      if (identical(_inFlightOAuthExchanges[dedupeKey], future)) {
+        _inFlightOAuthExchanges.remove(dedupeKey);
       }
     });
     return future;
+  }
+
+  static Future<({String authUrl, String redirectUri, String state})>
+      getGoogleAuthSession({
+    required String redirectUri,
+    required String state,
+    String? prompt,
+  }) {
+    return getOAuthAuthSession(
+      OAuthProvider.google,
+      redirectUri: redirectUri,
+      state: state,
+      prompt: prompt,
+    );
+  }
+
+  static Future<AuthTokenResult> exchangeGoogleCode({
+    required String code,
+    required String redirectUri,
+  }) {
+    return exchangeOAuthCode(
+      OAuthProvider.google,
+      code: code,
+      redirectUri: redirectUri,
+    );
+  }
+
+  static Uri getLinkedInRedirectUri({
+    required String redirectUri,
+    required String state,
+  }) {
+    final usesProxy = Env.apiUrl.toLowerCase().endsWith('/api');
+    final baseUrl = usesProxy
+        ? (kIsWeb && Uri.base.scheme.startsWith('http')
+            ? Uri.base.origin
+            : Env.shareBaseUrl)
+        : Env.apiUrl;
+    return buildOAuthRedirectEndpointUri(
+      baseUrl: baseUrl,
+      path: Env.linkedinLoginPath,
+      redirectUri: redirectUri,
+      state: state,
+    );
+  }
+
+  static Future<({String authUrl, String redirectUri, String state})>
+      getLinkedInAuthSession({
+    required String redirectUri,
+    required String state,
+    String? prompt,
+  }) {
+    return getOAuthAuthSession(
+      OAuthProvider.linkedin,
+      redirectUri: redirectUri,
+      state: state,
+      prompt: prompt,
+    );
+  }
+
+  static Future<AuthTokenResult> exchangeLinkedInCode({
+    required String code,
+    required String redirectUri,
+  }) {
+    return exchangeOAuthCode(
+      OAuthProvider.linkedin,
+      code: code,
+      redirectUri: redirectUri,
+    );
   }
 
   static Future<AuthTokenResult> loginWithTelegramWidget(
@@ -286,8 +362,12 @@ class NewsRepository {
     int page = 1,
     int limit = 10,
     bool explain = true,
+    String? languageCode,
   }) async {
     final safePage = page < 1 ? 1 : page;
+    final normalizedLang = languageCode != null
+        ? (languageCode.trim().toLowerCase() == 'km' ? 'km' : 'en')
+        : null;
     final res = await ApiClient.get(
       Env.latestPath,
       query: {
@@ -296,6 +376,10 @@ class NewsRepository {
         'explain': explain,
       },
       includeAuth: true,
+      useCache: normalizedLang == null,
+      headers: normalizedLang != null
+          ? {'Accept-Language': normalizedLang}
+          : null,
     );
     return ArticlesResponse.fromJson(res);
   }
@@ -865,7 +949,10 @@ class BotRepository {
   BotRepository._();
 
   static Future<BotStatusData> getStatus() async {
-    final res = await ApiClient.getBotEndpoint(Env.botStatusPath);
+    final res = await ApiClient.getBotEndpoint(
+      Env.botStatusPath,
+      allowAnonymous: true,
+    );
     final ok = UserPromptsRepository._ensureEnvelopeOk(
       res,
       'Failed to check Telegram bot status',

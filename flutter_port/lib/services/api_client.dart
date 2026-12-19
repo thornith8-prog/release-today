@@ -68,7 +68,16 @@ class ApiClient {
   static final http.Client _http = http.Client();
   static final Map<String, Future<Object?>> _inFlightGets = {};
   static final Map<String, _CachedGetResponse> _getCache = {};
+  static Future<Object?>? _inFlightBotStatus;
   static Future<bool>? _refreshFuture;
+
+  static String _languageCode = 'en';
+
+  static String get languageCode => _languageCode;
+
+  static void setLanguage(String code) {
+    _languageCode = code.trim().toLowerCase() == 'km' ? 'km' : 'en';
+  }
 
   static void Function({bool tokenExpiredHint})? onSessionExpired;
   static void Function()? onAuthUnavailable;
@@ -135,6 +144,7 @@ class ApiClient {
   }) {
     final headers = <String, String>{
       'Accept': 'application/json',
+      'Accept-Language': _languageCode,
       if (jsonBody) 'Content-Type': 'application/json',
     };
     if (includeAuth) {
@@ -205,7 +215,10 @@ class ApiClient {
         clean == Env.registerPath.toLowerCase() ||
         clean == Env.verifyEmailPath.toLowerCase() ||
         clean == Env.resendOtpPath.toLowerCase() ||
-        clean == Env.refreshPath.toLowerCase();
+        clean == Env.refreshPath.toLowerCase() ||
+        clean == Env.googleLoginPath.toLowerCase() ||
+        clean == Env.linkedinLoginPath.toLowerCase() ||
+        clean == Env.telegramLoginPath.toLowerCase();
   }
 
   static Future<bool> refreshAccessToken() {
@@ -291,8 +304,9 @@ class ApiClient {
     Map<String, String>? headers,
   }) {
     final uri = buildUri(path, query);
+    final activeLang = headers?['Accept-Language'] ?? _languageCode;
     final dedupKey =
-        '${uri.toString()}|auth:${includeAuth ? (AuthStorage.userId ?? 'anon') : 'none'}';
+        '${uri.toString()}|auth:${includeAuth ? (AuthStorage.userId ?? 'anon') : 'none'}|lang:$activeLang';
     final cacheable = useCache && deduplicate && _isCacheableGetPath(path);
 
     if (cacheable) {
@@ -700,145 +714,206 @@ class ApiClient {
     );
   }
 
+  static String? _botActionFromPath(String normalizedPath) {
+    final clean = normalizedPath.split('?').first.trim().toLowerCase();
+    if (clean == Env.botStatusPath.toLowerCase() || clean.endsWith('/status')) {
+      return 'status';
+    }
+    if (clean == Env.botJoinPath.toLowerCase() || clean.endsWith('/join')) {
+      return 'join';
+    }
+    if (clean == Env.botLeavePath.toLowerCase() || clean.endsWith('/leave')) {
+      return 'leave';
+    }
+    return null;
+  }
+
+  static Uri _resolveBotUri(
+    String normalizedPath, {
+    required bool captureRedirect,
+  }) {
+    final action = _botActionFromPath(normalizedPath);
+    final apiUsesProxy = Env.apiUrl.toLowerCase().endsWith('/api');
+    if ((apiUsesProxy || (captureRedirect && kIsWeb)) && action != null) {
+      final base = apiUsesProxy
+          ? Env.apiUrl
+          : (kIsWeb && Uri.base.scheme.startsWith('http')
+              ? '${Uri.base.origin}/api'
+              : '${Env.shareBaseUrl}/api');
+      return Uri.parse('$base/bot/$action');
+    }
+    return Uri.parse('${Env.telegramBotUrl}$normalizedPath');
+  }
+
   static Future<Object?> getBotEndpoint(
     String path, {
     bool captureRedirect = false,
+    bool allowAnonymous = false,
     bool isRetry = false,
   }) async {
-    var token = AuthStorage.accessToken;
-    if (token == null || token.isEmpty) {
-      if (!isRetry &&
-          AuthStorage.refreshToken != null &&
-          !AuthStorage.mustChangePassword) {
-        final refreshed = await refreshAccessToken();
-        if (refreshed) {
-          token = AuthStorage.accessToken;
-        }
-      }
-    }
-    if (token == null || token.isEmpty) {
-      throw const ApiException(
-        statusCode: 401,
-        isTokenExpired: true,
-        message: 'Your session expired. Please sign in again.',
-      );
-    }
-
     final normalizedPath = path.startsWith('/') ? path : '/$path';
-    final uri = captureRedirect && kIsWeb
-        ? Uri.parse('${Env.shareBaseUrl}/api/bot').replace(
-            queryParameters: {'action': 'join'},
-          )
-        : Uri.parse('${Env.telegramBotUrl}$normalizedPath');
-
-    final reqHeaders = _buildHeaders(
-      includeAuth: false,
-      jsonBody: false,
-      extra: {
-        'Authorization': 'Bearer $token',
-        if (AuthStorage.userId != null && AuthStorage.userId!.isNotEmpty)
-          'X-User-Id': AuthStorage.userId!,
-      },
-    );
-
-    int status;
-    String bodyText;
-    String? locationHeader;
-
-    try {
-      if (captureRedirect && !kIsWeb) {
-        final request = http.Request('GET', uri)..followRedirects = false;
-        request.headers.addAll(reqHeaders);
-        final streamed = await _http.send(request).timeout(Env.timeout);
-        status = streamed.statusCode;
-        locationHeader = streamed.headers['location'] ??
-            streamed.headers['Location'];
-        bodyText = await streamed.stream.bytesToString();
-      } else {
-        final response =
-            await _http.get(uri, headers: reqHeaders).timeout(Env.timeout);
-        status = response.statusCode;
-        locationHeader = response.headers['location'] ??
-            response.headers['Location'];
-        bodyText = response.body;
-      }
-    } catch (err) {
-      final networkErr = isLikelyNetworkError(err);
-      if (networkErr) {
-        onNetworkStatus?.call(false);
-      }
-      throw ApiException(
-        message: networkErr
-            ? 'Network error. Please check your internet connection.'
-            : err.toString(),
-        isNetworkError: networkErr,
-      );
+    final isStatusPath = _botActionFromPath(normalizedPath) == 'status';
+    if (isStatusPath &&
+        !captureRedirect &&
+        !isRetry &&
+        _inFlightBotStatus != null) {
+      return _inFlightBotStatus!;
     }
 
-    onNetworkStatus?.call(true);
-
-    if (captureRedirect &&
-        status >= 300 &&
-        status < 400 &&
-        locationHeader != null &&
-        locationHeader.trim().isNotEmpty) {
-      return {'redirect_url': locationHeader.trim()};
-    }
-
-    final decoded = _decodeBody(bodyText);
-
-    if (isKeycloakNotConfiguredResponse(status, decoded)) {
-      await _clearSessionForAuthUnavailableIfNeeded();
-      throw ApiException(
-        statusCode: status,
-        body: decoded,
-        code: 'KEYCLOAK_NOT_CONFIGURED',
-        message: extractErrorMessage(
-          decoded,
-          statusCode: status,
-          fallback: 'Keycloak authentication is not configured.',
-        ),
-      );
-    }
-
-    if (status >= 200 && status < 300) {
-      return decoded;
-    }
-
-    if (status == 401) {
-      if (!isRetry && !AuthStorage.mustChangePassword) {
-        final refreshed = await refreshAccessToken();
-        if (refreshed) {
-          return getBotEndpoint(
-            path,
-            captureRedirect: captureRedirect,
-            isRetry: true,
-          );
+    Future<Object?> execute() async {
+      var token = AuthStorage.accessToken;
+      if (token == null || token.isEmpty) {
+        if (!isRetry &&
+            AuthStorage.refreshToken != null &&
+            !AuthStorage.mustChangePassword) {
+          final refreshed = await refreshAccessToken();
+          if (refreshed) {
+            token = AuthStorage.accessToken;
+          }
         }
       }
+      final hadToken = token != null && token.isNotEmpty;
+      if (!hadToken && !allowAnonymous) {
+        throw const ApiException(
+          statusCode: 401,
+          isTokenExpired: true,
+          message: 'Your session expired. Please sign in again.',
+        );
+      }
 
-      final tokenExpired = isTokenExpiredResponse(status, decoded);
-      await AuthStorage.clear();
-      onSessionExpired?.call(tokenExpiredHint: tokenExpired);
+      final uri = _resolveBotUri(
+        normalizedPath,
+        captureRedirect: captureRedirect,
+      );
+
+      final reqHeaders = _buildHeaders(
+        includeAuth: false,
+        jsonBody: false,
+        extra: {
+          if (hadToken) 'Authorization': 'Bearer $token',
+          if (hadToken &&
+              AuthStorage.userId != null &&
+              AuthStorage.userId!.isNotEmpty)
+            'X-User-Id': AuthStorage.userId!,
+        },
+      );
+
+      int status;
+      String bodyText;
+      String? locationHeader;
+
+      try {
+        if (captureRedirect && !kIsWeb) {
+          final request = http.Request('GET', uri)..followRedirects = false;
+          request.headers.addAll(reqHeaders);
+          final streamed = await _http.send(request).timeout(Env.timeout);
+          status = streamed.statusCode;
+          locationHeader = streamed.headers['location'] ??
+              streamed.headers['Location'];
+          bodyText = await streamed.stream.bytesToString();
+        } else {
+          final response =
+              await _http.get(uri, headers: reqHeaders).timeout(Env.timeout);
+          status = response.statusCode;
+          locationHeader = response.headers['location'] ??
+              response.headers['Location'];
+          bodyText = response.body;
+        }
+      } catch (err) {
+        final networkErr = isLikelyNetworkError(err);
+        if (networkErr) {
+          onNetworkStatus?.call(false);
+        }
+        throw ApiException(
+          message: networkErr
+              ? 'Network error. Please check your internet connection.'
+              : err.toString(),
+          isNetworkError: networkErr,
+        );
+      }
+
+      onNetworkStatus?.call(true);
+
+      if (captureRedirect &&
+          status >= 300 &&
+          status < 400 &&
+          locationHeader != null &&
+          locationHeader.trim().isNotEmpty) {
+        return {'redirect_url': locationHeader.trim()};
+      }
+
+      final decoded = _decodeBody(bodyText);
+
+      if (isKeycloakNotConfiguredResponse(status, decoded)) {
+        await _clearSessionForAuthUnavailableIfNeeded();
+        throw ApiException(
+          statusCode: status,
+          body: decoded,
+          code: 'KEYCLOAK_NOT_CONFIGURED',
+          message: extractErrorMessage(
+            decoded,
+            statusCode: status,
+            fallback: 'Keycloak authentication is not configured.',
+          ),
+        );
+      }
+
+      if (status >= 200 && status < 300) {
+        return decoded;
+      }
+
+      if (status == 401) {
+        if (hadToken && !isRetry && !AuthStorage.mustChangePassword) {
+          final refreshed = await refreshAccessToken();
+          if (refreshed) {
+            return getBotEndpoint(
+              path,
+              captureRedirect: captureRedirect,
+              allowAnonymous: allowAnonymous,
+              isRetry: true,
+            );
+          }
+        }
+
+        if (hadToken) {
+          final tokenExpired = isTokenExpiredResponse(status, decoded);
+          await AuthStorage.clear();
+          onSessionExpired?.call(tokenExpiredHint: tokenExpired);
+        }
+
+        throw ApiException(
+          statusCode: status,
+          body: decoded,
+          code: hadToken ? 'TOKEN_EXPIRED' : null,
+          isTokenExpired: hadToken,
+          message: extractErrorMessage(
+            decoded,
+            statusCode: status,
+            fallback: 'Your session expired. Please sign in again.',
+          ),
+        );
+      }
 
       throw ApiException(
         statusCode: status,
         body: decoded,
-        code: 'TOKEN_EXPIRED',
-        isTokenExpired: true,
-        message: extractErrorMessage(
-          decoded,
-          statusCode: status,
-          fallback: 'Your session expired. Please sign in again.',
-        ),
+        message: extractErrorMessage(decoded, statusCode: status),
       );
     }
 
-    throw ApiException(
-      statusCode: status,
-      body: decoded,
-      message: extractErrorMessage(decoded, statusCode: status),
-    );
+    if (isStatusPath && !captureRedirect && !isRetry) {
+      final future = execute();
+      _inFlightBotStatus = future;
+      try {
+        return await future;
+      } finally {
+        if (identical(_inFlightBotStatus, future)) {
+          _inFlightBotStatus = null;
+        }
+      }
+    }
+
+    return execute();
   }
 
   static Future<bool> probeConnection() async {

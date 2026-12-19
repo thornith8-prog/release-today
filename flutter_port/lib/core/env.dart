@@ -166,6 +166,14 @@ class Env {
     '/auth/google/login',
   );
 
+  static final String linkedinLoginPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_LINKEDIN_LOGIN_PATH',
+      defaultValue: '',
+    ),
+    '/auth/linkedin/login',
+  );
+
   static final String telegramLoginPath = _clean(
     const String.fromEnvironment(
       'NEWS_API_TELEGRAM_LOGIN_PATH',
@@ -180,6 +188,14 @@ class Env {
       defaultValue: '',
     ),
     '/auth/google/callback',
+  );
+
+  static final String linkedinCallbackPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_LINKEDIN_CALLBACK_PATH',
+      defaultValue: '',
+    ),
+    '/auth/linkedin/callback',
   );
 
   static final String telegramCallbackPath = _clean(
@@ -256,12 +272,12 @@ class Env {
 
   static final String facebookUrl = _clean(
     const String.fromEnvironment('CONTACT_FACEBOOK_URL', defaultValue: ''),
-    'https://t.me/releasetodays',
+    'https://web.facebook.com/releasetoday',
   );
 
   static final String linkedinUrl = _clean(
     const String.fromEnvironment('CONTACT_LINKEDIN_URL', defaultValue: ''),
-    'https://t.me/releasetodays',
+    'https://www.linkedin.com/company/releasetoday',
   );
 
   static final String khmerTtsUrl = _stripTrailingSlash(

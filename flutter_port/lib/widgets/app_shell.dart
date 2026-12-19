@@ -10,6 +10,7 @@ import '../dialogs/force_password_change_dialog.dart';
 import '../dialogs/profile_dialog.dart';
 import '../state/app_state.dart';
 import 'animations.dart';
+import 'christmas_decor.dart';
 import 'prompt_search_bar.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
@@ -122,6 +123,7 @@ class AppShell extends StatelessWidget {
               resizeToAvoidBottomInset: true,
               body: Stack(
                 children: [
+                  const Positioned.fill(child: ChristmasCanvasBackdrop()),
                   Row(
                     children: [
                       // Collapsible desktop sidebar matching React AnimatedContainer 280 <-> 0 (300ms Cubic(0.2, 0, 0, 1))
@@ -194,6 +196,8 @@ class AppShell extends StatelessWidget {
                       ),
                     ],
                   ),
+
+                  const Positioned.fill(child: ChristmasSnowOverlay()),
 
                   // Mobile / tablet animated slide-over drawer
                   if (!isWide)

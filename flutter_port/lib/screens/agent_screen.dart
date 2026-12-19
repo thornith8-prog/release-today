@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../services/api_client.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
+import '../utils/bot_status_utils.dart';
 import '../widgets/ai_assistant_icon.dart';
 import '../widgets/animations.dart';
 import '../widgets/my_assistant_panel.dart';
@@ -47,11 +51,41 @@ class _AgentScreenState extends State<AgentScreen> {
   List<ArticleData> _articles = const [];
   List<ArticleData> _trending = const [];
   int? _resultTopicId;
+  bool _botComingSoon = false;
+  bool _checkingBotAvailability = false;
+  int _botCheckSeq = 0;
+  String? _lastBotCheckUserId;
+  int _lastBotRecoveryCount = -1;
+  bool _hasTriggeredInitialBotCheck = false;
 
   @override
   void initState() {
     super.initState();
     _queryFocus = FocusNode(onKeyEvent: _handleQueryKeyEvent);
+  }
+
+  Future<void> _checkBotAvailability() async {
+    final seq = ++_botCheckSeq;
+    if (mounted) {
+      setState(() {
+        _checkingBotAvailability = true;
+      });
+    }
+    try {
+      await BotRepository.getStatus();
+      if (!mounted || seq != _botCheckSeq) return;
+      setState(() {
+        _botComingSoon = false;
+        _checkingBotAvailability = false;
+      });
+    } catch (e) {
+      if (!mounted || seq != _botCheckSeq) return;
+      final statusCode = e is ApiException ? e.statusCode : null;
+      setState(() {
+        _botComingSoon = isBotServiceComingSoonStatus(statusCode);
+        _checkingBotAvailability = false;
+      });
+    }
   }
 
   @override
@@ -65,6 +99,21 @@ class _AgentScreenState extends State<AgentScreen> {
       _activeTab = _AgentSectionTab.research;
     } else if (!_userSelectedTab) {
       _activeTab = _AgentSectionTab.assistant;
+    }
+
+    final currentUserId = state.user?.userId;
+    final recoveryCount = state.onlineRecoveryCount;
+    if (!_hasTriggeredInitialBotCheck ||
+        _lastBotCheckUserId != currentUserId ||
+        _lastBotRecoveryCount != recoveryCount) {
+      _hasTriggeredInitialBotCheck = true;
+      _lastBotCheckUserId = currentUserId;
+      _lastBotRecoveryCount = recoveryCount;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_checkBotAvailability());
+        }
+      });
     }
   }
 
@@ -207,6 +256,93 @@ class _AgentScreenState extends State<AgentScreen> {
         state.isAuthenticated && !state.forcePasswordDialogOpen;
     final showAssistant =
         canAccessAssistant && _activeTab == _AgentSectionTab.assistant;
+
+    if (_botComingSoon) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final minHeight =
+              (constraints.maxHeight - 64).clamp(0.0, double.infinity);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(isWide ? 32 : 28),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: c.line),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(24),
+                          blurRadius: 28,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: c.accentSoft,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Center(
+                            child: AiAssistantIcon(
+                              size: 28,
+                              color: c.accent,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          state.t('agent_coming_soon_title'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: isWide ? 24 : 21,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: c.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          state.t('agent_coming_soon_desc'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.5,
+                            color: c.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        PillButton(
+                          label: state.t('retry'),
+                          icon: Icons.refresh_rounded,
+                          variant: PillButtonVariant.outlined,
+                          loading: _checkingBotAvailability,
+                          onPressed: _checkingBotAvailability
+                              ? null
+                              : () => unawaited(_checkBotAvailability()),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -424,6 +560,11 @@ class _AgentScreenState extends State<AgentScreen> {
                     onRunInNewsSearch: (promptText) {
                       _selectTab(_AgentSectionTab.research);
                       _runMission(promptText);
+                    },
+                    onServiceUnavailableChange: (unavailable) {
+                      if (mounted && _botComingSoon != unavailable) {
+                        setState(() => _botComingSoon = unavailable);
+                      }
                     },
                   )
                 else ...[

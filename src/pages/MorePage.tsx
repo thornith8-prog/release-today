@@ -4,11 +4,7 @@ import { useApp } from '../context/AppContext';
 import { FeedCacheStorage } from '../core/storage';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
-import {
-  canServeAdsOnScreen,
-  filterEnglishArticles,
-  filterKhmerArticles,
-} from '../utils/adPolicyUtils';
+import { canServeAdsOnScreen } from '../utils/adPolicyUtils';
 import {
   computeNextPageState,
   createArticleKeyFactory,
@@ -26,11 +22,10 @@ export function MorePage() {
   const { user, language, adsConfig, isOnline, onlineRecoveryCount, t } = useApp();
   const userId = user?.userId ?? null;
 
-  const [initialCache] = useState(() => FeedCacheStorage.getMoreArticles(userId));
-  const initialCachedList =
-    language === 'en'
-      ? filterEnglishArticles(initialCache?.data.articles ?? [])
-      : filterKhmerArticles(initialCache?.data.articles ?? []);
+  const [initialCache] = useState(() =>
+    FeedCacheStorage.getMoreArticles(userId, language),
+  );
+  const initialCachedList = initialCache?.data.articles ?? [];
 
   const initialPaginationState =
     initialCache && initialCachedList.length > 0
@@ -79,129 +74,110 @@ export function MorePage() {
     };
   }, []);
 
-  const loadFirst = useCallback(async (force = false, silent = false) => {
-    const scopeUserId = userIdRef.current;
-    const activeLang = languageRef.current;
+  const loadFirst = useCallback(
+    async (force = false, silent = false, overrideLang?: 'en' | 'km') => {
+      const scopeUserId = userIdRef.current;
+      const activeLang = overrideLang ?? languageRef.current;
 
-    if (articlesRef.current.length === 0) {
-      const cached = FeedCacheStorage.getMoreArticles(scopeUserId);
-      const cachedArticles =
-        activeLang === 'en'
-          ? filterEnglishArticles(cached?.data.articles ?? [])
-          : filterKhmerArticles(cached?.data.articles ?? []);
-      if (cached && cachedArticles.length > 0) {
-        const cachedState = computeNextPageState({
-          requestedPage: cached.data.pagination?.page ?? 1,
-          pageLimit: PAGE_LIMIT,
-          incomingCount: cachedArticles.length,
-          addedCount: cachedArticles.length,
-          pagination: cached.data.pagination,
-        });
-        articlesRef.current = cachedArticles;
-        loadedPagesRef.current = 1;
-        nextPageRef.current = cachedState.nextPage;
-        hasMoreRef.current = cachedState.hasMore;
-        setArticles(cachedArticles);
-        setHasMore(cachedState.hasMore);
-        setIsLoading(false);
-        silent = true;
-      }
-    }
-
-    if (!force && articlesRef.current.length > 0) return;
-    if (fetchingFirstRef.current) return;
-
-    if (!isOnlineRef.current) {
-      setIsLoading(false);
       if (articlesRef.current.length === 0) {
-        setError('No internet connection. Waiting to reconnect…');
-      }
-      return;
-    }
-
-    const reqId = ++firstRequestIdRef.current;
-    fetchingFirstRef.current = true;
-    const isSilentBackground = silent && articlesRef.current.length > 0;
-
-    if (!isSilentBackground) {
-      setIsLoading(true);
-      setError(null);
-      nextPageRef.current = 1;
-      hasMoreRef.current = true;
-      setHasMore(true);
-    }
-
-    try {
-      const res = await NewsRepository.latest(1, PAGE_LIMIT, true);
-      if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
-
-      let list = res.data ?? [];
-      if (activeLang === 'en') {
-        const englishFromRecs = filterEnglishArticles(list);
-        if (englishFromRecs.length < PAGE_LIMIT) {
-          try {
-            const feedRes = await NewsRepository.latestFeed(50);
-            if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
-            const englishFromFeed = filterEnglishArticles(feedRes.data ?? []);
-            const { merged: combinedEnglish } = mergeUniqueArticles(
-              englishFromRecs,
-              englishFromFeed,
-            );
-            list = combinedEnglish;
-          } catch {
-            list = englishFromRecs;
-          }
-        } else {
-          list = englishFromRecs;
+        const cached = FeedCacheStorage.getMoreArticles(scopeUserId, activeLang);
+        const cachedArticles = cached?.data.articles ?? [];
+        if (cached && cachedArticles.length > 0) {
+          const cachedState = computeNextPageState({
+            requestedPage: cached.data.pagination?.page ?? 1,
+            pageLimit: PAGE_LIMIT,
+            incomingCount: cachedArticles.length,
+            addedCount: cachedArticles.length,
+            pagination: cached.data.pagination,
+          });
+          articlesRef.current = cachedArticles;
+          loadedPagesRef.current = 1;
+          nextPageRef.current = cachedState.nextPage;
+          hasMoreRef.current = cachedState.hasMore;
+          setArticles(cachedArticles);
+          setHasMore(cachedState.hasMore);
+          setIsLoading(false);
+          silent = true;
         }
       }
 
-      const { merged: freshPage1, addedCount } = mergeUniqueArticles([], list);
-      const nextState = computeNextPageState({
-        requestedPage: 1,
-        pageLimit: PAGE_LIMIT,
-        incomingCount: list.length,
-        addedCount,
-        pagination: res.pagination,
-      });
+      if (!force && articlesRef.current.length > 0) return;
+      if (fetchingFirstRef.current && !overrideLang) return;
 
-      if (freshPage1.length > 0) {
-        FeedCacheStorage.saveMoreArticles(
-          { articles: freshPage1, pagination: res.pagination },
-          scopeUserId,
-        );
+      if (!isOnlineRef.current) {
+        setIsLoading(false);
+        if (articlesRef.current.length === 0) {
+          setError('No internet connection. Waiting to reconnect…');
+        }
+        return;
       }
 
-      if (!isSilentBackground || loadedPagesRef.current <= 1) {
-        if (haveArticlesChanged(articlesRef.current, freshPage1)) {
-          setArticles(freshPage1);
-        }
-        loadedPagesRef.current = 1;
-        nextPageRef.current = nextState.nextPage;
-        hasMoreRef.current = nextState.hasMore;
-        setHasMore(nextState.hasMore);
+      const reqId = ++firstRequestIdRef.current;
+      fetchingFirstRef.current = true;
+      const isSilentBackground = silent && articlesRef.current.length > 0;
+
+      if (!isSilentBackground) {
+        setIsLoading(true);
         setError(null);
-      } else if (freshPage1.length > 0) {
-        const { merged: combined } = mergeUniqueArticles(freshPage1, articlesRef.current);
-        if (haveArticlesChanged(articlesRef.current, combined)) {
-          setArticles(combined);
+        nextPageRef.current = 1;
+        hasMoreRef.current = true;
+        setHasMore(true);
+      }
+
+      try {
+        const res = await NewsRepository.latest(1, PAGE_LIMIT, true, activeLang);
+        if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
+
+        const list = res.data ?? [];
+        const { merged: freshPage1, addedCount } = mergeUniqueArticles([], list);
+        const nextState = computeNextPageState({
+          requestedPage: 1,
+          pageLimit: PAGE_LIMIT,
+          incomingCount: list.length,
+          addedCount,
+          pagination: res.pagination,
+        });
+
+        if (freshPage1.length > 0) {
+          FeedCacheStorage.saveMoreArticles(
+            { articles: freshPage1, pagination: res.pagination },
+            scopeUserId,
+            activeLang,
+          );
+        }
+
+        if (!isSilentBackground || loadedPagesRef.current <= 1) {
+          if (haveArticlesChanged(articlesRef.current, freshPage1)) {
+            setArticles(freshPage1);
+          }
+          loadedPagesRef.current = 1;
+          nextPageRef.current = nextState.nextPage;
+          hasMoreRef.current = nextState.hasMore;
+          setHasMore(nextState.hasMore);
+          setError(null);
+        } else if (freshPage1.length > 0) {
+          const { merged: combined } = mergeUniqueArticles(freshPage1, articlesRef.current);
+          if (haveArticlesChanged(articlesRef.current, combined)) {
+            setArticles(combined);
+          }
+        }
+      } catch (err) {
+        if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
+        if (articlesRef.current.length === 0) {
+          const msg = err instanceof Error ? err.message.trim() : '';
+          setError(msg || 'Failed to load articles.');
+        }
+      } finally {
+        if (reqId === firstRequestIdRef.current) {
+          fetchingFirstRef.current = false;
+        }
+        if (mountedRef.current && reqId === firstRequestIdRef.current) {
+          setIsLoading(false);
         }
       }
-    } catch (err) {
-      if (!mountedRef.current || reqId !== firstRequestIdRef.current) return;
-      if (articlesRef.current.length === 0) {
-        const msg = err instanceof Error ? err.message.trim() : '';
-        setError(msg || 'Failed to load articles.');
-      }
-    } finally {
-      if (reqId === firstRequestIdRef.current) {
-        fetchingFirstRef.current = false;
-      }
-      if (mountedRef.current) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
+    },
+    [],
+  );
 
   const loadMore = useCallback(async () => {
     if (
@@ -221,10 +197,9 @@ export function MorePage() {
     setError(null);
 
     try {
-      const res = await NewsRepository.latest(targetPage, PAGE_LIMIT, true);
-      if (!mountedRef.current) return;
-      const rawList = res.data ?? [];
-      const list = activeLang === 'en' ? filterEnglishArticles(rawList) : rawList;
+      const res = await NewsRepository.latest(targetPage, PAGE_LIMIT, true, activeLang);
+      if (!mountedRef.current || languageRef.current !== activeLang) return;
+      const list = res.data ?? [];
       const { merged, addedCount } = mergeUniqueArticles(articlesRef.current, list);
       if (addedCount > 0) {
         setArticles(merged);
@@ -233,15 +208,15 @@ export function MorePage() {
       const nextState = computeNextPageState({
         requestedPage: targetPage,
         pageLimit: PAGE_LIMIT,
-        incomingCount: rawList.length,
-        addedCount: rawList.length > 0 ? Math.max(addedCount, 1) : 0,
+        incomingCount: list.length,
+        addedCount: list.length > 0 ? Math.max(addedCount, 1) : 0,
         pagination: res.pagination,
       });
       nextPageRef.current = nextState.nextPage;
       hasMoreRef.current = nextState.hasMore;
       setHasMore(nextState.hasMore);
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || languageRef.current !== activeLang) return;
       const msg = err instanceof Error ? err.message.trim() : '';
       setError(msg || 'Failed to load articles.');
     } finally {
@@ -257,7 +232,7 @@ export function MorePage() {
     void loadFirst(true, articlesRef.current.length > 0);
   }, [loadFirst]);
 
-  // Refresh if reading language changes between English and Khmer
+  // Refresh /recommendations/ with Accept-Language when reading language changes between en and km
   const prevLangRef = useRef(language);
   useEffect(() => {
     if (prevLangRef.current === language) return;
@@ -265,7 +240,7 @@ export function MorePage() {
     articlesRef.current = [];
     loadedPagesRef.current = 0;
     setArticles([]);
-    void loadFirst(true, false);
+    void loadFirst(true, false, language);
   }, [language, loadFirst]);
 
   // Refresh in background if user signs in/out while viewing MorePage
@@ -273,11 +248,8 @@ export function MorePage() {
   useEffect(() => {
     if (prevUserIdRef.current === userId) return;
     prevUserIdRef.current = userId;
-    const cached = FeedCacheStorage.getMoreArticles(userId);
-    const cachedArticles =
-      languageRef.current === 'en'
-        ? filterEnglishArticles(cached?.data.articles ?? [])
-        : (cached?.data.articles ?? []);
+    const cached = FeedCacheStorage.getMoreArticles(userId, languageRef.current);
+    const cachedArticles = cached?.data.articles ?? [];
     if (cached && cachedArticles.length > 0) {
       if (haveArticlesChanged(articlesRef.current, cachedArticles)) {
         setArticles(cachedArticles);
@@ -330,8 +302,7 @@ export function MorePage() {
     }
   };
 
-  const visibleArticles =
-    language === 'en' ? filterEnglishArticles(articles) : articles;
+  const visibleArticles = articles;
 
   const moreAdEligible =
     !isLoading &&

@@ -107,8 +107,7 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
   Future<void> _handleSocialLogin(String provider) async {
     if (_submitting || _oauthLoading != null) return;
     final state = context.appStateRead;
-    final oauthProvider =
-        provider == 'telegram' ? OAuthProvider.telegram : OAuthProvider.google;
+    final oauthProvider = OAuthProviderX.fromKey(provider) ?? OAuthProvider.google;
     setState(() {
       _oauthLoading = oauthProvider.key;
       _error = null;
@@ -124,6 +123,21 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
           botId: Env.telegramBotId,
           origin: redirectBase,
           returnTo: '$redirectBase${Env.telegramCallbackPath}',
+        );
+      } else if (oauthProvider == OAuthProvider.linkedin) {
+        final callbackUri = '$redirectBase/auth/callback';
+        final clientState = createClientOAuthState(OAuthProvider.linkedin);
+        await AuthStorage.savePendingOAuth(
+          PendingOAuthRequest(
+            provider: OAuthProvider.linkedin,
+            state: clientState,
+            redirectUri: callbackUri,
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+        loginUri = AuthRepository.getLinkedInRedirectUri(
+          redirectUri: callbackUri,
+          state: clientState,
         );
       } else {
         final callbackUri = '$redirectBase/auth/callback';
@@ -581,6 +595,44 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                           OutlinedButton(
                             onPressed: (_submitting || _oauthLoading != null)
                                 ? null
+                                : () => _handleSocialLogin('linkedin'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              side: BorderSide(color: c.line),
+                              backgroundColor: c.surface,
+                              foregroundColor: c.ink,
+                            ),
+                            child: _oauthLoading == 'linkedin'
+                                ? SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: c.ink,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const _LinkedInBadge(),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        state.t('continue_with_linkedin'),
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            onPressed: (_submitting || _oauthLoading != null)
+                                ? null
                                 : () => _handleSocialLogin('telegram'),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size.fromHeight(44),
@@ -983,4 +1035,31 @@ class _GoogleBadgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _LinkedInBadge extends StatelessWidget {
+  const _LinkedInBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A66C2),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      alignment: Alignment.center,
+      child: const Text(
+        'in',
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+          height: 1.0,
+          letterSpacing: -0.4,
+        ),
+      ),
+    );
+  }
 }

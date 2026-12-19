@@ -232,13 +232,34 @@ function putPublicCache(key: string, entry: CachedPublicResponse): void {
   publicSwrCache.set(key, entry);
 }
 
-function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void {
+function resolveAcceptLanguageHeader(
+  rawHeader: string | string[] | undefined,
+): 'en' | 'km' | undefined {
+  const raw = (Array.isArray(rawHeader) ? rawHeader[0] : rawHeader || '')
+    .trim()
+    .toLowerCase();
+  if (raw.startsWith('km')) return 'km';
+  if (raw.startsWith('en')) return 'en';
+  return undefined;
+}
+
+function refreshPublicCacheInBackground(
+  cacheKey: string,
+  targetUrl: URL,
+  acceptLanguage?: 'en' | 'km',
+): void {
   if (inFlightPublicRefreshes.has(cacheKey)) return;
   inFlightPublicRefreshes.add(cacheKey);
 
   const isHttps = targetUrl.protocol === 'https:';
   const transport = isHttps ? https : http;
   const agent = isHttps ? HTTPS_AGENT : HTTP_AGENT;
+  const reqHeaders: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (acceptLanguage) {
+    reqHeaders['Accept-Language'] = acceptLanguage;
+  }
 
   const bgReq = transport.request(
     {
@@ -246,7 +267,7 @@ function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void 
       port: targetUrl.port || (isHttps ? 443 : 80),
       path: `${targetUrl.pathname}${targetUrl.search}`,
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: reqHeaders,
       family: 4,
       agent,
       timeout: PROXY_TIMEOUT_MS,
@@ -293,20 +314,21 @@ function refreshPublicCacheInBackground(cacheKey: string, targetUrl: URL): void 
   bgReq.end();
 }
 
-const STARTUP_WARM_PATHS = [
-  '/recommendations/?page=1&limit=12&explain=true',
-  '/recommendations/?page=1&limit=10&explain=true',
-  '/articles/?limit=50',
-  '/partners?page=1&limit=6',
-  '/settings',
-  '/ads',
+const STARTUP_WARM_PATHS: Array<{ path: string; acceptLanguage?: 'en' | 'km' }> = [
+  { path: '/recommendations/?page=1&limit=12&explain=true', acceptLanguage: 'en' },
+  { path: '/recommendations/?page=1&limit=12&explain=true', acceptLanguage: 'km' },
+  { path: '/recommendations/?page=1&limit=10&explain=true', acceptLanguage: 'en' },
+  { path: '/recommendations/?page=1&limit=10&explain=true', acceptLanguage: 'km' },
+  { path: '/partners?page=1&limit=6' },
+  { path: '/settings' },
+  { path: '/ads' },
 ];
 
 function warmPublicCaches(): void {
-  for (const rel of STARTUP_WARM_PATHS) {
-    const targetUrl = new URL(`${UPSTREAM_BASE_PATH}${rel}`, UPSTREAM_BASE.origin);
-    const cacheKey = `${targetUrl.pathname}${targetUrl.search}`;
-    refreshPublicCacheInBackground(cacheKey, targetUrl);
+  for (const item of STARTUP_WARM_PATHS) {
+    const targetUrl = new URL(`${UPSTREAM_BASE_PATH}${item.path}`, UPSTREAM_BASE.origin);
+    const cacheKey = `${targetUrl.pathname}${targetUrl.search}|lang=${item.acceptLanguage ?? 'default'}`;
+    refreshPublicCacheInBackground(cacheKey, targetUrl, item.acceptLanguage);
   }
 }
 
@@ -369,12 +391,17 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
     headers['X-User-Id'] = userIdHeader;
   }
 
+  const acceptLanguage = resolveAcceptLanguageHeader(req.headers['accept-language']);
+  if (acceptLanguage) {
+    headers['Accept-Language'] = acceptLanguage;
+  }
+
   const isCacheablePublicGet =
     method === 'GET' &&
     !hasAuthHeader &&
     !hasUserIdHeader &&
     isPublicCacheableApiPath(resolvedRelPath);
-  const cacheKey = `${targetUrl.pathname}${targetUrl.search}`;
+  const cacheKey = `${targetUrl.pathname}${targetUrl.search}|lang=${acceptLanguage ?? 'default'}`;
 
   if (isCacheablePublicGet) {
     const cached = publicSwrCache.get(cacheKey);
@@ -384,7 +411,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
         res.status(200);
         res.setHeader('Content-Type', cached.contentType);
         res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=120');
-        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Vary', 'Accept-Encoding, Accept-Language');
         res.setHeader('X-Cache', age < PUBLIC_CACHE_FRESH_MS ? 'HIT' : 'STALE');
         if (cached.gzipBody && acceptsGzip(req)) {
           res.setHeader('Content-Encoding', 'gzip');
@@ -395,7 +422,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
           res.end(cached.body);
         }
         if (age >= PUBLIC_CACHE_FRESH_MS) {
-          refreshPublicCacheInBackground(cacheKey, targetUrl);
+          refreshPublicCacheInBackground(cacheKey, targetUrl, acceptLanguage);
         }
         return;
       }
@@ -490,6 +517,7 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
 
         if (isCacheablePublicGet && statusCode === 200) {
           res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=120');
+          res.setHeader('Vary', 'Accept-Encoding, Accept-Language');
           res.setHeader('X-Cache', 'MISS');
           const resChunks: Buffer[] = [];
           let resSize = 0;
@@ -533,7 +561,10 @@ function proxyRequest(req: Request, res: Response, upstreamPathAndQuery: string)
           !upstreamEncoding && acceptsGzip(req) && isCompressibleContentType(ct);
         if (shouldGzipStream) {
           res.setHeader('Content-Encoding', 'gzip');
-          res.setHeader('Vary', 'Accept-Encoding');
+          res.setHeader(
+            'Vary',
+            isCacheablePublicGet ? 'Accept-Encoding, Accept-Language' : 'Accept-Encoding',
+          );
           const gzip = zlib.createGzip({ level: 6 });
           upstreamRes.pipe(gzip).pipe(res);
         } else {

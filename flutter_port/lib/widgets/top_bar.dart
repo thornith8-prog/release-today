@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../core/translations.dart';
 import '../state/app_state.dart';
 import 'brand_logo.dart';
+import 'christmas_decor.dart';
 import 'pill_button.dart';
 
 class TopBar extends StatelessWidget {
@@ -22,15 +23,17 @@ class TopBar extends StatelessWidget {
     final user = state.user;
     final showSidebarBrand = isWide && state.sidebarOpen;
 
-    return Container(
-      height: 58,
-      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(bottom: BorderSide(color: c.line)),
-      ),
-      child: Row(
-        children: [
+    return Stack(
+      children: [
+        Container(
+          height: 58,
+          padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(bottom: BorderSide(color: c.line)),
+          ),
+          child: Row(
+            children: [
           // Sidebar / Drawer toggle button
           Tooltip(
             message: isWide ? state.t('toggle_sidebar') : state.t('menu'),
@@ -86,6 +89,8 @@ class TopBar extends StatelessWidget {
                         ),
                       ),
                     ],
+                    const SizedBox(width: 6),
+                    const ChristmasHollyMark(size: 16),
                   ],
                 ),
               ),
@@ -214,6 +219,14 @@ class TopBar extends StatelessWidget {
           ],
         ],
       ),
+        ),
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: ChristmasGarlandLine(),
+        ),
+      ],
     );
   }
 }

@@ -104,9 +104,11 @@ class PartnerCard extends StatelessWidget {
   const PartnerCard({
     super.key,
     required this.partner,
+    this.onTap,
   });
 
   final PartnerItem partner;
+  final VoidCallback? onTap;
 
   String _formatDomain(String? rawUrl) {
     if (rawUrl == null || rawUrl.trim().isEmpty) return '';
@@ -142,7 +144,7 @@ class PartnerCard extends StatelessWidget {
     return RepaintBoundary(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: hasUrl ? () => _openPartner(context) : null,
+        onTap: onTap ?? (hasUrl ? () => _openPartner(context) : null),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -223,24 +225,34 @@ class PartnerCard extends StatelessWidget {
                         ),
                         if (hasUrl) ...[
                           const SizedBox(width: 8),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                domain.isNotEmpty ? domain : 'Visit',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: c.badge,
-                                ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => _openPartner(context),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 1,
                               ),
-                              const SizedBox(width: 3),
-                              Icon(
-                                Icons.open_in_new_rounded,
-                                size: 12,
-                                color: c.badge,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    domain.isNotEmpty ? domain : 'Visit',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: c.badge,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 12,
+                                    color: c.badge,
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ],
                       ],

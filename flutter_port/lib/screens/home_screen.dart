@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../dialogs/partner_detail_dialog.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../widgets/brand_logo.dart';
+import '../widgets/christmas_decor.dart';
 import '../widgets/display_ad_slot.dart';
 import '../widgets/news_card.dart';
 import '../widgets/partner_circle.dart';
@@ -259,7 +261,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             for (final partner in activePartners)
                               SizedBox(
                                 width: cardWidth,
-                                child: PartnerCard(partner: partner),
+                                child: PartnerCard(
+                                  partner: partner,
+                                  onTap: () =>
+                                      showPartnerDetailDialog(context, partner),
+                                ),
                               ),
                           ],
                         );
@@ -276,23 +282,35 @@ class _HomeScreenState extends State<HomeScreen> {
                       constraints: const BoxConstraints(maxWidth: 720),
                       child: Column(
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: c.card,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: c.line),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: c.accent.withAlpha(32),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: c.card,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: c.line),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: c.accent.withAlpha(46),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: const BrandLogo(size: 28),
+                                alignment: Alignment.center,
+                                child: const BrandLogo(size: 28),
+                              ),
+                              const Positioned(
+                                top: -6,
+                                right: -6,
+                                child: IgnorePointer(
+                                  child: ChristmasHollyMark(size: 16),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           Text(

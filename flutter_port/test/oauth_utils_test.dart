@@ -112,7 +112,37 @@ void main() {
       );
     });
 
-    test('validateOAuthCallbackInput allows Google code and rejects Telegram code flow', () {
+    test('createClientOAuthState & parseOAuthProviderFromState support Google, LinkedIn, and Telegram', () {
+      final gState = createClientOAuthState(OAuthProvider.google);
+      final lState = createClientOAuthState(OAuthProvider.linkedin);
+      final tState = createClientOAuthState(OAuthProvider.telegram);
+
+      expect(gState.startsWith('rt_google_'), isTrue);
+      expect(lState.startsWith('rt_linkedin_'), isTrue);
+      expect(tState.startsWith('rt_telegram_'), isTrue);
+      expect(parseOAuthProviderFromState(gState), OAuthProvider.google);
+      expect(parseOAuthProviderFromState(lState), OAuthProvider.linkedin);
+      expect(parseOAuthProviderFromState(tState), OAuthProvider.telegram);
+    });
+
+    test('buildOAuthRedirectEndpointUri builds /auth/linkedin/login?redirect=true URI', () {
+      final uri = buildOAuthRedirectEndpointUri(
+        baseUrl: 'https://www.releasetoday.online/',
+        path: '/auth/linkedin/login',
+        redirectUri: 'https://www.releasetoday.online/auth/callback',
+        state: 'rt_linkedin_1234',
+      );
+      expect(uri.host, 'www.releasetoday.online');
+      expect(uri.path, '/auth/linkedin/login');
+      expect(uri.queryParameters['redirect'], 'true');
+      expect(
+        uri.queryParameters['redirect_uri'],
+        'https://www.releasetoday.online/auth/callback',
+      );
+      expect(uri.queryParameters['state'], 'rt_linkedin_1234');
+    });
+
+    test('validateOAuthCallbackInput allows Google and LinkedIn codes and rejects Telegram code flow', () {
       final now = 1760000000000;
       final googlePending = PendingOAuthRequest(
         provider: OAuthProvider.google,
@@ -130,6 +160,26 @@ void main() {
       expect(ok.provider, OAuthProvider.google);
       expect(ok.code, 'uuid-1.uuid-2.uuid-3');
       expect(ok.redirectUri, 'https://www.releasetoday.online/auth/callback');
+
+      final linkedinPending = PendingOAuthRequest(
+        provider: OAuthProvider.linkedin,
+        state: 'rt_linkedin_def',
+        redirectUri: 'https://www.releasetoday.online/auth/callback',
+        createdAtMs: now - 1000,
+      );
+      final linkedinOk = validateOAuthCallbackInput(
+        code: 'linkedin-code-456',
+        state: 'rt_linkedin_def',
+        pending: linkedinPending,
+        nowMs: now,
+      );
+      expect(linkedinOk.ok, isTrue);
+      expect(linkedinOk.provider, OAuthProvider.linkedin);
+      expect(linkedinOk.code, 'linkedin-code-456');
+      expect(
+        linkedinOk.redirectUri,
+        'https://www.releasetoday.online/auth/callback',
+      );
 
       final telegramPending = PendingOAuthRequest(
         provider: OAuthProvider.telegram,

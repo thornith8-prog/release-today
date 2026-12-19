@@ -5,8 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../services/api_client.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
+import '../utils/bot_status_utils.dart';
 import 'ai_assistant_icon.dart';
 import 'animations.dart';
 import 'pill_button.dart';
@@ -74,9 +76,11 @@ class MyAssistantPanel extends StatefulWidget {
   const MyAssistantPanel({
     super.key,
     required this.onRunInNewsSearch,
+    this.onServiceUnavailableChange,
   });
 
   final void Function(String promptText) onRunInNewsSearch;
+  final ValueChanged<bool>? onServiceUnavailableChange;
 
   @override
   State<MyAssistantPanel> createState() => _MyAssistantPanelState();
@@ -262,6 +266,7 @@ class _MyAssistantPanelState extends State<MyAssistantPanel>
     try {
       final nextStatus = await BotRepository.getStatus();
       if (!mounted || seq != _statusSeq) return null;
+      widget.onServiceUnavailableChange?.call(false);
 
       final wasNotJoined = _botStatus != null && !_botStatus!.joined;
       if (wasNotJoined && nextStatus.joined) {
@@ -289,6 +294,16 @@ class _MyAssistantPanelState extends State<MyAssistantPanel>
       return nextStatus;
     } catch (e) {
       if (!mounted || seq != _statusSeq) return null;
+      final statusCode = e is ApiException ? e.statusCode : null;
+      if (isBotServiceComingSoonStatus(statusCode)) {
+        widget.onServiceUnavailableChange?.call(true);
+        setState(() {
+          _isCheckingStatus = false;
+          _isRefreshing = false;
+        });
+        return null;
+      }
+      widget.onServiceUnavailableChange?.call(false);
       final msg = e.toString().trim();
       setState(() {
         if (mode == _StatusCheckMode.initial ||

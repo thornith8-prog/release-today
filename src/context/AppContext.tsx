@@ -39,7 +39,6 @@ import {
   type UserProfile,
   getAuthDisplayName,
 } from '../types/models';
-import { filterEnglishArticles, filterKhmerArticles } from '../utils/adPolicyUtils';
 import { isKeycloakNotConfiguredMessage } from '../utils/authFlowUtils';
 import { haveArticlesChanged, havePartnersChanged } from '../utils/articleFeedUtils';
 import { clearFailedImages } from '../utils/imageUtils';
@@ -214,14 +213,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   // Language (auto-detected from region: KH -> km, else en; overridable manually)
-  const [language, setLanguageState] = useState<LanguageCode>(() => AppPrefsStorage.getLanguage());
+  const [language, setLanguageState] = useState<LanguageCode>(() => {
+    const initialLang = AppPrefsStorage.getLanguage();
+    apiClient.setLanguage(initialLang);
+    return initialLang;
+  });
+  const languageRef = useRef<LanguageCode>(language);
+  languageRef.current = language;
+
   const setLanguage = useCallback((code: LanguageCode) => {
+    languageRef.current = code;
+    apiClient.setLanguage(code);
     setLanguageState(code);
     AppPrefsStorage.setLanguage(code);
     document.documentElement.lang = code;
   }, []);
 
   useEffect(() => {
+    apiClient.setLanguage(language);
     document.documentElement.lang = language;
   }, [language]);
 
@@ -229,8 +238,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (key: string, params?: Record<string, string | number>) => translate(language, key, params),
     [language],
   );
-  const languageRef = useRef<LanguageCode>(language);
-  languageRef.current = language;
 
   // Theme mode
   const [themeMode, setThemeModeState] = useState<ThemePreference>(() =>
@@ -859,7 +866,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Home articles & partners (cache-first SWR hydration for instant first paint)
   const initialHomeCache = useMemo(
-    () => FeedCacheStorage.getHomeArticles(AuthStorage.user?.userId),
+    () => FeedCacheStorage.getHomeArticles(AuthStorage.user?.userId, language),
+    // Read once on initial mount for initial language
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
   const initialPartnersCache = useMemo(() => FeedCacheStorage.getPartners(), []);
@@ -870,18 +879,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const [homeArticles, setHomeArticles] = useState<ArticleData[]>(() => {
-    const cached = initialHomeCache?.data ?? [];
-    const filtered =
-      language === 'en' ? filterEnglishArticles(cached) : filterKhmerArticles(cached);
-    return filtered.length > 0 ? filtered : [];
-  });
-  const [homeLoading, setHomeLoading] = useState<boolean>(() => {
-    const cached = initialHomeCache?.data ?? [];
-    const filtered =
-      language === 'en' ? filterEnglishArticles(cached) : filterKhmerArticles(cached);
-    return filtered.length === 0;
-  });
+  const [homeArticles, setHomeArticles] = useState<ArticleData[]>(
+    () => initialHomeCache?.data ?? [],
+  );
+  const [homeLoading, setHomeLoading] = useState<boolean>(
+    () => (initialHomeCache?.data.length ?? 0) === 0,
+  );
   const [homeError, setHomeError] = useState<string | null>(null);
   const [partners, setPartners] = useState<PartnerItem[]>(
     () => initialPartnersCache?.data ?? [],
@@ -914,17 +917,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const userRef = useRef<AppUser | null>(user);
   userRef.current = user;
 
-  const loadHomeArticles = useCallback(async () => {
+  const loadHomeArticles = useCallback(async (overrideLang?: LanguageCode) => {
     const scopeUserId = userRef.current?.userId ?? null;
-    const activeLang = languageRef.current;
+    const activeLang = overrideLang ?? languageRef.current;
     if (homeArticlesRef.current.length === 0) {
-      const cached = FeedCacheStorage.getHomeArticles(scopeUserId);
-      const cachedList =
-        cached && cached.data.length > 0
-          ? activeLang === 'en'
-            ? filterEnglishArticles(cached.data)
-            : filterKhmerArticles(cached.data)
-          : [];
+      const cached = FeedCacheStorage.getHomeArticles(scopeUserId, activeLang);
+      const cachedList = cached && cached.data.length > 0 ? cached.data : [];
       if (cachedList.length > 0) {
         homeArticlesRef.current = cachedList;
         setHomeArticles(cachedList);
@@ -946,42 +944,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setHomeError(null);
     try {
-      const res = await NewsRepository.latest(1, 12, true);
+      const res = await NewsRepository.latest(1, 12, true, activeLang);
       if (reqId !== homeRequestIdRef.current) return;
-      let incoming = res.data ?? [];
-
-      if (activeLang === 'en') {
-        const englishPool = filterEnglishArticles(incoming);
-        if (englishPool.length < 8) {
-          try {
-            const feedRes = await NewsRepository.latestFeed(50);
-            if (reqId !== homeRequestIdRef.current) return;
-            const seenKeys = new Set(
-              englishPool.map((a) => `${a.id ?? ''}|${a.url ?? ''}`),
-            );
-            for (const item of filterEnglishArticles(feedRes.data ?? [])) {
-              const key = `${item.id ?? ''}|${item.url ?? ''}`;
-              if (!seenKeys.has(key)) {
-                seenKeys.add(key);
-                englishPool.push(item);
-              }
-            }
-          } catch {
-            // Keep English subset from recommendations if /articles/ is temporarily unavailable
-          }
-        }
-        if (englishPool.length > 0) {
-          incoming = englishPool.slice(0, 12);
-        }
-      } else {
-        const khmerPool = filterKhmerArticles(incoming);
-        if (khmerPool.length > 0) {
-          incoming = khmerPool.slice(0, 12);
-        }
-      }
+      const incoming = (res.data ?? []).slice(0, 12);
 
       if (incoming.length > 0) {
-        FeedCacheStorage.saveHomeArticles(incoming, scopeUserId);
+        FeedCacheStorage.saveHomeArticles(incoming, scopeUserId, activeLang);
         if (haveArticlesChanged(homeArticlesRef.current, incoming)) {
           setHomeArticles(incoming);
         }
@@ -1164,6 +1132,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : detectBrowserRegionLanguage();
         AppPrefsStorage.setRegionLanguage(resolvedLang);
         if (languageRef.current !== resolvedLang) {
+          languageRef.current = resolvedLang;
+          apiClient.setLanguage(resolvedLang);
           setLanguageState(resolvedLang);
           document.documentElement.lang = resolvedLang;
         }
@@ -1181,10 +1151,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (prevLanguageRef.current === language) return;
     prevLanguageRef.current = language;
+    apiClient.setLanguage(language);
     homeArticlesRef.current = [];
     setHomeArticles([]);
     setHomeLoading(true);
-    void loadHomeArticles();
+    void loadHomeArticles(language);
   }, [language, loadHomeArticles]);
 
   // Hydrate scoped cache & background-refresh recommendations when account changes
@@ -1193,13 +1164,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (prevHomeUserScopeRef.current === homeUserScope) return;
     prevHomeUserScopeRef.current = homeUserScope;
-    const cached = FeedCacheStorage.getHomeArticles(homeUserScope);
+    const cached = FeedCacheStorage.getHomeArticles(homeUserScope, languageRef.current);
     if (cached && cached.data.length > 0 && haveArticlesChanged(homeArticlesRef.current, cached.data)) {
       setHomeArticles(cached.data);
       setHomeLoading(false);
     }
     if (!sessionVerified || mustChangePassword) return;
-    void loadHomeArticles();
+    void loadHomeArticles(languageRef.current);
   }, [homeUserScope, loadHomeArticles, mustChangePassword, sessionVerified]);
 
   // Automatically restore failed or missing global data once internet recovers

@@ -232,6 +232,7 @@ class AppState extends ChangeNotifier {
 
     // Hydrate preferences & stored auth session
     _language = AppPrefsStorage.language;
+    ApiClient.setLanguage(_language.code);
     _themePreference = AppPrefsStorage.theme;
     _sidebarOpen = AppPrefsStorage.sidebarOpen;
     _user = AuthStorage.currentAppUser;
@@ -248,7 +249,9 @@ class AppState extends ChangeNotifier {
           path == '/auth/telegram/callback' ||
           path == '/auth/telegram/callback/' ||
           path == '/auth/google/callback' ||
-          path == '/auth/google/callback/';
+          path == '/auth/google/callback/' ||
+          path == '/auth/linkedin/callback' ||
+          path == '/auth/linkedin/callback/';
       final hasOAuthStateParams = params.containsKey('code') &&
           parseOAuthProviderFromState(params['state']) != null;
       final hasTelegramWidgetParams =
@@ -263,13 +266,13 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    // SWR instant hydration from local cache filtered by active language
-    final cachedArticles =
-        FeedCacheStorage.readHomeArticles(userId: _user?.userId);
+    // SWR instant hydration from language-scoped local cache
+    final cachedArticles = FeedCacheStorage.readHomeArticles(
+      userId: _user?.userId,
+      language: _language,
+    );
     if (cachedArticles != null && cachedArticles.data.isNotEmpty) {
-      _homeArticles = _language == LanguageCode.en
-          ? filterEnglishArticles(cachedArticles.data)
-          : filterKhmerArticles(cachedArticles.data);
+      _homeArticles = cachedArticles.data;
     }
     final cachedPartners = FeedCacheStorage.readPartners();
     if (cachedPartners != null && cachedPartners.data.isNotEmpty) {
@@ -429,7 +432,7 @@ class AppState extends ChangeNotifier {
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
     ApiClient.clearGetCache();
-    final cached = FeedCacheStorage.readHomeArticles();
+    final cached = FeedCacheStorage.readHomeArticles(language: _language);
     if (cached != null &&
         cached.data.isNotEmpty &&
         haveArticlesChanged(_homeArticles, cached.data)) {
@@ -489,10 +492,11 @@ class AppState extends ChangeNotifier {
     if (_disposed) return;
     if (_language != resolved) {
       _language = resolved;
+      ApiClient.setLanguage(resolved.code);
       _homeArticles = const [];
       _homeLoading = true;
       _safeNotify();
-      unawaited(refreshHomeData(silent: false));
+      unawaited(refreshHomeData(silent: false, overrideLanguage: resolved));
     }
   }
 
@@ -500,11 +504,12 @@ class AppState extends ChangeNotifier {
   Future<void> setLanguage(LanguageCode lang) async {
     if (_language == lang) return;
     _language = lang;
+    ApiClient.setLanguage(lang.code);
     _homeArticles = const [];
     _homeLoading = true;
     await AppPrefsStorage.setLanguage(lang);
     _safeNotify();
-    unawaited(refreshHomeData(silent: false));
+    unawaited(refreshHomeData(silent: false, overrideLanguage: lang));
   }
 
   Future<void> setThemePreference(ThemePreference pref) async {
@@ -658,8 +663,10 @@ class AppState extends ChangeNotifier {
         toastMessage ?? t('signed_in_successfully'),
         type: ToastType.success,
       );
-      final cachedForUser =
-          FeedCacheStorage.readHomeArticles(userId: _user?.userId);
+      final cachedForUser = FeedCacheStorage.readHomeArticles(
+        userId: _user?.userId,
+        language: _language,
+      );
       if (cachedForUser != null &&
           cachedForUser.data.isNotEmpty &&
           haveArticlesChanged(_homeArticles, cachedForUser.data)) {
@@ -678,10 +685,15 @@ class AppState extends ChangeNotifier {
     required String code,
     required String redirectUri,
   }) async {
-    final result = await AuthRepository.exchangeGoogleCode(
-      code: code,
-      redirectUri: redirectUri,
-    );
+    final result = provider == OAuthProvider.linkedin
+        ? await AuthRepository.exchangeLinkedInCode(
+            code: code,
+            redirectUri: redirectUri,
+          )
+        : await AuthRepository.exchangeGoogleCode(
+            code: code,
+            redirectUri: redirectUri,
+          );
     handleAuthSuccess(result);
     goHome();
     return result;
@@ -743,7 +755,7 @@ class AppState extends ChangeNotifier {
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
     ApiClient.clearGetCache();
-    final cachedAnon = FeedCacheStorage.readHomeArticles();
+    final cachedAnon = FeedCacheStorage.readHomeArticles(language: _language);
     if (cachedAnon != null &&
         cachedAnon.data.isNotEmpty &&
         haveArticlesChanged(_homeArticles, cachedAnon.data)) {
@@ -756,18 +768,20 @@ class AppState extends ChangeNotifier {
   }
 
   // Feeds
-  Future<void> refreshHomeData({bool silent = false}) async {
+  Future<void> refreshHomeData({
+    bool silent = false,
+    LanguageCode? overrideLanguage,
+  }) async {
     final scopeUserId = _user?.userId;
-    final activeLang = _language;
-    if (_homeArticles.isEmpty) {
-      final cached = FeedCacheStorage.readHomeArticles(userId: scopeUserId);
-      final cachedFiltered = cached != null && cached.data.isNotEmpty
-          ? (activeLang == LanguageCode.en
-              ? filterEnglishArticles(cached.data)
-              : filterKhmerArticles(cached.data))
-          : const <ArticleData>[];
-      if (cachedFiltered.isNotEmpty) {
-        _homeArticles = cachedFiltered;
+    final activeLang = overrideLanguage ?? _language;
+    ApiClient.setLanguage(activeLang.code);
+    if (overrideLanguage == null && _homeArticles.isEmpty) {
+      final cached = FeedCacheStorage.readHomeArticles(
+        userId: scopeUserId,
+        language: activeLang,
+      );
+      if (cached != null && cached.data.isNotEmpty) {
+        _homeArticles = cached.data;
         _homeLoading = false;
         silent = true;
         _safeNotify();
@@ -788,40 +802,18 @@ class AppState extends ChangeNotifier {
         page: 1,
         limit: 12,
         explain: true,
+        languageCode: activeLang.code,
       );
       if (_disposed || reqId != _homeRequestId) return;
-      var incoming = res.data;
-      if (activeLang == LanguageCode.en) {
-        final englishPool = filterEnglishArticles(incoming);
-        if (englishPool.length < 8) {
-          try {
-            final feedRes = await NewsRepository.latestFeed(limit: 50);
-            if (_disposed || reqId != _homeRequestId) return;
-            final merged = mergeUniqueArticles(
-              englishPool,
-              filterEnglishArticles(feedRes.data),
-            ).merged;
-            if (merged.isNotEmpty) {
-              incoming = merged.take(12).toList();
-            }
-          } catch (_) {
-            if (englishPool.isNotEmpty) {
-              incoming = englishPool;
-            }
-          }
-        } else {
-          incoming = englishPool.take(12).toList();
-        }
-      } else {
-        final khmerPool = filterKhmerArticles(incoming);
-        if (khmerPool.isNotEmpty) {
-          incoming = khmerPool.take(12).toList();
-        }
-      }
+      final incoming = res.data;
       _homeError = null;
       if (incoming.isNotEmpty) {
         unawaited(
-          FeedCacheStorage.writeHomeArticles(incoming, userId: scopeUserId),
+          FeedCacheStorage.writeHomeArticles(
+            incoming,
+            userId: scopeUserId,
+            language: activeLang,
+          ),
         );
         if (haveArticlesChanged(_homeArticles, incoming)) {
           _homeArticles = incoming;

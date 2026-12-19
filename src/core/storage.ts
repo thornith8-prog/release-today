@@ -279,9 +279,10 @@ export interface CachedMoreFeed {
   pagination?: ArticlesPagination;
 }
 
-function normalizeFeedScope(userId?: string | null): string {
+function normalizeFeedScope(userId?: string | null, language?: 'en' | 'km'): string {
   const trimmed = typeof userId === 'string' ? userId.trim() : '';
-  return trimmed.length > 0 ? `u_${trimmed}` : 'anon';
+  const base = trimmed.length > 0 ? `u_${trimmed}` : 'anon';
+  return language ? `${base}.${language}` : base;
 }
 
 function isValidArticleArray(data: unknown): data is ArticleData[] {
@@ -293,8 +294,11 @@ function isValidArticleArray(data: unknown): data is ArticleData[] {
 }
 
 export const FeedCacheStorage = {
-  getHomeArticles(userId?: string | null): ParsedCacheEntry<ArticleData[]> | null {
-    const scope = normalizeFeedScope(userId);
+  getHomeArticles(
+    userId?: string | null,
+    language?: 'en' | 'km',
+  ): ParsedCacheEntry<ArticleData[]> | null {
+    const scope = normalizeFeedScope(userId, language);
     const scoped = parseCacheEnvelope<ArticleData[]>(
       readRaw(`${KEYS.homeArticlesCache}.${scope}`),
       {
@@ -305,8 +309,9 @@ export const FeedCacheStorage = {
     );
     if (scoped) return scoped;
 
-    // Backward-compatible fallback to anonymous or unmigrated legacy cache so first render is instant
-    const anonRaw = readRaw(`${KEYS.homeArticlesCache}.anon`);
+    // Fallback to anonymous cache for the same language scope (or legacy unscoped cache if no language given)
+    const anonScope = normalizeFeedScope(null, language);
+    const anonRaw = readRaw(`${KEYS.homeArticlesCache}.${anonScope}`);
     const legacyOrAnon =
       anonRaw !== null
         ? parseCacheEnvelope<ArticleData[]>(anonRaw, {
@@ -314,19 +319,25 @@ export const FeedCacheStorage = {
             maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
             validate: isValidArticleArray,
           })
-        : parseCacheEnvelope<ArticleData[]>(readRaw(KEYS.homeArticlesCache), {
-            ttlMs: HOME_ARTICLES_TTL_MS,
-            maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
-            validate: isValidArticleArray,
-          });
+        : !language
+          ? parseCacheEnvelope<ArticleData[]>(readRaw(KEYS.homeArticlesCache), {
+              ttlMs: HOME_ARTICLES_TTL_MS,
+              maxAgeMs: HOME_ARTICLES_MAX_AGE_MS,
+              validate: isValidArticleArray,
+            })
+          : null;
 
     if (!legacyOrAnon) return null;
-    return scope === 'anon' ? legacyOrAnon : { ...legacyOrAnon, isFresh: false };
+    return scope === anonScope ? legacyOrAnon : { ...legacyOrAnon, isFresh: false };
   },
 
-  saveHomeArticles(articles: ArticleData[], userId?: string | null): void {
+  saveHomeArticles(
+    articles: ArticleData[],
+    userId?: string | null,
+    language?: 'en' | 'km',
+  ): void {
     if (!Array.isArray(articles) || articles.length === 0) return;
-    const scope = normalizeFeedScope(userId);
+    const scope = normalizeFeedScope(userId, language);
     const serialized = serializeCacheEnvelope(articles);
     writeRaw(`${KEYS.homeArticlesCache}.${scope}`, serialized);
     if (scope === 'anon') {
@@ -334,8 +345,12 @@ export const FeedCacheStorage = {
     }
   },
 
-  getMoreArticles(userId?: string | null): ParsedCacheEntry<CachedMoreFeed> | null {
-    const scope = normalizeFeedScope(userId);
+  getMoreArticles(
+    userId?: string | null,
+    language?: 'en' | 'km',
+  ): ParsedCacheEntry<CachedMoreFeed> | null {
+    const scope = normalizeFeedScope(userId, language);
+    const anonScope = normalizeFeedScope(null, language);
     const validateMore = (data: unknown): data is CachedMoreFeed =>
       Boolean(data) &&
       typeof data === 'object' &&
@@ -352,9 +367,9 @@ export const FeedCacheStorage = {
     );
     if (scoped) return scoped;
 
-    if (scope !== 'anon') {
+    if (scope !== anonScope) {
       const anonMore = parseCacheEnvelope<CachedMoreFeed>(
-        readRaw(`${KEYS.moreArticlesCache}.anon`),
+        readRaw(`${KEYS.moreArticlesCache}.${anonScope}`),
         {
           ttlMs: MORE_ARTICLES_TTL_MS,
           maxAgeMs: MORE_ARTICLES_MAX_AGE_MS,
@@ -367,7 +382,7 @@ export const FeedCacheStorage = {
     }
 
     // Seed More page immediately from Home recommendations cache if More wasn't cached yet
-    const homeEntry = this.getHomeArticles(userId);
+    const homeEntry = this.getHomeArticles(userId, language);
     if (homeEntry && homeEntry.data.length > 0) {
       const seeded = homeEntry.data.slice(0, 10);
       return {
@@ -390,11 +405,12 @@ export const FeedCacheStorage = {
   saveMoreArticles(
     payload: CachedMoreFeed,
     userId?: string | null,
+    language?: 'en' | 'km',
   ): void {
     if (!payload || !Array.isArray(payload.articles) || payload.articles.length === 0) {
       return;
     }
-    const scope = normalizeFeedScope(userId);
+    const scope = normalizeFeedScope(userId, language);
     const trimmed: CachedMoreFeed = {
       articles: payload.articles.slice(0, 20),
       pagination: payload.pagination,

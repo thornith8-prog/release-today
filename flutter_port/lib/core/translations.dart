@@ -205,6 +205,9 @@ const Map<LanguageCode, Map<String, String>> _translations = {
         'No matching articles were returned for this query. Try broadening the topic or switching to Trend Scan.',
     'agent_tab_research': 'News Search',
     'agent_tab_assistant': 'My Assistant',
+    'agent_coming_soon_title': 'Coming Soon',
+    'agent_coming_soon_desc':
+        'The Agent experience is currently being prepared and will be available soon.',
     'assistant_title': 'My Assistant',
     'assistant_subtitle':
         'Write personalized news instructions for each part of your day. Your assistant follows the active prompt for the current time window and delivers briefings directly to your Telegram Bot.',
@@ -608,12 +611,15 @@ const Map<LanguageCode, Map<String, String>> _translations = {
         'Workspace preferences and notification controls are on the way. In the meantime, you can customize your feed in Memory or update your details in User profile.',
     'setting_open_memory': 'Open Memory',
     'continue_with_google': 'Continue with Google',
+    'continue_with_linkedin': 'Continue with LinkedIn',
     'continue_with_telegram': 'Continue with Telegram',
     'or_continue_with_email': 'or continue with email',
     'oauth_connecting': 'Connecting to {provider}…',
     'oauth_failed': 'Unable to complete sign-in. Please try again.',
     'oauth_browser_opened':
         'Finish signing in using your browser and return to Release Today.',
+    'visit_website': 'Visit website',
+    'no_partner_description': 'No additional details provided.',
   },
   LanguageCode.km: {
     'app_name': 'Release Today',
@@ -811,6 +817,9 @@ const Map<LanguageCode, Map<String, String>> _translations = {
         'មិនមានអត្ថបទត្រូវគ្នាទេ។ សូមសាកល្បងពង្រីកប្រធានបទ ឬប្ដូរទៅរបៀបតាមដាននិន្នាការ។',
     'agent_tab_research': 'ស្វែងរកព័ត៌មាន',
     'agent_tab_assistant': 'ជំនួយការរបស់ខ្ញុំ',
+    'agent_coming_soon_title': 'ឆាប់ៗនេះ',
+    'agent_coming_soon_desc':
+        'មុខងារភ្នាក់ងារ AI កំពុងត្រូវបានរៀបចំ ហើយនឹងដាក់ឱ្យប្រើប្រាស់ក្នុងពេលឆាប់ៗនេះ។',
     'assistant_title': 'ជំនួយការរបស់ខ្ញុំ',
     'assistant_subtitle':
         'កំណត់ការណែនាំព័ត៌មានផ្ទាល់ខ្លួនសម្រាប់ពេលវេលានីមួយៗក្នុងមួយថ្ងៃ។ ជំនួយការរបស់អ្នកនឹងប្រើការណែនាំដែលសកម្មតាមម៉ោងបច្ចុប្បន្ន ហើយផ្ញើរបាយការណ៍សង្ខេបទៅកាន់ Telegram Bot របស់អ្នក។',
@@ -1212,12 +1221,15 @@ const Map<LanguageCode, Map<String, String>> _translations = {
         'ការកំណត់កម្មវិធី និងការគ្រប់គ្រងការជូនដំណឹងបន្ថែម កំពុងត្រូវបានអភិវឌ្ឍ។ ក្នុងអំឡុងពេលនេះ អ្នកអាចកែសម្រួលការណែនាំផ្ទាល់ខ្លួននៅក្នុង ការចងចាំ ឬកែប្រែព័ត៌មាននៅក្នុង ប្រវត្តិរូបអ្នកប្រើប្រាស់។',
     'setting_open_memory': 'បើកការចងចាំ',
     'continue_with_google': 'បន្តជាមួយ Google',
+    'continue_with_linkedin': 'បន្តជាមួយ LinkedIn',
     'continue_with_telegram': 'បន្តជាមួយ Telegram',
     'or_continue_with_email': 'ឬបន្តជាមួយអ៊ីមែល',
     'oauth_connecting': 'កំពុងភ្ជាប់ទៅ {provider}…',
     'oauth_failed': 'មិនអាចបញ្ចប់ការចូលគណនីបានទេ។ សូមព្យាយាមម្ដងទៀត។',
     'oauth_browser_opened':
         'សូមបញ្ចប់ការចូលគណនីនៅក្នុងកម្មវិធីរុករករបស់អ្នក ហើយត្រឡប់មក Release Today វិញ។',
+    'visit_website': 'ចូលមើលគេហទំព័រ',
+    'no_partner_description': 'មិនមានព័ត៌មានបន្ថែមទេ។',
   },
 };
 

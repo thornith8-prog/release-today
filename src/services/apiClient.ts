@@ -1,5 +1,5 @@
 import { Env } from '../core/env';
-import { AuthStorage } from '../core/storage';
+import { AppPrefsStorage, AuthStorage } from '../core/storage';
 import {
   extractMustChangePassword,
   isKeycloakNotConfiguredResponse,
@@ -15,6 +15,7 @@ export interface ApiResponse<T = unknown> {
 
 class ApiClient {
   private authToken: string | null = AuthStorage.accessToken;
+  private language: 'en' | 'km' = AppPrefsStorage.getLanguage();
   private mustChangePassword: boolean = Boolean(AuthStorage.user?.mustChangePassword);
   private refreshPromise: Promise<boolean> | null = null;
   private inFlightGets = new Map<string, Promise<ApiResponse<unknown>>>();
@@ -26,6 +27,14 @@ class ApiClient {
 
   setAuthToken(token: string | null): void {
     this.authToken = token && token.length > 0 ? token : null;
+  }
+
+  setLanguage(lang: 'en' | 'km'): void {
+    this.language = lang === 'km' ? 'km' : 'en';
+  }
+
+  getLanguage(): 'en' | 'km' {
+    return this.language || AppPrefsStorage.getLanguage();
   }
 
   private getEffectiveAuthToken(): string | null {
@@ -238,6 +247,7 @@ class ApiClient {
       overrideBase?: string;
       keepalive?: boolean;
       silentNetworkError?: boolean;
+      language?: 'en' | 'km';
     },
   ): Promise<ApiResponse<T>> {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -256,8 +266,10 @@ class ApiClient {
     try {
       const hasBody = (method === 'POST' || method === 'PUT') && options?.body !== undefined;
       const isFormData = typeof FormData !== 'undefined' && options?.body instanceof FormData;
+      const activeLanguage = options?.language ?? this.getLanguage();
       const headers: Record<string, string> = {
         Accept: 'application/json',
+        'Accept-Language': activeLanguage,
       };
 
       if (hasBody && !isFormData) {
@@ -284,7 +296,10 @@ class ApiClient {
             ? (options?.body as FormData)
             : JSON.stringify(options?.body)
           : undefined,
-        cache: this.isStrictAuthEndpoint(path) ? 'no-store' : undefined,
+        cache:
+          this.isStrictAuthEndpoint(path) || options?.language !== undefined
+            ? 'no-store'
+            : undefined,
         keepalive: options?.keepalive,
         signal: controller.signal,
       });
@@ -349,6 +364,7 @@ class ApiClient {
       overrideBase?: string;
       keepalive?: boolean;
       silentNetworkError?: boolean;
+      language?: 'en' | 'km';
     },
   ): Promise<ApiResponse<T>> {
     await this.ensureFreshTokenIfNeeded(path);
@@ -404,12 +420,13 @@ class ApiClient {
   get<T = unknown>(
     path: string,
     query?: Record<string, string | number | boolean | undefined>,
-    requestOptions?: { overrideBase?: string },
+    requestOptions?: { overrideBase?: string; language?: 'en' | 'km' },
   ): Promise<ApiResponse<T>> {
+    const effectiveLang = requestOptions?.language ?? this.getLanguage();
     const authScope = this.isPublicAuthEndpoint(path)
       ? 'public'
       : `${this.getEffectiveAuthToken() ? 'auth' : 'anon'}:${this.getCurrentUserId() ?? ''}`;
-    const dedupeKey = `${this.buildUrl(path, query, requestOptions?.overrideBase)}|${authScope}`;
+    const dedupeKey = `${this.buildUrl(path, query, requestOptions?.overrideBase)}|${authScope}|lang:${effectiveLang}`;
     const existing = this.inFlightGets.get(dedupeKey);
     if (existing) {
       return existing as Promise<ApiResponse<T>>;
@@ -417,6 +434,7 @@ class ApiClient {
     const promise = this.requestWithRetry<T>('GET', path, {
       query,
       overrideBase: requestOptions?.overrideBase,
+      language: requestOptions?.language,
     }).finally(() => {
       if (this.inFlightGets.get(dedupeKey) === promise) {
         this.inFlightGets.delete(dedupeKey);

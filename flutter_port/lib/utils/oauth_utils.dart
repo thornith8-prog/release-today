@@ -1,14 +1,24 @@
 import 'dart:convert';
 import 'dart:math';
 
-enum OAuthProvider { google, telegram }
+enum OAuthProvider { google, linkedin, telegram }
 
 extension OAuthProviderX on OAuthProvider {
-  String get key => this == OAuthProvider.telegram ? 'telegram' : 'google';
+  String get key {
+    switch (this) {
+      case OAuthProvider.google:
+        return 'google';
+      case OAuthProvider.linkedin:
+        return 'linkedin';
+      case OAuthProvider.telegram:
+        return 'telegram';
+    }
+  }
 
   static OAuthProvider? fromKey(String? raw) {
     final normalized = raw?.trim().toLowerCase();
     if (normalized == 'google') return OAuthProvider.google;
+    if (normalized == 'linkedin') return OAuthProvider.linkedin;
     if (normalized == 'telegram') return OAuthProvider.telegram;
     return null;
   }
@@ -70,16 +80,46 @@ String _randomHex([int byteLength = 16]) {
 }
 
 String createClientOAuthState(OAuthProvider provider) {
-  final prefix =
-      provider == OAuthProvider.telegram ? 'rt_telegram_' : 'rt_google_';
+  final String prefix;
+  switch (provider) {
+    case OAuthProvider.telegram:
+      prefix = 'rt_telegram_';
+      break;
+    case OAuthProvider.linkedin:
+      prefix = 'rt_linkedin_';
+      break;
+    case OAuthProvider.google:
+      prefix = 'rt_google_';
+      break;
+  }
   return '$prefix${_randomHex(16)}';
 }
 
 OAuthProvider? parseOAuthProviderFromState(String? state) {
   if (state == null || state.isEmpty) return null;
   if (state.startsWith('rt_google_')) return OAuthProvider.google;
+  if (state.startsWith('rt_linkedin_')) return OAuthProvider.linkedin;
   if (state.startsWith('rt_telegram_')) return OAuthProvider.telegram;
   return null;
+}
+
+Uri buildOAuthRedirectEndpointUri({
+  required String baseUrl,
+  required String path,
+  required String redirectUri,
+  required String state,
+}) {
+  final cleanBase = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+  final cleanPath = path.trim().startsWith('/') ? path.trim() : '/${path.trim()}';
+  final base = Uri.parse('$cleanBase$cleanPath');
+  return base.replace(
+    queryParameters: {
+      ...base.queryParameters,
+      'redirect': 'true',
+      'redirect_uri': redirectUri.trim(),
+      'state': state.trim(),
+    },
+  );
 }
 
 bool isAllowedAuthRedirectUrl(String rawUrl) {
@@ -166,7 +206,9 @@ OAuthCallbackValidationResult validateOAuthCallbackInput({
     );
   }
 
-  if (pending!.provider != OAuthProvider.google) {
+  final pendingProvider = pending!.provider;
+  if (pendingProvider != OAuthProvider.google &&
+      pendingProvider != OAuthProvider.linkedin) {
     return const OAuthCallbackValidationResult.failure(
       'Invalid OAuth provider for authorization code login.',
     );
@@ -179,7 +221,7 @@ OAuthCallbackValidationResult validateOAuthCallbackInput({
   }
 
   return OAuthCallbackValidationResult.success(
-    provider: OAuthProvider.google,
+    provider: pendingProvider,
     code: rawCode,
     redirectUri: pending.redirectUri,
   );
