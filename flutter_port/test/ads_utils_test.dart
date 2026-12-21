@@ -85,5 +85,66 @@ void main() {
         isNull,
       );
     });
+
+    test('verifyAdSenseMetaTag detects verified, mismatch, missing, and native fallback', () {
+      final config = PublicAdsConfig.fromJson(_liveAdsPayload);
+
+      final verified = verifyAdSenseMetaTag(
+        config: config,
+        expectedClientId: 'ca-pub-3094525193493279',
+        metaTagContent: 'ca-pub-3094525193493279',
+        isWebPlatform: true,
+      );
+      expect(verified.metaTagStatus, AdSenseCheckStatus.verified);
+      expect(verified.configStatus, AdSenseCheckStatus.verified);
+      expect(verified.overallStatus, AdSenseCheckStatus.verified);
+
+      final mismatch = verifyAdSenseMetaTag(
+        config: config,
+        expectedClientId: 'ca-pub-3094525193493279',
+        metaTagContent: 'ca-pub-1111111111111111',
+        isWebPlatform: true,
+      );
+      expect(mismatch.metaTagStatus, AdSenseCheckStatus.mismatch);
+      expect(mismatch.overallStatus, AdSenseCheckStatus.mismatch);
+
+      final missingWeb = verifyAdSenseMetaTag(
+        expectedClientId: 'ca-pub-3094525193493279',
+        isWebPlatform: true,
+      );
+      expect(missingWeb.metaTagStatus, AdSenseCheckStatus.missing);
+      expect(missingWeb.overallStatus, AdSenseCheckStatus.missing);
+
+      final nativeDefault = verifyAdSenseMetaTag(
+        expectedClientId: 'ca-pub-3094525193493279',
+        isWebPlatform: false,
+      );
+      expect(nativeDefault.metaTagStatus, AdSenseCheckStatus.defaultFallback);
+      expect(nativeDefault.overallStatus, AdSenseCheckStatus.verified);
+    });
+
+    test('parseAdsTxtForPublisher validates DIRECT Google publisher records', () {
+      const validLine =
+          'google.com, pub-3094525193493279, DIRECT, f08c47fec0942fa0';
+      final ok = parseAdsTxtForPublisher(
+        '# comment\n$validLine\n',
+        'ca-pub-3094525193493279',
+      );
+      expect(ok.status, AdSenseCheckStatus.verified);
+      expect(ok.matchedLine, validLine);
+
+      final mismatch = parseAdsTxtForPublisher(
+        'google.com, pub-9999999999999999, DIRECT, f08c47fec0942fa0',
+        'ca-pub-3094525193493279',
+      );
+      expect(mismatch.status, AdSenseCheckStatus.mismatch);
+
+      final missing = parseAdsTxtForPublisher(
+        '# empty\n',
+        'ca-pub-3094525193493279',
+      );
+      expect(missing.status, AdSenseCheckStatus.missing);
+    });
   });
 }
+

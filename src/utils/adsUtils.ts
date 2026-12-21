@@ -270,3 +270,195 @@ export function ensureAdSenseScriptLoaded(clientId?: string | null): string {
   document.head.appendChild(script);
   return src;
 }
+
+export const ADSENSE_META_TAG_NAME = 'google-adsense-account';
+export const ADSENSE_CERT_AUTHORITY_ID = 'f08c47fec0942fa0';
+
+export type AdSenseCheckStatus = 'verified' | 'mismatch' | 'missing' | 'default' | 'unavailable';
+
+export interface AdsTxtCheckResult {
+  status: 'verified' | 'mismatch' | 'missing' | 'unavailable';
+  matchedLine: string | null;
+  foundPublisherId: string | null;
+}
+
+export interface AdSenseVerificationReport {
+  expectedClientId: string;
+  metaClientId: string | null;
+  metaTagStatus: 'verified' | 'mismatch' | 'missing';
+  configClientId: string | null;
+  configStatus: 'verified' | 'mismatch' | 'default';
+  overallStatus: 'verified' | 'mismatch' | 'missing';
+  metaTagHtml: string;
+  adsTxtEntry: string;
+}
+
+export function clientIdToAdsTxtPubId(clientId?: string | null): string {
+  const normalized = normalizeAdClientId(clientId) ?? DEFAULT_ADSENSE_CLIENT;
+  return normalized.replace(/^ca-/i, '');
+}
+
+export function buildAdsTxtEntry(clientId?: string | null): string {
+  return `google.com, ${clientIdToAdsTxtPubId(clientId)}, DIRECT, ${ADSENSE_CERT_AUTHORITY_ID}`;
+}
+
+export function buildAdSenseMetaTagHtml(clientId?: string | null): string {
+  const normalized = normalizeAdClientId(clientId) ?? DEFAULT_ADSENSE_CLIENT;
+  return `<meta name="${ADSENSE_META_TAG_NAME}" content="${normalized}" />`;
+}
+
+/**
+ * Reads the AdSense verification meta tag from the current document head.
+ * Returns null in non-browser environments or when the tag is absent/invalid.
+ */
+export function getAdSenseMetaTagClient(): string | null {
+  if (typeof document === 'undefined') return null;
+  const meta = document.querySelector<HTMLMetaElement>(
+    `meta[name="${ADSENSE_META_TAG_NAME}"]`,
+  );
+  return normalizeAdClientId(meta?.getAttribute('content'));
+}
+
+/**
+ * Resolves the publisher ID explicitly supplied by the backend PublicAdsConfig
+ * without falling back to DEFAULT_ADSENSE_CLIENT.
+ */
+export function getConfiguredAdClient(config: PublicAdsConfig | null | undefined): string | null {
+  if (!config) return null;
+  const candidates = [
+    normalizeAdClientId(config.publisherId),
+    extractSafeClientFromSnippet(config.headScriptCode),
+    ...config.slots.map((slot) => extractSafeClientFromSnippet(slot.adCode)),
+  ];
+  for (const candidate of candidates) {
+    if (candidate) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Verifies that the DOM `<meta name="google-adsense-account">` tag and active ads
+ * configuration link to the expected Google AdSense publisher ID.
+ */
+export function verifyAdSenseMetaTag(
+  config?: PublicAdsConfig | null,
+  expectedClientId?: string | null,
+  domMetaContent?: string | null,
+): AdSenseVerificationReport {
+  const expected = normalizeAdClientId(expectedClientId) ?? DEFAULT_ADSENSE_CLIENT;
+  const metaClientId =
+    domMetaContent !== undefined
+      ? normalizeAdClientId(domMetaContent)
+      : getAdSenseMetaTagClient();
+
+  const metaTagStatus: 'verified' | 'mismatch' | 'missing' =
+    metaClientId === null
+      ? 'missing'
+      : metaClientId === expected
+        ? 'verified'
+        : 'mismatch';
+
+  const configClientId = getConfiguredAdClient(config);
+  const configStatus: 'verified' | 'mismatch' | 'default' =
+    configClientId === null
+      ? 'default'
+      : configClientId === expected
+        ? 'verified'
+        : 'mismatch';
+
+  const overallStatus: 'verified' | 'mismatch' | 'missing' =
+    metaTagStatus === 'mismatch' || configStatus === 'mismatch'
+      ? 'mismatch'
+      : metaTagStatus === 'missing'
+        ? 'missing'
+        : 'verified';
+
+  return {
+    expectedClientId: expected,
+    metaClientId,
+    metaTagStatus,
+    configClientId,
+    configStatus,
+    overallStatus,
+    metaTagHtml: buildAdSenseMetaTagHtml(expected),
+    adsTxtEntry: buildAdsTxtEntry(expected),
+  };
+}
+
+/**
+ * Parses ads.txt content and validates whether the expected Google AdSense
+ * publisher record is declared as a DIRECT authorized seller.
+ */
+export function parseAdsTxtForPublisher(
+  adsTxtContent: string,
+  expectedClientId?: string | null,
+): AdsTxtCheckResult {
+  const expectedPubId = clientIdToAdsTxtPubId(expectedClientId).toLowerCase();
+  let fallbackGooglePubId: string | null = null;
+  let fallbackLine: string | null = null;
+
+  for (const rawLine of adsTxtContent.split(/\r?\n/)) {
+    const uncommented = rawLine.split('#')[0]?.trim() ?? '';
+    if (!uncommented) continue;
+    const fields = uncommented.split(',').map((part) => part.trim());
+    if (fields.length < 3) continue;
+
+    const domain = fields[0].toLowerCase();
+    const pubId = fields[1].toLowerCase();
+    const relationship = fields[2].toUpperCase();
+    const certId = (fields[3] ?? '').toLowerCase();
+
+    if (domain !== 'google.com' || relationship !== 'DIRECT') continue;
+    if (pubId === expectedPubId && (!certId || certId === ADSENSE_CERT_AUTHORITY_ID)) {
+      return {
+        status: 'verified',
+        matchedLine: uncommented,
+        foundPublisherId: `ca-${pubId}`,
+      };
+    }
+    if (!fallbackGooglePubId && /^pub-\d{8,20}$/.test(pubId)) {
+      fallbackGooglePubId = `ca-${pubId}`;
+      fallbackLine = uncommented;
+    }
+  }
+
+  if (fallbackGooglePubId) {
+    return {
+      status: 'mismatch',
+      matchedLine: fallbackLine,
+      foundPublisherId: fallbackGooglePubId,
+    };
+  }
+
+  return {
+    status: 'missing',
+    matchedLine: null,
+    foundPublisherId: null,
+  };
+}
+
+/**
+ * Fetches `/ads.txt` from the current origin and checks for the expected publisher ID.
+ */
+export async function checkAdsTxtAvailability(
+  expectedClientId?: string | null,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AdsTxtCheckResult> {
+  if (typeof window === 'undefined' && fetchImpl === fetch) {
+    return { status: 'unavailable', matchedLine: null, foundPublisherId: null };
+  }
+  try {
+    const response = await fetchImpl('/ads.txt', { cache: 'no-store' });
+    if (!response.ok) {
+      return { status: 'missing', matchedLine: null, foundPublisherId: null };
+    }
+    const text = await response.text();
+    if (/^\s*<!doctype\s+html/i.test(text) || /^\s*<html/i.test(text)) {
+      return { status: 'missing', matchedLine: null, foundPublisherId: null };
+    }
+    return parseAdsTxtForPublisher(text, expectedClientId);
+  } catch {
+    return { status: 'unavailable', matchedLine: null, foundPublisherId: null };
+  }
+}
+

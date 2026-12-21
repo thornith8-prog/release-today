@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePublicAdsConfig } from '../types/models';
-import { getSlotByKey, getSlotsForPlacement, resolveSlotRenderSpec } from './adsUtils';
+import {
+  buildAdSenseMetaTagHtml,
+  buildAdsTxtEntry,
+  checkAdsTxtAvailability,
+  getSlotByKey,
+  getSlotsForPlacement,
+  parseAdsTxtForPublisher,
+  resolveSlotRenderSpec,
+  verifyAdSenseMetaTag,
+} from './adsUtils';
 
 const LIVE_ADS_PAYLOAD = {
   code: 0,
@@ -93,3 +102,68 @@ test('getSlotByKey strictly selects feed_inline even when other feed slots exist
   assert.equal(spec.format, 'fluid');
   assert.equal(spec.layoutKey, '-fb+5w+4e-db+86');
 });
+
+test('verifyAdSenseMetaTag reports verified, mismatch, and missing meta tag states', () => {
+  const config = parsePublicAdsConfig(LIVE_ADS_PAYLOAD);
+
+  const verified = verifyAdSenseMetaTag(
+    config,
+    'ca-pub-3094525193493279',
+    'ca-pub-3094525193493279',
+  );
+  assert.equal(verified.metaTagStatus, 'verified');
+  assert.equal(verified.configStatus, 'verified');
+  assert.equal(verified.overallStatus, 'verified');
+  assert.equal(
+    verified.metaTagHtml,
+    buildAdSenseMetaTagHtml('ca-pub-3094525193493279'),
+  );
+  assert.equal(
+    verified.adsTxtEntry,
+    buildAdsTxtEntry('ca-pub-3094525193493279'),
+  );
+
+  const mismatch = verifyAdSenseMetaTag(
+    config,
+    'ca-pub-3094525193493279',
+    'ca-pub-1111111111111111',
+  );
+  assert.equal(mismatch.metaTagStatus, 'mismatch');
+  assert.equal(mismatch.overallStatus, 'mismatch');
+
+  const missing = verifyAdSenseMetaTag(null, 'ca-pub-3094525193493279', null);
+  assert.equal(missing.metaTagStatus, 'missing');
+  assert.equal(missing.configStatus, 'default');
+  assert.equal(missing.overallStatus, 'missing');
+});
+
+test('parseAdsTxtForPublisher and checkAdsTxtAvailability validate ads.txt declarations', async () => {
+  const validLine = 'google.com, pub-3094525193493279, DIRECT, f08c47fec0942fa0';
+  const ok = parseAdsTxtForPublisher(`# comment\n${validLine}\n`, 'ca-pub-3094525193493279');
+  assert.equal(ok.status, 'verified');
+  assert.equal(ok.matchedLine, validLine);
+  assert.equal(ok.foundPublisherId, 'ca-pub-3094525193493279');
+
+  const mismatch = parseAdsTxtForPublisher(
+    'google.com, pub-9999999999999999, DIRECT, f08c47fec0942fa0',
+    'ca-pub-3094525193493279',
+  );
+  assert.equal(mismatch.status, 'mismatch');
+  assert.equal(mismatch.foundPublisherId, 'ca-pub-9999999999999999');
+
+  const missing = parseAdsTxtForPublisher('# empty file\n', 'ca-pub-3094525193493279');
+  assert.equal(missing.status, 'missing');
+
+  const fetched = await checkAdsTxtAvailability(
+    'ca-pub-3094525193493279',
+    async () => new Response(validLine, { status: 200 }),
+  );
+  assert.equal(fetched.status, 'verified');
+
+  const htmlFallback = await checkAdsTxtAvailability(
+    'ca-pub-3094525193493279',
+    async () => new Response('<!doctype html><html></html>', { status: 200 }),
+  );
+  assert.equal(htmlFallback.status, 'missing');
+});
+

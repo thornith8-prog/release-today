@@ -1,7 +1,28 @@
-import { ArrowRight, BookOpen, Globe, Monitor, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BadgeCheck,
+  BookOpen,
+  CheckCircle2,
+  Copy,
+  Globe,
+  Monitor,
+  Moon,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+  XCircle,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { ThemePreference } from '../core/storage';
+import {
+  checkAdsTxtAvailability,
+  DEFAULT_ADSENSE_CLIENT,
+  verifyAdSenseMetaTag,
+  type AdsTxtCheckResult,
+} from '../utils/adsUtils';
 import { AiAssistantIcon } from '../components/AiAssistantIcon';
 import { ChristmasHollyMark } from '../components/ChristmasDecor';
 
@@ -24,9 +45,91 @@ export function SettingPage() {
     setThemeMode,
     christmasTheme,
     setChristmasTheme,
+    adsConfig,
+    showToast,
     setActiveTopicId,
     t,
   } = useApp();
+
+  const [report, setReport] = useState(() =>
+    verifyAdSenseMetaTag(adsConfig, DEFAULT_ADSENSE_CLIENT),
+  );
+  const [adsTxtCheck, setAdsTxtCheck] = useState<AdsTxtCheckResult | null>(null);
+  const [checkingAds, setCheckingAds] = useState(false);
+
+  const runVerificationCheck = useCallback(async () => {
+    setCheckingAds(true);
+    setReport(verifyAdSenseMetaTag(adsConfig, DEFAULT_ADSENSE_CLIENT));
+    const result = await checkAdsTxtAvailability(DEFAULT_ADSENSE_CLIENT);
+    setAdsTxtCheck(result);
+    setCheckingAds(false);
+  }, [adsConfig]);
+
+  useEffect(() => {
+    void runVerificationCheck();
+  }, [runVerificationCheck]);
+
+  const handleCopy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast(t('adsense_verify_copied'), 'success');
+    } catch {
+      showToast(t('adsense_verify_copy_failed'), 'error');
+    }
+  };
+
+  const renderStatusPill = (
+    status: 'verified' | 'mismatch' | 'missing' | 'default' | 'unavailable' | 'checking',
+  ) => {
+    if (status === 'checking') {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-muted)]">
+          <RefreshCw className="h-3 w-3 animate-spin" />
+          <span>{t('adsense_verify_status_checking')}</span>
+        </span>
+      );
+    }
+    if (status === 'verified') {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          <span>{t('adsense_verify_status_verified')}</span>
+        </span>
+      );
+    }
+    if (status === 'mismatch') {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <AlertTriangle className="h-3.5 w-3.5" />
+          <span>{t('adsense_verify_status_mismatch')}</span>
+        </span>
+      );
+    }
+    if (status === 'missing') {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300">
+          <XCircle className="h-3.5 w-3.5" />
+          <span>{t('adsense_verify_status_missing')}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-muted)]">
+        <span>
+          {status === 'default'
+            ? t('adsense_verify_status_default')
+            : t('adsense_verify_status_unavailable')}
+        </span>
+      </span>
+    );
+  };
+
+  const combinedOverallStatus: 'verified' | 'mismatch' | 'missing' =
+    report.overallStatus === 'mismatch' || adsTxtCheck?.status === 'mismatch'
+      ? 'mismatch'
+      : report.overallStatus === 'missing' || adsTxtCheck?.status === 'missing'
+        ? 'missing'
+        : 'verified';
 
   const go = (to: string) => {
     setActiveTopicId(null);
@@ -232,6 +335,109 @@ export function SettingPage() {
               >
                 {t('terms_conditions')}
               </Link>
+            </div>
+          </section>
+
+          {/* AdSense Verification Indicator */}
+          <section
+            data-testid="setting-adsense-verification-card"
+            className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-6 md:col-span-2"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-accent)]">
+                  <BadgeCheck className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-[var(--color-ink)]">
+                    {t('adsense_verify_title')}
+                  </h2>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted)]">
+                    {t('adsense_verify_desc')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {renderStatusPill(checkingAds && !adsTxtCheck ? 'checking' : combinedOverallStatus)}
+                <button
+                  type="button"
+                  data-testid="setting-adsense-recheck-btn"
+                  disabled={checkingAds}
+                  onClick={() => void runVerificationCheck()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${checkingAds ? 'animate-spin' : ''}`} />
+                  <span>{t('adsense_verify_recheck')}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 divide-y divide-[var(--color-line)] rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="font-medium text-[var(--color-ink)]">
+                    {t('adsense_verify_meta_label')}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs text-[var(--color-muted)] break-all">
+                    google-adsense-account: {report.metaClientId ?? '—'}
+                  </div>
+                </div>
+                {renderStatusPill(report.metaTagStatus)}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="font-medium text-[var(--color-ink)]">
+                    {t('adsense_verify_adstxt_label')}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs text-[var(--color-muted)] break-all">
+                    {adsTxtCheck?.matchedLine ?? report.adsTxtEntry}
+                  </div>
+                </div>
+                {renderStatusPill(checkingAds && !adsTxtCheck ? 'checking' : (adsTxtCheck?.status ?? 'unavailable'))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="font-medium text-[var(--color-ink)]">
+                    {t('adsense_verify_config_label')}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs text-[var(--color-muted)] break-all">
+                    {report.configClientId ?? report.expectedClientId}
+                  </div>
+                </div>
+                {renderStatusPill(report.configStatus)}
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="setting-adsense-copy-id-btn"
+                onClick={() => void handleCopy(report.expectedClientId)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>{t('adsense_verify_copy_id')}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="setting-adsense-copy-meta-btn"
+                onClick={() => void handleCopy(report.metaTagHtml)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>{t('adsense_verify_copy_meta')}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="setting-adsense-copy-adstxt-btn"
+                onClick={() => void handleCopy(report.adsTxtEntry)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>{t('adsense_verify_copy_adstxt')}</span>
+              </button>
             </div>
           </section>
         </div>

@@ -323,3 +323,174 @@ SafeAdSlotRenderSpec? resolveSlotRenderSpec(
     hasAdSenseIds: clientId.isNotEmpty && slotId != null,
   );
 }
+
+const String kAdSenseMetaTagName = 'google-adsense-account';
+const String kAdSenseCertAuthorityId = 'f08c47fec0942fa0';
+
+enum AdSenseCheckStatus {
+  verified,
+  mismatch,
+  missing,
+  defaultFallback,
+  unavailable,
+}
+
+class AdsTxtCheckResult {
+  const AdsTxtCheckResult({
+    required this.status,
+    this.matchedLine,
+    this.foundPublisherId,
+  });
+
+  final AdSenseCheckStatus status;
+  final String? matchedLine;
+  final String? foundPublisherId;
+}
+
+class AdSenseVerificationReport {
+  const AdSenseVerificationReport({
+    required this.expectedClientId,
+    required this.metaClientId,
+    required this.metaTagStatus,
+    required this.configClientId,
+    required this.configStatus,
+    required this.overallStatus,
+    required this.metaTagHtml,
+    required this.adsTxtEntry,
+  });
+
+  final String expectedClientId;
+  final String? metaClientId;
+  final AdSenseCheckStatus metaTagStatus;
+  final String? configClientId;
+  final AdSenseCheckStatus configStatus;
+  final AdSenseCheckStatus overallStatus;
+  final String metaTagHtml;
+  final String adsTxtEntry;
+}
+
+String clientIdToAdsTxtPubId([String? clientId]) {
+  final normalized = normalizeAdClientId(clientId) ?? kDefaultAdSenseClient;
+  return normalized.replaceFirst(RegExp(r'^ca-', caseSensitive: false), '');
+}
+
+String buildAdsTxtEntry([String? clientId]) {
+  return 'google.com, ${clientIdToAdsTxtPubId(clientId)}, DIRECT, $kAdSenseCertAuthorityId';
+}
+
+String buildAdSenseMetaTagHtml([String? clientId]) {
+  final normalized = normalizeAdClientId(clientId) ?? kDefaultAdSenseClient;
+  return '<meta name="$kAdSenseMetaTagName" content="$normalized">';
+}
+
+String? getConfiguredAdClient(PublicAdsConfig? config) {
+  if (config == null) return null;
+  final direct = normalizeAdClientId(config.publisherId);
+  if (direct != null) return direct;
+  final head = _extractClientFromSnippet(config.headScriptCode);
+  if (head != null) return head;
+  for (final slot in config.slots) {
+    final fromSlot = _extractClientFromSnippet(slot.adCode);
+    if (fromSlot != null) return fromSlot;
+  }
+  return null;
+}
+
+AdsTxtCheckResult parseAdsTxtForPublisher(
+  String adsTxtContent, [
+  String? expectedClientId,
+]) {
+  final expectedPubId = clientIdToAdsTxtPubId(expectedClientId).toLowerCase();
+  String? fallbackPubId;
+  String? fallbackLine;
+
+  for (final rawLine in adsTxtContent.split(RegExp(r'\r?\n'))) {
+    final uncommented = rawLine.split('#').first.trim();
+    if (uncommented.isEmpty) continue;
+    final fields = uncommented.split(',').map((p) => p.trim()).toList();
+    if (fields.length < 3) continue;
+
+    final domain = fields[0].toLowerCase();
+    final pubId = fields[1].toLowerCase();
+    final relationship = fields[2].toUpperCase();
+    final certId = fields.length > 3 ? fields[3].toLowerCase() : '';
+
+    if (domain != 'google.com' || relationship != 'DIRECT') continue;
+    if (pubId == expectedPubId &&
+        (certId.isEmpty || certId == kAdSenseCertAuthorityId)) {
+      return AdsTxtCheckResult(
+        status: AdSenseCheckStatus.verified,
+        matchedLine: uncommented,
+        foundPublisherId: 'ca-$pubId',
+      );
+    }
+    if (fallbackPubId == null && RegExp(r'^pub-\d{8,24}$').hasMatch(pubId)) {
+      fallbackPubId = 'ca-$pubId';
+      fallbackLine = uncommented;
+    }
+  }
+
+  if (fallbackPubId != null) {
+    return AdsTxtCheckResult(
+      status: AdSenseCheckStatus.mismatch,
+      matchedLine: fallbackLine,
+      foundPublisherId: fallbackPubId,
+    );
+  }
+
+  return const AdsTxtCheckResult(status: AdSenseCheckStatus.missing);
+}
+
+AdSenseVerificationReport verifyAdSenseMetaTag({
+  PublicAdsConfig? config,
+  String? expectedClientId,
+  String? metaTagContent,
+  bool isWebPlatform = false,
+}) {
+  final expected =
+      normalizeAdClientId(expectedClientId) ?? kDefaultAdSenseClient;
+  final metaClientId = normalizeAdClientId(metaTagContent);
+
+  final AdSenseCheckStatus metaTagStatus;
+  if (metaClientId == expected) {
+    metaTagStatus = AdSenseCheckStatus.verified;
+  } else if (metaClientId != null) {
+    metaTagStatus = AdSenseCheckStatus.mismatch;
+  } else if (!isWebPlatform) {
+    metaTagStatus = AdSenseCheckStatus.defaultFallback;
+  } else {
+    metaTagStatus = AdSenseCheckStatus.missing;
+  }
+
+  final configClientId = getConfiguredAdClient(config);
+  final AdSenseCheckStatus configStatus;
+  if (configClientId == null) {
+    configStatus = AdSenseCheckStatus.defaultFallback;
+  } else if (configClientId == expected) {
+    configStatus = AdSenseCheckStatus.verified;
+  } else {
+    configStatus = AdSenseCheckStatus.mismatch;
+  }
+
+  final AdSenseCheckStatus overallStatus;
+  if (metaTagStatus == AdSenseCheckStatus.mismatch ||
+      configStatus == AdSenseCheckStatus.mismatch) {
+    overallStatus = AdSenseCheckStatus.mismatch;
+  } else if (metaTagStatus == AdSenseCheckStatus.missing) {
+    overallStatus = AdSenseCheckStatus.missing;
+  } else {
+    overallStatus = AdSenseCheckStatus.verified;
+  }
+
+  return AdSenseVerificationReport(
+    expectedClientId: expected,
+    metaClientId: metaClientId,
+    metaTagStatus: metaTagStatus,
+    configClientId: configClientId,
+    configStatus: configStatus,
+    overallStatus: overallStatus,
+    metaTagHtml: buildAdSenseMetaTagHtml(expected),
+    adsTxtEntry: buildAdsTxtEntry(expected),
+  );
+}
+
