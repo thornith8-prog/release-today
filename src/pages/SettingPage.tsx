@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import type { ThemePreference } from '../core/storage';
 import { AiAssistantIcon } from '../components/AiAssistantIcon';
+import { ChristmasHollyMark } from '../components/ChristmasDecor';
 
 const THEME_OPTIONS: Array<{
   value: ThemePreference;
@@ -16,8 +17,16 @@ const THEME_OPTIONS: Array<{
 
 export function SettingPage() {
   const navigate = useNavigate();
-  const { language, setLanguage, themeMode, setThemeMode, setActiveTopicId, t } =
-    useApp();
+  const {
+    language,
+    setLanguage,
+    themeMode,
+    setThemeMode,
+    christmasTheme,
+    setChristmasTheme,
+    setActiveTopicId,
+    t,
+  } = useApp();
 
   const go = (to: string) => {
     setActiveTopicId(null);
@@ -115,6 +124,39 @@ export function SettingPage() {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-4 border-t border-[var(--color-line)]/80 pt-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <ChristmasHollyMark className="h-4 w-4" />
+                  <span className="text-sm font-semibold text-[var(--color-ink)]">
+                    {t('christmas_theme_title')}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+                  {t('christmas_theme_desc')}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                data-testid="setting-christmas-toggle"
+                aria-checked={christmasTheme}
+                aria-label={t('christmas_theme_title')}
+                onClick={() => setChristmasTheme(!christmasTheme)}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
+                  christmasTheme
+                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)]'
+                    : 'border-[var(--color-line)] bg-[var(--color-field)]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                    christmasTheme ? 'translate-x-5.5' : 'translate-x-1'
+                  }`}
+                />
+              </button>
             </div>
           </section>
 

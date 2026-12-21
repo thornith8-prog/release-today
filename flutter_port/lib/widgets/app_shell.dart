@@ -123,7 +123,8 @@ class AppShell extends StatelessWidget {
               resizeToAvoidBottomInset: true,
               body: Stack(
                 children: [
-                  const Positioned.fill(child: ChristmasCanvasBackdrop()),
+                  if (state.christmasTheme)
+                    const Positioned.fill(child: ChristmasCanvasBackdrop()),
                   Row(
                     children: [
                       // Collapsible desktop sidebar matching React AnimatedContainer 280 <-> 0 (300ms Cubic(0.2, 0, 0, 1))
@@ -197,7 +198,8 @@ class AppShell extends StatelessWidget {
                     ],
                   ),
 
-                  const Positioned.fill(child: ChristmasSnowOverlay()),
+                  if (state.christmasTheme)
+                    const Positioned.fill(child: ChristmasSnowOverlay()),
 
                   // Mobile / tablet animated slide-over drawer
                   if (!isWide)

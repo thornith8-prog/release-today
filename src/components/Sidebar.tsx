@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronUp, Trash2 } from 'lucide-react';
+import { Bookmark, ChevronUp, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
@@ -74,6 +74,7 @@ export const AppSidebar = memo(function AppSidebar({
     isInTelegram,
     activeTopicId,
     setActiveTopicId,
+    savedArticles,
     showToast,
     t,
   } = useApp();
@@ -153,6 +154,7 @@ export const AppSidebar = memo(function AppSidebar({
     ) : null;
 
   const isHome = currentPath === '/';
+  const isSaved = currentPath === '/saved';
   const isAgent = currentPath === '/agent';
   const isForFun = currentPath === '/for-fun';
   const isMeeting = currentPath === '/meeting';
@@ -198,6 +200,30 @@ export const AppSidebar = memo(function AppSidebar({
           {activeIndicator(isHome)}
           <HomeFeedIcon active={isHome} className={iconTone(isHome)} />
           <span className="truncate text-[14px]">{t('home')}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="sidebar-saved-btn"
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/saved');
+          }}
+          className={navItemClass(isSaved, true)}
+        >
+          {activeIndicator(isSaved)}
+          <Bookmark
+            className={`${iconTone(isSaved)} ${isSaved ? 'fill-current' : ''}`}
+            strokeWidth={1.75}
+          />
+          <span className="min-w-0 flex-1 truncate text-[14px]">
+            {t('saved_library')}
+          </span>
+          {savedArticles.length > 0 && (
+            <span className="shrink-0 tabular-nums text-xs font-semibold text-[var(--color-muted)]">
+              {savedArticles.length}
+            </span>
+          )}
         </button>
 
         <button

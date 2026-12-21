@@ -15,6 +15,7 @@ import 'screens/memory_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/not_found_screen.dart';
 import 'screens/results_screen.dart';
+import 'screens/saved_screen.dart';
 import 'screens/setting_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/telegram_support_screen.dart';
@@ -71,8 +72,8 @@ class _ReleaseTodayAppState extends State<ReleaseTodayApp> {
                 : 'Release Today – AI News Search & Breaking Headlines',
             debugShowCheckedModeBanner: false,
             scrollBehavior: const _AppScrollBehavior(),
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
+            theme: AppTheme.light(christmas: _state.christmasTheme),
+            darkTheme: AppTheme.dark(christmas: _state.christmasTheme),
             themeMode: _state.themeMode,
             home: const _RootRouter(),
           );
@@ -97,6 +98,9 @@ class _RootRouter extends StatelessWidget {
       case AppRouteType.home:
         page = const HomeScreen();
         showBottomSearch = true;
+        break;
+      case AppRouteType.saved:
+        page = const SavedScreen();
         break;
       case AppRouteType.more:
         page = const MoreScreen();

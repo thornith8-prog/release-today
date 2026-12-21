@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ThemePreference } from '../core/storage';
+import { ChristmasHollyMark } from './ChristmasDecor';
 import { ThemeMoonIcon, ThemeSunIcon, ThemeSystemIcon } from './SidebarIcons';
 
 const MODES: Array<{ mode: ThemePreference; labelKey: string }> = [
@@ -25,7 +26,7 @@ function ModeIcon({
 }
 
 export function ThemeMenuTile() {
-  const { themeMode, setThemeMode, t } = useApp();
+  const { themeMode, setThemeMode, christmasTheme, setChristmasTheme, t } = useApp();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +88,26 @@ export function ThemeMenuTile() {
               </button>
             );
           })}
+          <div className="my-1 h-px bg-[var(--color-line)]" />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={christmasTheme}
+            onClick={() => setChristmasTheme(!christmasTheme)}
+            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
+          >
+            <ChristmasHollyMark className="h-[18px] w-[18px]" />
+            <span className="flex-1 truncate font-medium">
+              {t('christmas_theme_title')}
+            </span>
+            <span
+              className={`text-xs font-semibold ${
+                christmasTheme ? 'text-[var(--color-badge)]' : 'text-[var(--color-muted)]'
+              }`}
+            >
+              {christmasTheme ? t('christmas_theme_on') : t('christmas_theme_off')}
+            </span>
+          </button>
         </div>
       )}
     </div>

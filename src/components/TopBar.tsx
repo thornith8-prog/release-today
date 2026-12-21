@@ -23,6 +23,7 @@ export function TopBar({
     openAuthDialog,
     openContactDialog,
     openProfileDialog,
+    christmasTheme,
     t,
   } = useApp();
 
@@ -38,10 +39,12 @@ export function TopBar({
         wide ? 'px-5' : 'px-2.5 sm:px-4'
       }`}
     >
-      <div
-        aria-hidden="true"
-        className="xmas-garland-line pointer-events-none absolute inset-x-0 bottom-0"
-      />
+      {christmasTheme && (
+        <div
+          aria-hidden="true"
+          className="xmas-garland-line pointer-events-none absolute inset-x-0 bottom-0"
+        />
+      )}
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
@@ -68,7 +71,7 @@ export function TopBar({
         >
           <BrandLogo className="h-7 w-7 shrink-0" />
           <span className="hidden truncate sm:inline">{t('app_name')}</span>
-          <ChristmasHollyMark className="h-4 w-4" />
+          {christmasTheme && <ChristmasHollyMark className="h-4 w-4" />}
         </button>
       </div>
 

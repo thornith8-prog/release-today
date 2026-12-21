@@ -31,6 +31,42 @@
 }
 
 :root {
+  --color-ink: #0F172A;
+  --color-muted: #5B6472;
+  --color-line: #E2E8F0;
+  --color-field: #F1F5F9;
+  --color-sidebar: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-card: #FFFFFF;
+  --color-accent: #1D4ED8;
+  --color-ai-cyan: #0891B2;
+  --color-xmas-gold: #0284C7;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #EFF6FF;
+  --color-badge: #1E40AF;
+  --color-avatar: #1E3A8A;
+  --color-danger: #DC2626;
+}
+
+.dark {
+  --color-ink: #F1F5F9;
+  --color-muted: #94A3B8;
+  --color-line: #1E293B;
+  --color-field: #162033;
+  --color-sidebar: #090E1A;
+  --color-surface: #0B1220;
+  --color-card: #111A2E;
+  --color-accent: #3B82F6;
+  --color-ai-cyan: #22D3EE;
+  --color-xmas-gold: #38BDF8;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #172554;
+  --color-badge: #93C5FD;
+  --color-avatar: #1E3A8A;
+  --color-danger: #F87171;
+}
+
+html.theme-christmas {
   --color-ink: #171D1A;
   --color-muted: #55615C;
   --color-line: #E2DCD3;
@@ -48,7 +84,7 @@
   --color-danger: #DC2626;
 }
 
-.dark {
+html.dark.theme-christmas {
   --color-ink: #F4F5F0;
   --color-muted: #A1ABA5;
   --color-line: #203129;
@@ -82,6 +118,20 @@ body,
   background-image:
     radial-gradient(
       ellipse 72% 42% at 22% -10%,
+      color-mix(in srgb, var(--color-accent) 7%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 56% 34% at 86% -4%,
+      color-mix(in srgb, var(--color-ai-cyan) 7%, transparent),
+      transparent 70%
+    );
+}
+
+html.theme-christmas .ai-canvas-backdrop {
+  background-image:
+    radial-gradient(
+      ellipse 72% 42% at 22% -10%,
       color-mix(in srgb, var(--color-accent) 9%, transparent),
       transparent 72%
     ),
@@ -106,6 +156,12 @@ body,
 
 .dark .ai-command-bar {
   background-color: color-mix(in srgb, var(--color-card) 94%, transparent);
+  box-shadow:
+    0 12px 32px -10px rgba(0, 0, 0, 0.7),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+html.dark.theme-christmas .ai-command-bar {
   box-shadow:
     0 12px 32px -10px rgba(0, 0, 0, 0.7),
     0 0 0 1px color-mix(in srgb, var(--color-xmas-gold) 14%, transparent);

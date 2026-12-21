@@ -1,7 +1,9 @@
 import { memo } from 'react';
+import { useApp } from '../context/AppContext';
 import { trackOutboundArticle } from '../core/analytics';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
+import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
 
@@ -27,12 +29,15 @@ export const NewsCard = memo(function NewsCard({
   article: ArticleData;
   priority?: boolean;
 }) {
+  const { recordArticleRead } = useApp();
+
   const handleOpen = () => {
     const raw = article.url?.trim();
     if (!raw) return;
     try {
       const parsed = new URL(raw);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        recordArticleRead(article);
         trackOutboundArticle(article.id, article.source, parsed.toString());
         void NewsRepository.trackClick(article.id);
         window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
@@ -78,9 +83,10 @@ export const NewsCard = memo(function NewsCard({
         }}
       />
 
-      {/* Top-left share button */}
-      <div className="absolute top-1.5 left-1.5 z-20">
+      {/* Top-left share & bookmark actions */}
+      <div className="absolute top-1.5 left-1.5 z-20 flex items-center gap-1.5">
         <ArticleShareButton article={article} />
+        <ArticleBookmarkButton article={article} />
       </div>
 
       {/* Top-right date overlay */}

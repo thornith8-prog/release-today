@@ -8,6 +8,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
+import 'article_bookmark_button.dart';
 import 'article_image.dart';
 import 'article_share_button.dart';
 
@@ -134,6 +135,12 @@ class _NewsCardState extends State<NewsCard> {
                           ),
                         ),
                       const Spacer(),
+                      ArticleBookmarkButton(
+                        article: a,
+                        onDarkBackground: true,
+                        compact: true,
+                      ),
+                      const SizedBox(width: 6),
                       ArticleShareButton(
                         article: a,
                         onDarkBackground: true,

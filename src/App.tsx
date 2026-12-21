@@ -18,6 +18,9 @@ import { HomePage } from './pages/HomePage';
 const MorePage = lazy(() =>
   import('./pages/MorePage').then((m) => ({ default: m.MorePage })),
 );
+const SavedPage = lazy(() =>
+  import('./pages/SavedPage').then((m) => ({ default: m.SavedPage })),
+);
 const AgentPage = lazy(() =>
   import('./pages/AgentPage').then((m) => ({ default: m.AgentPage })),
 );
@@ -192,6 +195,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/more" element={<MorePage />} />
+          <Route path="/saved" element={<SavedPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/what-we-do" element={<WhatWeDoPage />} />
           <Route path="/terms" element={<TermPage />} />

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, FileText, Newspaper } from 'lucide-react';
+import { ArrowLeft, Clock, ExternalLink, FileText, Newspaper } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Env } from '../core/env';
 import { NewsRepository } from '../services/repositories';
@@ -9,6 +9,12 @@ import {
   isRichEnglishArticleForAds,
   isSupportedAdSenseLanguage,
 } from '../utils/adPolicyUtils';
+import {
+  type ReaderFontSize,
+  estimateReadingMinutes,
+  getArticleStorageKey,
+} from '../utils/readingUtils';
+import { ArticleBookmarkButton } from '../components/ArticleBookmarkButton';
 import { ArticleImage } from '../components/ArticleImage';
 import { ArticleShareButton } from '../components/ArticleShareButton';
 import { AdPlacementArea } from '../components/DisplayAdSlot';
@@ -72,7 +78,14 @@ export function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const { t, language, isOnline } = useApp();
+  const {
+    t,
+    language,
+    isOnline,
+    readerFontSize,
+    setReaderFontSize,
+    recordArticleRead,
+  } = useApp();
 
   const state = location.state as { article?: ArticleData } | null;
   const stateArticle = state?.article;
@@ -81,6 +94,9 @@ export function ArticleDetailPage() {
   const [articleLoading, setArticleLoading] = useState<boolean>(
     () => Boolean(id && !stateArticle),
   );
+  const [readProgress, setReadProgress] = useState(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const recordedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -131,6 +147,21 @@ export function ArticleDetailPage() {
     fetchedArticle && (!id || fetchedArticle.id === undefined || String(fetchedArticle.id) === String(id))
       ? fetchedArticle
       : stateArticle;
+
+  useEffect(() => {
+    if (!article) return;
+    const key = getArticleStorageKey(article);
+    if (recordedKeyRef.current === key) return;
+    recordedKeyRef.current = key;
+    recordArticleRead(article);
+  }, [article, recordArticleRead]);
+
+  useEffect(() => {
+    setReadProgress(0);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [id]);
 
   useEffect(() => {
     const origin = 'https://www.releasetoday.online';
@@ -280,6 +311,7 @@ export function ArticleDetailPage() {
   };
 
   const dateText = article ? formatDetailDate(article.publishedAt) : '';
+  const readingMinutes = article ? estimateReadingMinutes(article) : 1;
   const shareFallbackUrl = `${Env.shareBaseUrl}/s/${encodeURIComponent(id ?? '')}`;
   const bodyParagraphs = splitParagraphs(article?.bodyText);
   const inArticleAdEligible =
@@ -288,21 +320,100 @@ export function ArticleDetailPage() {
     isSupportedAdSenseLanguage(language) &&
     isRichEnglishArticleForAds(article);
 
+  const fontClasses: Record<ReaderFontSize, { summary: string; body: string }> = {
+    sm: {
+      summary: 'text-[13.5px] sm:text-sm leading-[1.68]',
+      body: 'text-[13.5px] sm:text-sm leading-[1.72]',
+    },
+    md: {
+      summary: 'text-sm sm:text-[15.5px] leading-[1.75]',
+      body: 'text-sm sm:text-[15.5px] leading-[1.8]',
+    },
+    lg: {
+      summary: 'text-[16px] sm:text-[17.5px] leading-[1.8]',
+      body: 'text-[16px] sm:text-[17.5px] leading-[1.85]',
+    },
+  };
+
+  const handleScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    if (maxScroll <= 0) {
+      setReadProgress(0);
+      return;
+    }
+    setReadProgress(Math.min(100, Math.max(0, Math.round((el.scrollTop / maxScroll) * 100))));
+  };
+
   return (
-    <div className="h-full overflow-y-auto">
+    <div
+      ref={scrollContainerRef}
+      onScroll={handleScroll}
+      className="relative h-full overflow-y-auto"
+    >
+      {/* Reading progress bar */}
+      <div
+        aria-hidden="true"
+        className="sticky top-0 z-20 h-[2.5px] w-full bg-transparent"
+      >
+        <div
+          className="h-full bg-[var(--color-accent)] transition-[width] duration-150 ease-out"
+          style={{ width: `${readProgress}%` }}
+        />
+      </div>
+
       <div className="mx-auto w-full max-w-[900px] px-4 py-4 sm:px-6">
-        <div className="mb-4 flex items-center gap-3 border-b border-[var(--color-line)] pb-3">
-          <button
-            type="button"
-            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-            aria-label={t('back')}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-[var(--color-ink)]">
-            {article?.title || t('article')}
-          </h1>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)] pb-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+              aria-label={t('back')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-[var(--color-ink)]">
+              {article?.title || t('article')}
+            </h1>
+          </div>
+
+          {/* Reader typography size switcher */}
+          {article && (
+            <div
+              role="group"
+              aria-label={t('reader_font_size')}
+              className="inline-flex shrink-0 items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-field)] p-0.5"
+            >
+              {(
+                [
+                  { id: 'sm', label: 'A-', title: t('reader_font_sm') },
+                  { id: 'md', label: 'A', title: t('reader_font_md') },
+                  { id: 'lg', label: 'A+', title: t('reader_font_lg') },
+                ] as const
+              ).map((opt) => {
+                const active = readerFontSize === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    title={opt.title}
+                    aria-label={opt.title}
+                    aria-pressed={active}
+                    onClick={() => setReaderFontSize(opt.id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[var(--color-card)] text-[var(--color-accent)] shadow-xs'
+                        : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {articleLoading && !article ? (
@@ -331,8 +442,8 @@ export function ArticleDetailPage() {
               {article.title ?? ''}
             </h2>
 
-            {(dateText || (article.source && article.source.length > 0) || article.category) && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted)]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted)]">
                 {article.source && article.source.length > 0 && (
                   <span className="font-semibold text-[var(--color-badge)] break-words">
                     {article.source}
@@ -344,22 +455,36 @@ export function ArticleDetailPage() {
                 {dateText && <span className="tabular-nums">{dateText}</span>}
                 {dateText && article.category && <span aria-hidden="true">·</span>}
                 {article.category && <span>{article.category}</span>}
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{t('min_read', { min: readingMinutes })}</span>
+                </span>
               </div>
-            )}
+
+              <div className="flex items-center gap-2">
+                <ArticleBookmarkButton article={article} variant="button" />
+                <ArticleShareButton article={article} align="right" />
+              </div>
+            </div>
 
             {article.summary && article.summary.length > 0 && (
               <div className="mt-4 rounded-xl border border-[var(--color-line)]/80 bg-[var(--color-surface)] p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
                   {t('article_full_story_heading')}
                 </p>
-                <p className="mt-2 text-sm sm:text-[15px] leading-[1.7] text-[var(--color-ink)]/95 break-words [overflow-wrap:anywhere]">
+                <p
+                  className={`mt-2 text-[var(--color-ink)]/95 break-words [overflow-wrap:anywhere] ${fontClasses[readerFontSize].summary}`}
+                >
                   {article.summary}
                 </p>
               </div>
             )}
 
             {bodyParagraphs.length > 0 && (
-              <div className="mt-5 space-y-4 text-sm sm:text-[15px] leading-[1.75] text-[var(--color-ink)]/90 break-words [overflow-wrap:anywhere]">
+              <div
+                className={`mt-5 space-y-4 text-[var(--color-ink)]/90 break-words [overflow-wrap:anywhere] ${fontClasses[readerFontSize].body}`}
+              >
                 {bodyParagraphs.map((paragraph, idx) => (
                   <p key={`article-body-${idx}`}>{paragraph}</p>
                 ))}
@@ -372,10 +497,6 @@ export function ArticleDetailPage() {
               </p>
             )}
 
-            <div className="mt-5 flex justify-end">
-              <ArticleShareButton article={article} align="right" />
-            </div>
-
             {inArticleAdEligible && (
               <AdPlacementArea
                 placement="in_article"
@@ -385,7 +506,7 @@ export function ArticleDetailPage() {
             )}
 
             {article.url && article.url.length > 0 && (
-              <div className="mt-4 pb-4">
+              <div className="mt-5 pb-2">
                 <button
                   type="button"
                   onClick={() => openOriginalUrl(article.url)}

@@ -48,6 +48,7 @@ export function HomePage() {
     language,
     isOnline,
     adsConfig,
+    christmasTheme,
     t,
   } = useApp();
   const [selectedPartner, setSelectedPartner] = useState<PartnerItem | null>(null);
@@ -214,7 +215,9 @@ export function HomePage() {
         <section className="mt-auto flex flex-col items-center justify-center py-6 sm:py-8 text-center">
           <div className="relative mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_6px_18px_-4px_color-mix(in_srgb,var(--color-accent)_22%,transparent)]">
             <BrandLogo className="h-7 w-7" />
-            <ChristmasHollyMark className="pointer-events-none absolute -top-1.5 -right-1.5 h-4 w-4" />
+            {christmasTheme && (
+              <ChristmasHollyMark className="pointer-events-none absolute -top-1.5 -right-1.5 h-4 w-4" />
+            )}
           </div>
 
           <h1 className="text-balance text-[22px] sm:text-[28px] font-bold tracking-tight text-[var(--color-ink)]">

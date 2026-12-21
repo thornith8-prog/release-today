@@ -72,6 +72,42 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFF87171),
   );
 
+  static const AppColors lightStandard = AppColors(
+    ink: Color(0xFF0F172A),
+    muted: Color(0xFF5B6472),
+    line: Color(0xFFE2E8F0),
+    field: Color(0xFFF1F5F9),
+    sidebar: Color(0xFFF8FAFC),
+    surface: Color(0xFFFFFFFF),
+    card: Color(0xFFFFFFFF),
+    accent: Color(0xFF1D4ED8),
+    aiCyan: Color(0xFF0891B2),
+    xmasGold: Color(0xFF0284C7),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFEFF6FF),
+    badge: Color(0xFF1E40AF),
+    avatar: Color(0xFF1E3A8A),
+    danger: Color(0xFFDC2626),
+  );
+
+  static const AppColors darkStandard = AppColors(
+    ink: Color(0xFFF1F5F9),
+    muted: Color(0xFF94A3B8),
+    line: Color(0xFF1E293B),
+    field: Color(0xFF162033),
+    sidebar: Color(0xFF090E1A),
+    surface: Color(0xFF0B1220),
+    card: Color(0xFF111A2E),
+    accent: Color(0xFF3B82F6),
+    aiCyan: Color(0xFF22D3EE),
+    xmasGold: Color(0xFF38BDF8),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFF172554),
+    badge: Color(0xFF93C5FD),
+    avatar: Color(0xFF1E3A8A),
+    danger: Color(0xFFF87171),
+  );
+
   @override
   AppColors copyWith({
     Color? ink,
@@ -144,9 +180,11 @@ class AppTheme {
 
   static const String fontFamily = 'KantumruyPro';
 
-  static ThemeData light() => _build(Brightness.light, AppColors.light);
+  static ThemeData light({bool christmas = true}) =>
+      _build(Brightness.light, christmas ? AppColors.light : AppColors.lightStandard);
 
-  static ThemeData dark() => _build(Brightness.dark, AppColors.dark);
+  static ThemeData dark({bool christmas = true}) =>
+      _build(Brightness.dark, christmas ? AppColors.dark : AppColors.darkStandard);
 
   static ThemeData _build(Brightness brightness, AppColors c) {
     final colorScheme = ColorScheme(

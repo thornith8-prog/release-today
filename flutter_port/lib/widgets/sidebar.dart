@@ -202,6 +202,17 @@ class _AppSidebarState extends State<AppSidebar> {
                   ),
                   const SizedBox(height: 2),
                   AnimatedSidebarTile(
+                    label: state.savedArticles.isNotEmpty
+                        ? '${state.t('saved_library')} (${state.savedArticles.length})'
+                        : state.t('saved_library'),
+                    icon: route.type == AppRouteType.saved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    isActive: route.type == AppRouteType.saved,
+                    onTap: () => state.openPage(AppRouteType.saved),
+                  ),
+                  const SizedBox(height: 2),
+                  AnimatedSidebarTile(
                     label: state.t('agent'),
                     icon: Icons.auto_awesome_outlined,
                     isActive: route.type == AppRouteType.agent,

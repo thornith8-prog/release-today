@@ -14,6 +14,7 @@ import {
   AppPrefsStorage,
   AuthStorage,
   FeedCacheStorage,
+  ReadingLibraryStorage,
   SettingsStorage,
   type ThemePreference,
 } from '../core/storage';
@@ -48,6 +49,15 @@ import {
   parseTelegramAuthResultFromUrl,
   stripTelegramAuthResultFromUrl,
 } from '../utils/oauthUtils';
+import {
+  type ReaderFontSize,
+  type ReadingHistoryEntry,
+  type SavedArticleEntry,
+  isArticleInSavedList,
+  recordReadingHistoryEntry,
+  removeReadingHistoryEntry,
+  toggleSavedArticleEntry,
+} from '../utils/readingUtils';
 import { detectBrowserRegionLanguage, parseRegionResponse } from '../utils/regionUtils';
 
 export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
@@ -110,6 +120,19 @@ interface AppContextValue {
   // Appearance
   themeMode: ThemePreference;
   setThemeMode: (mode: ThemePreference) => void;
+  christmasTheme: boolean;
+  setChristmasTheme: (enabled: boolean) => void;
+  readerFontSize: ReaderFontSize;
+  setReaderFontSize: (size: ReaderFontSize) => void;
+
+  // Reading library (Saved bookmarks & Reading history)
+  savedArticles: SavedArticleEntry[];
+  readingHistory: ReadingHistoryEntry[];
+  isArticleSaved: (article: ArticleData) => boolean;
+  toggleSaveArticle: (article: ArticleData) => boolean;
+  recordArticleRead: (article: ArticleData) => void;
+  removeHistoryItem: (article: ArticleData) => void;
+  clearReadingHistory: () => void;
 
   // Sidebar & Navigation
   sidebarOpen: boolean;
@@ -273,6 +296,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AppPrefsStorage.setThemeMode(mode);
   }, []);
 
+  // Christmas seasonal theme (enabled by default, toggleable in Settings)
+  const [christmasTheme, setChristmasThemeState] = useState<boolean>(() =>
+    AppPrefsStorage.getChristmasTheme(),
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (christmasTheme) {
+      root.classList.add('theme-christmas');
+    } else {
+      root.classList.remove('theme-christmas');
+    }
+  }, [christmasTheme]);
+
+  const setChristmasTheme = useCallback((enabled: boolean) => {
+    setChristmasThemeState(enabled);
+    AppPrefsStorage.setChristmasTheme(enabled);
+  }, []);
+
+  // Reader typography preference
+  const [readerFontSize, setReaderFontSizeState] = useState<ReaderFontSize>(() =>
+    AppPrefsStorage.getReaderFontSize(),
+  );
+
+  const setReaderFontSize = useCallback((size: ReaderFontSize) => {
+    setReaderFontSizeState(size);
+    AppPrefsStorage.setReaderFontSize(size);
+  }, []);
+
   // Sidebar
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -308,6 +360,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [pendingTempPassword, setPendingTempPassword] = useState<string>('');
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
+
+  // Saved bookmarks & reading history (scoped per userId / guest)
+  const [savedArticles, setSavedArticles] = useState<SavedArticleEntry[]>(() =>
+    ReadingLibraryStorage.getSavedArticles(user?.userId ?? null),
+  );
+  const [readingHistory, setReadingHistory] = useState<ReadingHistoryEntry[]>(() =>
+    ReadingLibraryStorage.getReadingHistory(user?.userId ?? null),
+  );
+
+  useEffect(() => {
+    const scopeId = user?.userId ?? null;
+    setSavedArticles(ReadingLibraryStorage.getSavedArticles(scopeId));
+    setReadingHistory(ReadingLibraryStorage.getReadingHistory(scopeId));
+  }, [user?.userId]);
+
+  const isArticleSaved = useCallback(
+    (article: ArticleData) => isArticleInSavedList(savedArticles, article),
+    [savedArticles],
+  );
+
+  const toggleSaveArticle = useCallback(
+    (article: ArticleData): boolean => {
+      const willSave = !isArticleInSavedList(savedArticles, article);
+      setSavedArticles((prev) => {
+        const res = toggleSavedArticleEntry(prev, article);
+        ReadingLibraryStorage.saveSavedArticles(res.items, user?.userId ?? null);
+        return res.items;
+      });
+      return willSave;
+    },
+    [savedArticles, user?.userId],
+  );
+
+  const recordArticleRead = useCallback(
+    (article: ArticleData) => {
+      setReadingHistory((prev) => {
+        const next = recordReadingHistoryEntry(prev, article);
+        ReadingLibraryStorage.saveReadingHistory(next, user?.userId ?? null);
+        return next;
+      });
+    },
+    [user?.userId],
+  );
+
+  const removeHistoryItem = useCallback(
+    (article: ArticleData) => {
+      setReadingHistory((prev) => {
+        const next = removeReadingHistoryEntry(prev, article);
+        ReadingLibraryStorage.saveReadingHistory(next, user?.userId ?? null);
+        return next;
+      });
+    },
+    [user?.userId],
+  );
+
+  const clearReadingHistory = useCallback(() => {
+    setReadingHistory([]);
+    ReadingLibraryStorage.saveReadingHistory([], user?.userId ?? null);
+  }, [user?.userId]);
   const clearSessionExpiredNotice = useCallback(() => setSessionExpiredNotice(null), []);
 
   useEffect(() => {
@@ -1420,6 +1531,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       t,
       themeMode,
       setThemeMode,
+      christmasTheme,
+      setChristmasTheme,
+      readerFontSize,
+      setReaderFontSize,
+      savedArticles,
+      readingHistory,
+      isArticleSaved,
+      toggleSaveArticle,
+      recordArticleRead,
+      removeHistoryItem,
+      clearReadingHistory,
       sidebarOpen,
       toggleSidebar,
       mobileDrawerOpen,
@@ -1488,6 +1610,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       t,
       themeMode,
       setThemeMode,
+      christmasTheme,
+      setChristmasTheme,
+      readerFontSize,
+      setReaderFontSize,
+      savedArticles,
+      readingHistory,
+      isArticleSaved,
+      toggleSaveArticle,
+      recordArticleRead,
+      removeHistoryItem,
+      clearReadingHistory,
       sidebarOpen,
       toggleSidebar,
       mobileDrawerOpen,

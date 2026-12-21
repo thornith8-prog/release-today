@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     profileDialogOpen,
     mustChangePassword,
     user,
+    christmasTheme,
     t,
   } = useApp();
 
@@ -63,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative flex h-full w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-ink)]">
-      <ChristmasSnowOverlay />
+      {christmasTheme && <ChristmasSnowOverlay />}
       {/* Desktop collapsible sidebar */}
       {isWide && (
         <div
@@ -147,7 +148,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           location.pathname !== '/for-fun' &&
           location.pathname !== '/meeting' &&
           location.pathname !== '/memory' &&
-          location.pathname !== '/settings' && <PromptSearchBar />}
+          location.pathname !== '/settings' &&
+          location.pathname !== '/saved' && <PromptSearchBar />}
       </div>
 
       {/* Global dialogs (code-split and mounted on demand) */}
@@ -168,7 +170,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             location.pathname === '/for-fun' ||
             location.pathname === '/meeting' ||
             location.pathname === '/memory' ||
-            location.pathname === '/settings'
+            location.pathname === '/settings' ||
+            location.pathname === '/saved'
               ? 'bottom-6'
               : 'bottom-24'
           }`}

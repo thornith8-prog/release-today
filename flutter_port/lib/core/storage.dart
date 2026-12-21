@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../utils/cache_utils.dart';
 import '../utils/oauth_utils.dart';
+import '../utils/reading_utils.dart';
 import '../utils/region_utils.dart';
 import 'translations.dart';
 
@@ -254,6 +255,21 @@ class AppPrefsStorage {
 
   static Future<void> setMeetingMicAllowed(bool value) =>
       AppStorage.prefs.setBool(_kMeetingMicAllowed, value);
+
+  static const _kChristmasTheme = 'app_christmas_theme_v1';
+  static const _kReaderFontSize = 'app_reader_font_size_v1';
+
+  static bool get christmasTheme =>
+      AppStorage.prefs.getBool(_kChristmasTheme) ?? true;
+
+  static Future<void> setChristmasTheme(bool enabled) =>
+      AppStorage.prefs.setBool(_kChristmasTheme, enabled);
+
+  static ReaderFontSize get readerFontSize =>
+      ReaderFontSizeX.fromKey(AppStorage.prefs.getString(_kReaderFontSize));
+
+  static Future<void> setReaderFontSize(ReaderFontSize size) =>
+      AppStorage.prefs.setString(_kReaderFontSize, size.key);
 }
 
 class SettingsStorage {
@@ -494,6 +510,68 @@ class FeedCacheStorage {
     await AppStorage.prefs.setString(
       _kAnonAds,
       serializeCacheEnvelope(config.toJson()),
+    );
+  }
+}
+
+class ReadingLibraryStorage {
+  ReadingLibraryStorage._();
+
+  static const _kSavedArticles = 'library_saved_articles_v1';
+  static const _kReadingHistory = 'library_reading_history_v1';
+
+  static String _scope(String? userId) {
+    final trimmed = userId?.trim() ?? '';
+    return trimmed.isNotEmpty ? 'u_$trimmed' : 'anon';
+  }
+
+  static List<SavedArticleEntry> readSavedArticles({String? userId}) {
+    final raw = AppStorage.prefs.getString('${_kSavedArticles}_${_scope(userId)}');
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .map(SavedArticleEntry.fromJson)
+          .whereType<SavedArticleEntry>()
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> writeSavedArticles(
+    List<SavedArticleEntry> items, {
+    String? userId,
+  }) async {
+    await AppStorage.prefs.setString(
+      '${_kSavedArticles}_${_scope(userId)}',
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  static List<ReadingHistoryEntry> readReadingHistory({String? userId}) {
+    final raw = AppStorage.prefs.getString('${_kReadingHistory}_${_scope(userId)}');
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .map(ReadingHistoryEntry.fromJson)
+          .whereType<ReadingHistoryEntry>()
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> writeReadingHistory(
+    List<ReadingHistoryEntry> items, {
+    String? userId,
+  }) async {
+    await AppStorage.prefs.setString(
+      '${_kReadingHistory}_${_scope(userId)}',
+      jsonEncode(items.map((e) => e.toJson()).toList()),
     );
   }
 }

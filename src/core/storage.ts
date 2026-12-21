@@ -13,6 +13,11 @@ import {
   serializeCacheEnvelope,
 } from '../utils/cacheUtils';
 import type { PendingOAuthRequest } from '../utils/oauthUtils';
+import type {
+  ReaderFontSize,
+  ReadingHistoryEntry,
+  SavedArticleEntry,
+} from '../utils/readingUtils';
 import { detectBrowserRegionLanguage } from '../utils/regionUtils';
 
 const memoryFallback = new Map<string, string>();
@@ -57,6 +62,10 @@ const KEYS = {
   explicitLanguage: 'app.language_explicit.v1',
   regionLanguage: 'app.region_language.v1',
   themeMode: 'app.theme_mode',
+  christmasTheme: 'app.christmas_theme.v1',
+  readerFontSize: 'app.reader_font_size.v1',
+  savedArticles: 'library.saved_articles.v1',
+  readingHistory: 'library.reading_history.v1',
   settingsCache: 'settings.cache.v1',
   homeArticlesCache: 'feed.home_articles.v1',
   moreArticlesCache: 'feed.more_articles.v1',
@@ -225,6 +234,21 @@ export const AppPrefsStorage = {
   },
   setThemeMode(mode: ThemePreference): void {
     writeRaw(KEYS.themeMode, mode);
+  },
+  getChristmasTheme(): boolean {
+    const val = readRaw(KEYS.christmasTheme);
+    if (val === 'false' || val === '0') return false;
+    return true;
+  },
+  setChristmasTheme(enabled: boolean): void {
+    writeRaw(KEYS.christmasTheme, enabled ? 'true' : 'false');
+  },
+  getReaderFontSize(): ReaderFontSize {
+    const val = readRaw(KEYS.readerFontSize);
+    return val === 'sm' || val === 'md' || val === 'lg' ? val : 'md';
+  },
+  setReaderFontSize(size: ReaderFontSize): void {
+    writeRaw(KEYS.readerFontSize, size);
   },
 };
 
@@ -449,5 +473,55 @@ export const FeedCacheStorage = {
 
   saveAnonAdsConfig(config: PublicAdsConfig): void {
     writeRaw(KEYS.anonAdsCache, serializeCacheEnvelope(config));
+  },
+};
+
+export const ReadingLibraryStorage = {
+  getSavedArticles(userId?: string | null): SavedArticleEntry[] {
+    const scope = normalizeFeedScope(userId);
+    const raw = readRaw(`${KEYS.savedArticles}.${scope}`);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (item): item is SavedArticleEntry =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          Boolean((item as SavedArticleEntry).article) &&
+          typeof (item as SavedArticleEntry).savedAt === 'number',
+      );
+    } catch {
+      return [];
+    }
+  },
+
+  saveSavedArticles(items: SavedArticleEntry[], userId?: string | null): void {
+    const scope = normalizeFeedScope(userId);
+    writeRaw(`${KEYS.savedArticles}.${scope}`, JSON.stringify(items));
+  },
+
+  getReadingHistory(userId?: string | null): ReadingHistoryEntry[] {
+    const scope = normalizeFeedScope(userId);
+    const raw = readRaw(`${KEYS.readingHistory}.${scope}`);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (item): item is ReadingHistoryEntry =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          Boolean((item as ReadingHistoryEntry).article) &&
+          typeof (item as ReadingHistoryEntry).readAt === 'number',
+      );
+    } catch {
+      return [];
+    }
+  },
+
+  saveReadingHistory(items: ReadingHistoryEntry[], userId?: string | null): void {
+    const scope = normalizeFeedScope(userId);
+    writeRaw(`${KEYS.readingHistory}.${scope}`, JSON.stringify(items));
   },
 };

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../core/storage.dart';
+import '../core/translations.dart';
 import '../state/app_state.dart';
 import '../widgets/ai_assistant_icon.dart';
+import '../widgets/christmas_decor.dart';
 
 class SettingScreen extends StatelessWidget {
   const SettingScreen({super.key});
@@ -11,7 +14,16 @@ class SettingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
-    final isWide = MediaQuery.of(context).size.width >= 900;
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= 900;
+    final isTwoCol = width >= 740;
+
+    final cards = <Widget>[
+      _LanguageCard(state: state),
+      _AppearanceCard(state: state),
+      _MemoryCard(state: state),
+      _PoliciesCard(state: state),
+    ];
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -22,7 +34,7 @@ class SettingScreen extends StatelessWidget {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -81,111 +93,406 @@ class SettingScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(isWide ? 34 : 24),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: c.line),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: c.accentSoft,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: c.accent.withAlpha(70)),
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.settings_outlined,
-                          size: 22,
-                          color: c.accent,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        state.t('setting_coming_soon_title'),
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          color: c.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        state.t('setting_coming_soon_desc'),
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.55,
-                          color: c.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+              const SizedBox(height: 24),
+              if (isTwoCol)
+                Column(
+                  children: [
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          FilledButton.icon(
-                            onPressed: () =>
-                                state.openPage(AppRouteType.memory),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: c.accent,
-                              foregroundColor: c.onAccent,
-                              shape: const StadiumBorder(),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                            ),
-                            icon: const Icon(Icons.arrow_forward_rounded,
-                                size: 16),
-                            iconAlignment: IconAlignment.end,
-                            label: Text(
-                              state.t('setting_open_memory'),
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          OutlinedButton(
-                            onPressed: state.goHome,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: c.ink,
-                              backgroundColor: c.surface,
-                              side: BorderSide(color: c.line),
-                              shape: const StadiumBorder(),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                            ),
-                            child: Text(
-                              state.t('back_to_home'),
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                          Expanded(child: cards[0]),
+                          const SizedBox(width: 18),
+                          Expanded(child: cards[1]),
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 18),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: cards[2]),
+                          const SizedBox(width: 18),
+                          Expanded(child: cards[3]),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Column(
+                  children: [
+                    for (var i = 0; i < cards.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 16),
+                      cards[i],
                     ],
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsCardShell extends StatelessWidget {
+  const _SettingsCardShell({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.child,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: c.line),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 18, color: c.accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
                   ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Text(
+            description,
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: c.muted,
+            ),
+          ),
+          const SizedBox(height: 16),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _OptionChipButton extends StatelessWidget {
+  const _OptionChipButton({
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: active ? c.accentSoft : c.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: active ? c.accent : c.line),
         ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 16,
+                color: active ? c.badge : c.muted,
+              ),
+              const SizedBox(width: 7),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: active ? c.badge : c.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageCard extends StatelessWidget {
+  const _LanguageCard({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SettingsCardShell(
+      icon: Icons.language_rounded,
+      title: state.t('language'),
+      description: state.t('setting_language_desc'),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _OptionChipButton(
+            label: '${state.t('english')} (EN)',
+            active: state.language == LanguageCode.en,
+            onTap: () => state.setLanguage(LanguageCode.en),
+          ),
+          _OptionChipButton(
+            label: '${state.t('khmer')} (KM)',
+            active: state.language == LanguageCode.km,
+            onTap: () => state.setLanguage(LanguageCode.km),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return _SettingsCardShell(
+      icon: Icons.contrast_rounded,
+      title: state.t('appearance'),
+      description: state.t('setting_theme_desc'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _OptionChipButton(
+                label: state.t('theme_system'),
+                icon: Icons.desktop_windows_outlined,
+                active: state.themePreference == ThemePreference.system,
+                onTap: () => state.setThemePreference(ThemePreference.system),
+              ),
+              _OptionChipButton(
+                label: state.t('theme_light'),
+                icon: Icons.light_mode_outlined,
+                active: state.themePreference == ThemePreference.light,
+                onTap: () => state.setThemePreference(ThemePreference.light),
+              ),
+              _OptionChipButton(
+                label: state.t('theme_dark'),
+                icon: Icons.dark_mode_outlined,
+                active: state.themePreference == ThemePreference.dark,
+                onTap: () => state.setThemePreference(ThemePreference.dark),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.only(top: 14),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: c.line)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const ChristmasHollyMark(size: 16),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              state.t('christmas_theme_title'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        state.t('christmas_theme_desc'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: c.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Switch.adaptive(
+                  value: state.christmasTheme,
+                  activeColor: c.accent,
+                  onChanged: (value) => state.setChristmasTheme(value),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MemoryCard extends StatelessWidget {
+  const _MemoryCard({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return _SettingsCardShell(
+      icon: Icons.auto_stories_outlined,
+      title: state.t('setting_coming_soon_title'),
+      description: state.t('setting_coming_soon_desc'),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          FilledButton.icon(
+            onPressed: () => state.openPage(AppRouteType.memory),
+            style: FilledButton.styleFrom(
+              backgroundColor: c.accent,
+              foregroundColor: c.onAccent,
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 11,
+              ),
+            ),
+            icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+            iconAlignment: IconAlignment.end,
+            label: Text(
+              state.t('setting_open_memory'),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          OutlinedButton(
+            onPressed: state.goHome,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: c.ink,
+              backgroundColor: c.surface,
+              side: BorderSide(color: c.line),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 11,
+              ),
+            ),
+            child: Text(
+              state.t('back_to_home'),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PoliciesCard extends StatelessWidget {
+  const _PoliciesCard({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final items = <(String, AppRouteType)>[
+      (state.t('about_us'), AppRouteType.about),
+      (state.t('what_we_do'), AppRouteType.whatWeDo),
+      (state.t('privacy_policy'), AppRouteType.privacy),
+      (state.t('terms_conditions'), AppRouteType.terms),
+    ];
+
+    return _SettingsCardShell(
+      icon: Icons.verified_user_outlined,
+      title: state.t('setting_policies_title'),
+      description: state.t('setting_policies_desc'),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: items.map((entry) {
+          return InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => state.openPage(entry.$2),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: c.line),
+              ),
+              child: Text(
+                entry.$1,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: c.ink,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

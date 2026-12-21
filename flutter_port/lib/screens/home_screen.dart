@@ -303,13 +303,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 alignment: Alignment.center,
                                 child: const BrandLogo(size: 28),
                               ),
-                              const Positioned(
-                                top: -6,
-                                right: -6,
-                                child: IgnorePointer(
-                                  child: ChristmasHollyMark(size: 16),
+                              if (state.christmasTheme)
+                                const Positioned(
+                                  top: -6,
+                                  right: -6,
+                                  child: IgnorePointer(
+                                    child: ChristmasHollyMark(size: 16),
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 12),

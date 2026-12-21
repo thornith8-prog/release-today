@@ -13,11 +13,13 @@ import '../utils/article_feed_utils.dart';
 import '../utils/auth_flow_utils.dart';
 import '../utils/image_utils.dart';
 import '../utils/oauth_utils.dart';
+import '../utils/reading_utils.dart';
 import '../utils/region_utils.dart';
 
 enum AppRouteType {
   home,
   more,
+  saved,
   results,
   articleDetail,
   agent,
@@ -114,8 +116,14 @@ class AppState extends ChangeNotifier {
   // Preferences & layout
   LanguageCode _language = LanguageCode.en;
   ThemePreference _themePreference = ThemePreference.system;
+  bool _christmasTheme = true;
+  ReaderFontSize _readerFontSize = ReaderFontSize.md;
   bool _sidebarOpen = true;
   bool _mobileDrawerOpen = false;
+
+  // Reading library (Saved bookmarks & Reading history)
+  List<SavedArticleEntry> _savedArticles = const [];
+  List<ReadingHistoryEntry> _readingHistory = const [];
 
   // Home feeds
   List<ArticleData> _homeArticles = const [];
@@ -174,6 +182,11 @@ class AppState extends ChangeNotifier {
 
   LanguageCode get language => _language;
   ThemePreference get themePreference => _themePreference;
+  bool get christmasTheme => _christmasTheme;
+  ReaderFontSize get readerFontSize => _readerFontSize;
+  List<SavedArticleEntry> get savedArticles => List.unmodifiable(_savedArticles);
+  List<ReadingHistoryEntry> get readingHistory =>
+      List.unmodifiable(_readingHistory);
   ThemeMode get themeMode {
     switch (_themePreference) {
       case ThemePreference.light:
@@ -234,8 +247,11 @@ class AppState extends ChangeNotifier {
     _language = AppPrefsStorage.language;
     ApiClient.setLanguage(_language.code);
     _themePreference = AppPrefsStorage.theme;
+    _christmasTheme = AppPrefsStorage.christmasTheme;
+    _readerFontSize = AppPrefsStorage.readerFontSize;
     _sidebarOpen = AppPrefsStorage.sidebarOpen;
     _user = AuthStorage.currentAppUser;
+    _hydrateReadingLibrary();
     if (_user?.mustChangePassword == true) {
       _forcePasswordDialogOpen = true;
     }
@@ -431,6 +447,7 @@ class AppState extends ChangeNotifier {
     _pendingTempPassword = '';
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
+    _hydrateReadingLibrary();
     ApiClient.clearGetCache();
     final cached = FeedCacheStorage.readHomeArticles(language: _language);
     if (cached != null &&
@@ -519,6 +536,75 @@ class AppState extends ChangeNotifier {
     _safeNotify();
   }
 
+  Future<void> setChristmasTheme(bool enabled) async {
+    if (_christmasTheme == enabled) return;
+    _christmasTheme = enabled;
+    await AppPrefsStorage.setChristmasTheme(enabled);
+    _safeNotify();
+  }
+
+  Future<void> setReaderFontSize(ReaderFontSize size) async {
+    if (_readerFontSize == size) return;
+    _readerFontSize = size;
+    await AppPrefsStorage.setReaderFontSize(size);
+    _safeNotify();
+  }
+
+  void _hydrateReadingLibrary() {
+    final uid = _user?.userId;
+    _savedArticles = ReadingLibraryStorage.readSavedArticles(userId: uid);
+    _readingHistory = ReadingLibraryStorage.readReadingHistory(userId: uid);
+  }
+
+  bool isArticleSaved(ArticleData article) =>
+      isArticleInSavedList(_savedArticles, article);
+
+  bool toggleSaveArticle(ArticleData article) {
+    final res = toggleSavedArticleEntry(_savedArticles, article);
+    _savedArticles = res.items;
+    unawaited(
+      ReadingLibraryStorage.writeSavedArticles(
+        _savedArticles,
+        userId: _user?.userId,
+      ),
+    );
+    _safeNotify();
+    return res.saved;
+  }
+
+  void recordArticleRead(ArticleData article) {
+    _readingHistory = recordReadingHistoryEntry(_readingHistory, article);
+    unawaited(
+      ReadingLibraryStorage.writeReadingHistory(
+        _readingHistory,
+        userId: _user?.userId,
+      ),
+    );
+    _safeNotify();
+  }
+
+  void removeHistoryItem(ArticleData article) {
+    _readingHistory = removeReadingHistoryEntry(_readingHistory, article);
+    unawaited(
+      ReadingLibraryStorage.writeReadingHistory(
+        _readingHistory,
+        userId: _user?.userId,
+      ),
+    );
+    _safeNotify();
+  }
+
+  void clearReadingHistory() {
+    _readingHistory = const [];
+    unawaited(
+      ReadingLibraryStorage.writeReadingHistory(
+        _readingHistory,
+        userId: _user?.userId,
+      ),
+    );
+    _safeNotify();
+  }
+
   Future<void> toggleSidebar() async {
     _sidebarOpen = !_sidebarOpen;
     await AppPrefsStorage.setSidebarOpen(_sidebarOpen);
@@ -573,6 +659,7 @@ class AppState extends ChangeNotifier {
   }
 
   void openArticle(ArticleData article) {
+    recordArticleRead(article);
     _navCounter += 1;
     navigate(
       AppRoute(
@@ -648,6 +735,7 @@ class AppState extends ChangeNotifier {
     String? toastMessage,
   }) {
     _user = AuthStorage.currentAppUser;
+    _hydrateReadingLibrary();
     _authDialogOpen = false;
     _authSessionExpiredHint = false;
     ApiClient.clearGetCache();
@@ -754,6 +842,7 @@ class AppState extends ChangeNotifier {
     _pendingTempPassword = '';
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
+    _hydrateReadingLibrary();
     ApiClient.clearGetCache();
     final cachedAnon = FeedCacheStorage.readHomeArticles(language: _language);
     if (cachedAnon != null &&

@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
 import 'animations.dart';
+import 'article_bookmark_button.dart';
 import 'article_image.dart';
 import 'article_share_button.dart';
 
@@ -102,6 +103,8 @@ class _ResultTileState extends State<ResultTile> {
                           ),
                         ),
                         const SizedBox(width: 8),
+                        ArticleBookmarkButton(article: a, compact: true),
+                        const SizedBox(width: 6),
                         ArticleShareButton(article: a, compact: true),
                       ],
                     ),

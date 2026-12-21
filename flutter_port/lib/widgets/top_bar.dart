@@ -89,8 +89,10 @@ class TopBar extends StatelessWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(width: 6),
-                    const ChristmasHollyMark(size: 16),
+                    if (state.christmasTheme) ...[
+                      const SizedBox(width: 6),
+                      const ChristmasHollyMark(size: 16),
+                    ],
                   ],
                 ),
               ),
@@ -220,12 +222,13 @@ class TopBar extends StatelessWidget {
         ],
       ),
         ),
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: ChristmasGarlandLine(),
-        ),
+        if (state.christmasTheme)
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ChristmasGarlandLine(),
+          ),
       ],
     );
   }
