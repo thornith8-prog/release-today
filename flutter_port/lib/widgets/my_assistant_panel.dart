@@ -1297,7 +1297,8 @@ class _MyAssistantPanelState extends State<MyAssistantPanel>
     final draftActive = _draftActive[slot] ?? true;
     final dirty = _isSlotDirty(slot);
     final rawLength = controller.text.length;
-    final trimmedLen = controller.text.trim().length;
+    final trimmed = controller.text.trim();
+    final trimmedLen = trimmed.length;
     final isNow = _currentWindowSlot == slot;
     final isSavingThis = _savingSlot == slot;
     final isDeletingThis = _deletingSlot == slot;
