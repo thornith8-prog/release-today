@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/app_theme.dart';
 import 'core/translations.dart';
@@ -74,6 +75,33 @@ class _ReleaseTodayAppState extends State<ReleaseTodayApp> {
             theme: AppTheme.light(christmas: _state.christmasTheme),
             darkTheme: AppTheme.dark(christmas: _state.christmasTheme),
             themeMode: _state.themeMode,
+            builder: (ctx, child) {
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              final overlay = SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness:
+                    isDark ? Brightness.light : Brightness.dark,
+                statusBarBrightness:
+                    isDark ? Brightness.dark : Brightness.light,
+                systemNavigationBarColor: Colors.transparent,
+                systemNavigationBarDividerColor: Colors.transparent,
+                systemNavigationBarIconBrightness:
+                    isDark ? Brightness.light : Brightness.dark,
+              );
+              final mq = MediaQuery.of(ctx);
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlay,
+                child: MediaQuery(
+                  data: mq.copyWith(
+                    textScaler: mq.textScaler.clamp(
+                      minScaleFactor: 0.85,
+                      maxScaleFactor: 1.3,
+                    ),
+                  ),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              );
+            },
             home: const _RootRouter(),
           );
         },

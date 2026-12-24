@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/contact_utils.dart';
+import '../widgets/editorial_icons.dart';
 
 class ContactUsDialogOverlay extends StatefulWidget {
   const ContactUsDialogOverlay({super.key});
@@ -319,24 +320,24 @@ class _ContactUsDialogOverlayState extends State<ContactUsDialogOverlay> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             _SocialChip(
                               label: 'Telegram',
-                              icon: Icons.send_rounded,
+                              iconWidget: TelegramSocialIcon(size: 14, color: c.ink),
                               onTap: () => _launchExternal(Env.telegramUrl),
                             ),
-                            const SizedBox(width: 8),
                             _SocialChip(
                               label: 'Facebook',
-                              icon: Icons.public_rounded,
+                              iconWidget: FacebookSocialIcon(size: 14, color: c.ink),
                               onTap: () => _launchExternal(Env.facebookUrl),
                             ),
-                            const SizedBox(width: 8),
                             _SocialChip(
                               label: 'LinkedIn',
-                              icon: Icons.work_outline_rounded,
+                              iconWidget: LinkedInSocialIcon(size: 14, color: c.ink),
                               onTap: () => _launchExternal(Env.linkedinUrl),
                             ),
                           ],
@@ -357,12 +358,14 @@ class _ContactUsDialogOverlayState extends State<ContactUsDialogOverlay> {
 class _SocialChip extends StatelessWidget {
   const _SocialChip({
     required this.label,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.onTap,
-  });
+  }) : assert(icon != null || iconWidget != null);
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final VoidCallback onTap;
 
   @override
@@ -381,7 +384,7 @@ class _SocialChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: c.ink),
+            iconWidget ?? Icon(icon!, size: 14, color: c.ink),
             const SizedBox(width: 5),
             Text(
               label,

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/app_theme.dart';
 import '../core/env.dart';
 import '../state/app_state.dart';
+import '../widgets/editorial_icons.dart';
 import '../widgets/pill_button.dart';
 
 class TelegramSupportScreen extends StatelessWidget {
@@ -59,14 +60,16 @@ class TelegramSupportScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.send_rounded, size: 20, color: c.ink),
+                          TelegramMiniAppIcon(size: 20, color: c.ink, active: true),
                           const SizedBox(width: 8),
-                          Text(
-                            state.t('outside_telegram'),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: c.ink,
+                          Flexible(
+                            child: Text(
+                              state.t('outside_telegram'),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: c.ink,
+                              ),
                             ),
                           ),
                         ],

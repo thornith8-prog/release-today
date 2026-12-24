@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/editorial_icons.dart';
 import '../widgets/pill_button.dart';
 
 class NotFoundScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class NotFoundScreen extends StatelessWidget {
             const SizedBox(height: 20),
             PillButton(
               label: state.t('back_to_home'),
-              icon: Icons.home_outlined,
+              iconWidget: HomeFeedIcon(size: 16, color: c.onAccent, active: true),
               onPressed: state.goHome,
             ),
           ],

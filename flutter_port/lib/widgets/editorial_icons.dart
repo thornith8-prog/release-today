@@ -273,7 +273,11 @@ class _MeetingWavePainter extends _DuotonePainter {
     );
     canvas.drawCircle(Offset(12 * s, 12 * s), 8.25 * s, st);
 
-    canvas.drawLine(Offset(7.5 * s, 12 * s), Offset(7.5 * s, 12 * s), st);
+    canvas.drawCircle(
+      Offset(7.5 * s, 12 * s),
+      (1.75 / 2) * s,
+      fillPaint(1.0),
+    );
     canvas.drawLine(Offset(9.75 * s, 9.25 * s), Offset(9.75 * s, 14.75 * s), st);
     canvas.drawLine(Offset(12 * s, 7.5 * s), Offset(12 * s, 16.5 * s), st);
     canvas.drawLine(Offset(14.25 * s, 9.75 * s), Offset(14.25 * s, 14.25 * s), st);

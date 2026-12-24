@@ -86,7 +86,7 @@ class TopBar extends StatelessWidget {
           if (isWide)
             PillButton(
               label: state.t('contact_us'),
-              icon: Icons.mail_outline_rounded,
+              iconWidget: ContactDispatchIcon(size: 15, color: c.ink),
               variant: PillButtonVariant.outlined,
               compact: true,
               onPressed: state.openContactDialog,

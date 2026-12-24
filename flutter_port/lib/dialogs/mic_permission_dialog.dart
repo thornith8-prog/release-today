@@ -255,7 +255,10 @@ class MicPermissionDialog extends StatelessWidget {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 11.5,
-                                              fontFamily: 'monospace',
+                                              fontFamily:
+                                                  AppTheme.monoFontFamily,
+                                              fontFamilyFallback: AppTheme
+                                                  .monoFontFamilyFallback,
                                               color: c.muted,
                                             ),
                                           ),

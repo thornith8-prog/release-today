@@ -11,6 +11,7 @@ class PillButton extends StatefulWidget {
     required this.onPressed,
     this.variant = PillButtonVariant.primary,
     this.icon,
+    this.iconWidget,
     this.loading = false,
     this.compact = false,
   });
@@ -19,6 +20,7 @@ class PillButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final PillButtonVariant variant;
   final IconData? icon;
+  final Widget? iconWidget;
   final bool loading;
   final bool compact;
 
@@ -93,6 +95,9 @@ class _PillButtonState extends State<PillButton> {
                     ),
                   ),
                   const SizedBox(width: 7),
+                ] else if (widget.iconWidget != null) ...[
+                  widget.iconWidget!,
+                  const SizedBox(width: 6),
                 ] else if (widget.icon != null) ...[
                   Icon(widget.icon, size: 15, color: fg),
                   const SizedBox(width: 6),
