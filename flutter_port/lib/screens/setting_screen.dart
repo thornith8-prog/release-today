@@ -12,6 +12,7 @@ import '../utils/adsense_meta_reader.dart';
 import '../utils/profile_utils.dart';
 import '../widgets/ai_assistant_icon.dart';
 import '../widgets/christmas_decor.dart';
+import '../widgets/editorial_icons.dart';
 
 class SettingScreen extends StatelessWidget {
   const SettingScreen({super.key});
@@ -154,13 +155,15 @@ class SettingScreen extends StatelessWidget {
 
 class _SettingsCardShell extends StatelessWidget {
   const _SettingsCardShell({
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.title,
     required this.description,
     required this.child,
-  });
+  }) : assert(icon != null || iconWidget != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final String title;
   final String description;
   final Widget child;
@@ -190,7 +193,7 @@ class _SettingsCardShell extends StatelessWidget {
                   border: Border.all(color: c.line),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 18, color: c.accent),
+                child: iconWidget ?? Icon(icon!, size: 18, color: c.accent),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -228,12 +231,14 @@ class _OptionChipButton extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.icon,
+    this.iconWidget,
   });
 
   final String label;
   final bool active;
   final VoidCallback onTap;
   final IconData? icon;
+  final Widget? iconWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +257,10 @@ class _OptionChipButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
+            if (iconWidget != null) ...[
+              iconWidget!,
+              const SizedBox(width: 7),
+            ] else if (icon != null) ...[
               Icon(
                 icon,
                 size: 16,
@@ -315,7 +323,7 @@ class _AppearanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return _SettingsCardShell(
-      icon: Icons.contrast_rounded,
+      iconWidget: ThemeSystemIcon(size: 18, color: c.accent, active: true),
       title: state.t('appearance'),
       description: state.t('setting_theme_desc'),
       child: Column(
@@ -327,19 +335,37 @@ class _AppearanceCard extends StatelessWidget {
             children: [
               _OptionChipButton(
                 label: state.t('theme_system'),
-                icon: Icons.desktop_windows_outlined,
+                iconWidget: ThemeSystemIcon(
+                  size: 16,
+                  active: state.themePreference == ThemePreference.system,
+                  color: state.themePreference == ThemePreference.system
+                      ? c.badge
+                      : c.muted,
+                ),
                 active: state.themePreference == ThemePreference.system,
                 onTap: () => state.setThemePreference(ThemePreference.system),
               ),
               _OptionChipButton(
                 label: state.t('theme_light'),
-                icon: Icons.light_mode_outlined,
+                iconWidget: ThemeSunIcon(
+                  size: 16,
+                  active: state.themePreference == ThemePreference.light,
+                  color: state.themePreference == ThemePreference.light
+                      ? c.badge
+                      : c.muted,
+                ),
                 active: state.themePreference == ThemePreference.light,
                 onTap: () => state.setThemePreference(ThemePreference.light),
               ),
               _OptionChipButton(
                 label: state.t('theme_dark'),
-                icon: Icons.dark_mode_outlined,
+                iconWidget: ThemeMoonIcon(
+                  size: 16,
+                  active: state.themePreference == ThemePreference.dark,
+                  color: state.themePreference == ThemePreference.dark
+                      ? c.badge
+                      : c.muted,
+                ),
                 active: state.themePreference == ThemePreference.dark,
                 onTap: () => state.setThemePreference(ThemePreference.dark),
               ),
@@ -742,7 +768,8 @@ class _AdSenseVerificationCardState extends State<_AdSenseVerificationCard> {
                   detail,
                   style: TextStyle(
                     fontSize: 12,
-                    fontFamily: 'monospace',
+                    fontFamily: AppTheme.monoFontFamily,
+                    fontFamilyFallback: AppTheme.monoFontFamilyFallback,
                     color: c.muted,
                   ),
                 ),

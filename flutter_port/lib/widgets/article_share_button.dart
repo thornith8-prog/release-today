@@ -9,6 +9,7 @@ import '../core/article_share.dart';
 import '../models/models.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
+import 'editorial_icons.dart';
 
 class ArticleShareButton extends StatelessWidget {
   const ArticleShareButton({
@@ -103,24 +104,33 @@ class ArticleShareButton extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(height: 1),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'telegram',
-          child: _ShareMenuRow(icon: Icons.send_rounded, label: 'Telegram'),
+          child: _ShareMenuRow(
+            iconWidget: TelegramSocialIcon(size: 16, color: c.ink),
+            label: 'Telegram',
+          ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'facebook',
-          child: _ShareMenuRow(icon: Icons.public_rounded, label: 'Facebook'),
+          child: _ShareMenuRow(
+            iconWidget: FacebookSocialIcon(size: 16, color: c.ink),
+            label: 'Facebook',
+          ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'linkedin',
           child: _ShareMenuRow(
-            icon: Icons.work_outline_rounded,
+            iconWidget: LinkedInSocialIcon(size: 16, color: c.ink),
             label: 'LinkedIn',
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'x',
-          child: _ShareMenuRow(icon: Icons.alternate_email_rounded, label: 'X'),
+          child: _ShareMenuRow(
+            iconWidget: XSocialIcon(size: 14, color: c.ink),
+            label: 'X',
+          ),
         ),
       ],
       child: Container(
@@ -147,9 +157,11 @@ class ArticleShareButton extends StatelessWidget {
 }
 
 class _ShareMenuRow extends StatelessWidget {
-  const _ShareMenuRow({required this.icon, required this.label});
+  const _ShareMenuRow({this.icon, this.iconWidget, required this.label})
+      : assert(icon != null || iconWidget != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final String label;
 
   @override
@@ -157,7 +169,7 @@ class _ShareMenuRow extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        Icon(icon, size: 16, color: c.ink),
+        iconWidget ?? Icon(icon!, size: 16, color: c.ink),
         const SizedBox(width: 10),
         Text(
           label,

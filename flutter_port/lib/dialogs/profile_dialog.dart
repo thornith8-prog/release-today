@@ -14,6 +14,7 @@ import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/file_bytes_reader.dart';
 import '../utils/profile_utils.dart';
+import '../widgets/editorial_icons.dart';
 
 class ProfileDialogOverlay extends StatefulWidget {
   const ProfileDialogOverlay({super.key});
@@ -868,7 +869,11 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                               ),
                       ),
                       const SizedBox(height: 16),
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        runSpacing: 10,
                         children: [
                           OutlinedButton.icon(
                             onPressed: _saving ? null : state.signOut,
@@ -879,10 +884,9 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            icon: const Icon(Icons.logout_rounded, size: 16),
+                            icon: SignOutIcon(size: 16, color: c.danger),
                             label: Text(state.t('sign_out')),
                           ),
-                          const Spacer(),
                           if (_loadError != null)
                             FilledButton.icon(
                               onPressed: _loading ? null : _loadProfile,
@@ -896,31 +900,37 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                               icon: const Icon(Icons.refresh_rounded, size: 16),
                               label: Text(state.t('retry')),
                             )
-                          else ...[
-                            TextButton(
-                              onPressed: _saving ? null : state.closeProfileDialog,
-                              child: Text(state.t('cancel')),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed:
-                                  (_saving || _loading || !dirty)
-                                      ? null
-                                      : _saveProfile,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: c.accent,
-                                foregroundColor: c.onAccent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                          else
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                TextButton(
+                                  onPressed:
+                                      _saving ? null : state.closeProfileDialog,
+                                  child: Text(state.t('cancel')),
                                 ),
-                              ),
-                              child: Text(
-                                _saving
-                                    ? state.t('profile_saving')
-                                    : state.t('profile_save'),
-                              ),
+                                FilledButton(
+                                  onPressed:
+                                      (_saving || _loading || !dirty)
+                                          ? null
+                                          : _saveProfile,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: c.accent,
+                                    foregroundColor: c.onAccent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _saving
+                                        ? state.t('profile_saving')
+                                        : state.t('profile_save'),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
                         ],
                       ),
                     ],

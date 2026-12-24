@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 
 @immutable
@@ -180,6 +181,48 @@ class AppTheme {
 
   static const String fontFamily = 'KantumruyPro';
 
+  /// Cross-platform UI fallback stack for symbols, emojis, and non-Latin glyphs
+  /// across Android, iOS, macOS, Windows, Linux, and Web.
+  static const List<String> fontFamilyFallback = <String>[
+    'Inter',
+    'SF Pro Text',
+    'Segoe UI',
+    'Roboto',
+    'Noto Sans',
+    'Noto Sans Khmer',
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Noto Color Emoji',
+    'sans-serif',
+  ];
+
+  /// Platform-appropriate monospace font so Apple (iOS/macOS) and Windows
+  /// render code/IDs cleanly instead of falling back to proportional sans-serif.
+  static String get monoFontFamily {
+    if (kIsWeb) return 'monospace';
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        return 'Menlo';
+      case TargetPlatform.windows:
+        return 'Consolas';
+      case TargetPlatform.android:
+      case TargetPlatform.linux:
+      case TargetPlatform.fuchsia:
+        return 'monospace';
+    }
+  }
+
+  static const List<String> monoFontFamilyFallback = <String>[
+    'SF Mono',
+    'Menlo',
+    'Consolas',
+    'DejaVu Sans Mono',
+    'Roboto Mono',
+    'Courier New',
+    'monospace',
+  ];
+
   static ThemeData light({bool christmas = true}) =>
       _build(Brightness.light, christmas ? AppColors.light : AppColors.lightStandard);
 
@@ -199,26 +242,127 @@ class AppTheme {
       onSurface: c.ink,
     );
 
+    final baseTextTheme = ThemeData(brightness: brightness).textTheme.apply(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          bodyColor: c.ink,
+          displayColor: c.ink,
+        );
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      // Keep identical spacing/sizing across mobile, tablet, macOS, Windows, Linux, and Web
+      // (overrides Flutter's compact default on desktop platforms).
+      visualDensity: VisualDensity.standard,
       fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: c.surface,
+      canvasColor: c.surface,
+      cardColor: c.card,
       dividerColor: c.line,
       extensions: <ThemeExtension<dynamic>>[c],
-      textTheme: ThemeData(brightness: brightness)
-          .textTheme
-          .apply(
+      textTheme: baseTextTheme,
+      dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
+      dialogTheme: DialogTheme(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: c.line),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: c.ink,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          fontSize: 13.5,
+          color: c.muted,
+          height: 1.45,
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: c.line),
+        ),
+        textStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          fontSize: 13.5,
+          color: c.ink,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: c.ink,
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: c.surface,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: c.ink,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: c.surface,
+        ),
+        waitDuration: const Duration(milliseconds: 350),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          textStyle: const TextStyle(
             fontFamily: fontFamily,
-            bodyColor: c.ink,
-            displayColor: c.ink,
+            fontFamilyFallback: fontFamilyFallback,
+            fontWeight: FontWeight.w600,
           ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: c.ink,
+          side: BorderSide(color: c.line),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
       scrollbarTheme: ScrollbarThemeData(
+        interactive: true,
         thickness: const WidgetStatePropertyAll(6),
         radius: const Radius.circular(999),
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.hovered)) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
             return c.accent.withAlpha(110);
           }
           return c.ink.withAlpha(51);
@@ -227,7 +371,12 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.field,
-        hintStyle: TextStyle(color: c.muted, fontSize: 14),
+        hintStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          color: c.muted,
+          fontSize: 14,
+        ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,

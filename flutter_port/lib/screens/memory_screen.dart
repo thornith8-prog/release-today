@@ -1070,7 +1070,8 @@ class _MemoryScreenState extends State<MemoryScreen> {
                         'v${_profile.version}',
                         style: TextStyle(
                           fontSize: 12,
-                          fontFamily: 'monospace',
+                          fontFamily: AppTheme.monoFontFamily,
+                          fontFamilyFallback: AppTheme.monoFontFamilyFallback,
                           color: c.muted,
                         ),
                       ),
@@ -1620,7 +1621,8 @@ class _WeightedSignalList extends StatelessWidget {
                           formatWeightLabel(entry.weight),
                           style: TextStyle(
                             fontSize: 11.5,
-                            fontFamily: 'monospace',
+                            fontFamily: AppTheme.monoFontFamily,
+                            fontFamilyFallback: AppTheme.monoFontFamilyFallback,
                             color: c.muted,
                           ),
                         ),
