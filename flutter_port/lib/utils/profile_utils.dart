@@ -190,6 +190,22 @@ String formatRoleLabel(String? role) {
       .join(' ');
 }
 
+bool isAdminRole(String? role) {
+  if (role == null || role.trim().isEmpty) return false;
+  final normalized = role
+      .trim()
+      .toUpperCase()
+      .replaceAll(RegExp(r'[^A-Z0-9]+'), '_');
+  return normalized.contains('ADMIN');
+}
+
+bool canViewAdminTools(UserProfile? profile, {String? fallbackRole}) {
+  if (profile?.canAccessAdminPortal == true) return true;
+  if (isAdminRole(profile?.role)) return true;
+  if (profile != null && profile.roles.any(isAdminRole)) return true;
+  return isAdminRole(fallbackRole);
+}
+
 String getDisplayUsername({
   String? username,
   String? firstName,

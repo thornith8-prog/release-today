@@ -183,6 +183,22 @@
       "destination": "/api/bot?action=status"
     },
     {
+      "source": "/api/v1/join/",
+      "destination": "/api/bot?action=join"
+    },
+    {
+      "source": "/api/v1/join",
+      "destination": "/api/bot?action=join"
+    },
+    {
+      "source": "/api/v1/leave/",
+      "destination": "/api/bot?action=leave"
+    },
+    {
+      "source": "/api/v1/leave",
+      "destination": "/api/bot?action=leave"
+    },
+    {
       "source": "/api/bot/status/",
       "destination": "/api/bot?action=status"
     },

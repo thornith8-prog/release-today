@@ -107,6 +107,8 @@ class ApiClient {
       path === '/bot' ||
       path.startsWith('/bot/') ||
       path === Env.botStatusPath ||
+      path === Env.botJoinPath ||
+      path === Env.botLeavePath ||
       path.startsWith(Env.topicsPath) ||
       path.startsWith('/admin')
     );

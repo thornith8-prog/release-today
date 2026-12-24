@@ -379,6 +379,11 @@ export function MyAssistantPanel({
         showToast(t('assistant_bot_status_error'));
       }
     } catch (err) {
+      const statusCode = err instanceof ApiException ? err.statusCode : null;
+      if (isBotServiceComingSoonStatus(statusCode)) {
+        onServiceUnavailableChange?.(true);
+        return;
+      }
       const msg = err instanceof Error ? err.message.trim() : '';
       showToast(msg || t('assistant_bot_status_error'));
     } finally {
@@ -401,6 +406,11 @@ export function MyAssistantPanel({
       setSlotErrors({});
       showToast(t('assistant_bot_toast_left'));
     } catch (err) {
+      const statusCode = err instanceof ApiException ? err.statusCode : null;
+      if (isBotServiceComingSoonStatus(statusCode)) {
+        onServiceUnavailableChange?.(true);
+        return;
+      }
       const msg = err instanceof Error ? err.message.trim() : '';
       showToast(msg || t('assistant_bot_status_error'));
     } finally {

@@ -655,7 +655,10 @@ async function startServer(): Promise<void> {
   app.all('/api/khmer-tts', khmerTtsHandler);
   app.all('/api/meeting', meetingHandler);
   app.all(['/api/meeting-summary', '/api/meeting/summary'], meetingSummaryHandler);
-  app.all(['/api/v1/status', '/api/bot', '/api/bot/:action'], botHandler);
+  app.all(
+    ['/api/v1/status', '/api/v1/join', '/api/v1/leave', '/api/bot', '/api/bot/:action'],
+    botHandler,
+  );
 
   app.all(['/auth/linkedin/login', '/auth/linkedin/login/'], (req, res) => {
     proxyRequest(req, res, req.originalUrl || req.url || '/auth/linkedin/login');

@@ -206,6 +206,11 @@ export default async function handler(
   if (userIdHeader && userIdHeader.length <= 128) {
     upstreamHeaders['X-User-Id'] = userIdHeader;
   }
+  const rawLang = req.headers['accept-language'];
+  const langHeader = (Array.isArray(rawLang) ? rawLang[0] : rawLang)?.trim().toLowerCase() || '';
+  if (langHeader.startsWith('km') || langHeader.startsWith('en')) {
+    upstreamHeaders['Accept-Language'] = langHeader.startsWith('km') ? 'km' : 'en';
+  }
 
   try {
     const upstreamRes = await fetch(targetUrl.toString(), {
@@ -215,8 +220,10 @@ export default async function handler(
       signal: controller.signal,
     });
 
+    const redirectHeader = upstreamRes.headers.get('x-redirect-url')?.trim() || '';
+
     if (action === 'join' && upstreamRes.status >= 300 && upstreamRes.status < 400) {
-      const location = upstreamRes.headers.get('location')?.trim() || '';
+      const location = upstreamRes.headers.get('location')?.trim() || redirectHeader;
       const safeRedirect = location
         ? validateRedirectTarget(location, upstreamBase.hostname)
         : null;
@@ -224,6 +231,7 @@ export default async function handler(
         sendJson(res, 502, { detail: 'Bot returned an unsupported redirect target.' });
         return;
       }
+      res.setHeader('X-Redirect-Url', safeRedirect);
       sendJson(res, 200, {
         ok: true,
         redirect_url: safeRedirect,
@@ -231,9 +239,52 @@ export default async function handler(
       return;
     }
 
+    if (upstreamRes.status === 204) {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
     const bodyText = await upstreamRes.text();
     const contentType =
       upstreamRes.headers.get('content-type') || 'application/json; charset=utf-8';
+
+    if (action === 'join' && upstreamRes.ok && redirectHeader) {
+      const safeRedirect = validateRedirectTarget(redirectHeader, upstreamBase.hostname);
+      if (safeRedirect) {
+        res.setHeader('X-Redirect-Url', safeRedirect);
+        let parsed: Record<string, unknown> | null = null;
+        if (bodyText.trim().length > 0 && contentType.toLowerCase().includes('json')) {
+          try {
+            const candidate = JSON.parse(bodyText) as unknown;
+            if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+              parsed = candidate as Record<string, unknown>;
+            }
+          } catch {
+            parsed = null;
+          }
+        }
+        if (parsed) {
+          const dataObj =
+            parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)
+              ? (parsed.data as Record<string, unknown>)
+              : null;
+          const hasUrl =
+            Boolean(parsed.redirect_url || parsed.redirectUrl || parsed.url) ||
+            Boolean(dataObj && (dataObj.redirect_url || dataObj.redirectUrl || dataObj.url));
+          if (!hasUrl) {
+            parsed.redirect_url = safeRedirect;
+          }
+          sendJson(res, upstreamRes.status, parsed);
+          return;
+        }
+        if (bodyText.trim().length === 0) {
+          sendJson(res, upstreamRes.status, { ok: true, redirect_url: safeRedirect });
+          return;
+        }
+      }
+    }
+
     res.statusCode = upstreamRes.status || 502;
     res.setHeader('Content-Type', contentType);
     res.end(bodyText);

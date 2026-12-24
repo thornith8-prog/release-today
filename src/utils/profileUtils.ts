@@ -145,6 +145,24 @@ export function formatRoleLabel(role?: string): string {
   return cleaned.replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
+export function isAdminRole(role?: string | null): boolean {
+  if (!role) return false;
+  const normalized = role.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  return normalized.includes('ADMIN');
+}
+
+export function canViewAdminTools(
+  profile?: Pick<UserProfile, 'canAccessAdminPortal' | 'role' | 'roles'> | null,
+  fallbackRole?: string | null,
+): boolean {
+  if (profile?.canAccessAdminPortal) return true;
+  if (isAdminRole(profile?.role)) return true;
+  if (Array.isArray(profile?.roles) && profile.roles.some((r) => isAdminRole(r))) {
+    return true;
+  }
+  return isAdminRole(fallbackRole);
+}
+
 /**
  * Returns a clean username for display, omitting it when it duplicates the user's email.
  */

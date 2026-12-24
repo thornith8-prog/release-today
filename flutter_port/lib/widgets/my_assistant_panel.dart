@@ -375,6 +375,11 @@ class _MyAssistantPanelState extends State<MyAssistantPanel>
       }
     } catch (e) {
       if (!mounted) return;
+      final statusCode = e is ApiException ? e.statusCode : null;
+      if (isBotServiceComingSoonStatus(statusCode)) {
+        widget.onServiceUnavailableChange?.call(true);
+        return;
+      }
       final msg = e.toString().trim();
       state.showToast(
         msg.isNotEmpty ? msg : state.t('assistant_bot_status_error'),
@@ -413,6 +418,11 @@ class _MyAssistantPanelState extends State<MyAssistantPanel>
       state.showToast(state.t('assistant_bot_toast_left'));
     } catch (e) {
       if (!mounted) return;
+      final statusCode = e is ApiException ? e.statusCode : null;
+      if (isBotServiceComingSoonStatus(statusCode)) {
+        widget.onServiceUnavailableChange?.call(true);
+        return;
+      }
       final msg = e.toString().trim();
       state.showToast(
         msg.isNotEmpty ? msg : state.t('assistant_bot_status_error'),

@@ -16,13 +16,14 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import type { ThemePreference } from '../core/storage';
+import { AuthStorage, type ThemePreference } from '../core/storage';
 import {
   checkAdsTxtAvailability,
   DEFAULT_ADSENSE_CLIENT,
   verifyAdSenseMetaTag,
   type AdsTxtCheckResult,
 } from '../utils/adsUtils';
+import { canViewAdminTools } from '../utils/profileUtils';
 import { AiAssistantIcon } from '../components/AiAssistantIcon';
 import { ChristmasHollyMark } from '../components/ChristmasDecor';
 
@@ -39,6 +40,8 @@ const THEME_OPTIONS: Array<{
 export function SettingPage() {
   const navigate = useNavigate();
   const {
+    user,
+    userProfile,
     language,
     setLanguage,
     themeMode,
@@ -50,6 +53,9 @@ export function SettingPage() {
     setActiveTopicId,
     t,
   } = useApp();
+
+  const showAdSenseVerification =
+    user !== null && canViewAdminTools(userProfile, AuthStorage.user?.role);
 
   const [report, setReport] = useState(() =>
     verifyAdSenseMetaTag(adsConfig, DEFAULT_ADSENSE_CLIENT),
@@ -66,8 +72,9 @@ export function SettingPage() {
   }, [adsConfig]);
 
   useEffect(() => {
+    if (!showAdSenseVerification) return;
     void runVerificationCheck();
-  }, [runVerificationCheck]);
+  }, [runVerificationCheck, showAdSenseVerification]);
 
   const handleCopy = async (value: string) => {
     try {
@@ -338,7 +345,8 @@ export function SettingPage() {
             </div>
           </section>
 
-          {/* AdSense Verification Indicator */}
+          {/* AdSense Verification Indicator (admin roles only) */}
+          {showAdSenseVerification && (
           <section
             data-testid="setting-adsense-verification-card"
             className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-6 md:col-span-2"
@@ -440,6 +448,7 @@ export function SettingPage() {
               </button>
             </div>
           </section>
+          )}
         </div>
       </div>
     </div>

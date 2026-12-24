@@ -9,6 +9,7 @@ import '../core/translations.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../utils/adsense_meta_reader.dart';
+import '../utils/profile_utils.dart';
 import '../widgets/ai_assistant_icon.dart';
 import '../widgets/christmas_decor.dart';
 
@@ -22,6 +23,11 @@ class SettingScreen extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 900;
     final isTwoCol = width >= 740;
+    final showAdSenseVerification = state.user != null &&
+        canViewAdminTools(
+          state.userProfile,
+          fallbackRole: AuthStorage.userSummary?.role,
+        );
 
     final cards = <Widget>[
       _LanguageCard(state: state),
@@ -134,8 +140,10 @@ class SettingScreen extends StatelessWidget {
                     ],
                   ],
                 ),
-              const SizedBox(height: 18),
-              _AdSenseVerificationCard(state: state),
+              if (showAdSenseVerification) ...[
+                const SizedBox(height: 18),
+                _AdSenseVerificationCard(state: state),
+              ],
             ],
           ),
         ),

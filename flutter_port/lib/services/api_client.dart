@@ -740,8 +740,7 @@ class ApiClient {
           : (kIsWeb && Uri.base.scheme.startsWith('http')
               ? '${Uri.base.origin}/api'
               : '${Env.shareBaseUrl}/api');
-      final routePath = action == 'status' ? '/v1/status' : '/bot/$action';
-      return Uri.parse('$base$routePath');
+      return Uri.parse('$base/v1/$action');
     }
     return Uri.parse('${Env.telegramBotUrl}$normalizedPath');
   }
@@ -802,6 +801,7 @@ class ApiClient {
       int status;
       String bodyText;
       String? locationHeader;
+      String? redirectUrlHeader;
 
       try {
         if (captureRedirect && !kIsWeb) {
@@ -811,6 +811,8 @@ class ApiClient {
           status = streamed.statusCode;
           locationHeader = streamed.headers['location'] ??
               streamed.headers['Location'];
+          redirectUrlHeader = streamed.headers['x-redirect-url'] ??
+              streamed.headers['X-Redirect-Url'];
           bodyText = await streamed.stream.bytesToString();
         } else {
           final response =
@@ -818,6 +820,8 @@ class ApiClient {
           status = response.statusCode;
           locationHeader = response.headers['location'] ??
               response.headers['Location'];
+          redirectUrlHeader = response.headers['x-redirect-url'] ??
+              response.headers['X-Redirect-Url'];
           bodyText = response.body;
         }
       } catch (err) {
@@ -835,12 +839,21 @@ class ApiClient {
 
       onNetworkStatus?.call(true);
 
+      final resolvedRedirect = (locationHeader?.trim().isNotEmpty == true)
+          ? locationHeader!.trim()
+          : (redirectUrlHeader?.trim().isNotEmpty == true
+              ? redirectUrlHeader!.trim()
+              : null);
+
       if (captureRedirect &&
           status >= 300 &&
           status < 400 &&
-          locationHeader != null &&
-          locationHeader.trim().isNotEmpty) {
-        return {'redirect_url': locationHeader.trim()};
+          resolvedRedirect != null) {
+        return {'redirect_url': resolvedRedirect};
+      }
+
+      if (status == 204) {
+        return <String, dynamic>{};
       }
 
       final decoded = _decodeBody(bodyText);
@@ -860,6 +873,31 @@ class ApiClient {
       }
 
       if (status >= 200 && status < 300) {
+        if (captureRedirect && redirectUrlHeader?.trim().isNotEmpty == true) {
+          final safeHeaderUrl = redirectUrlHeader!.trim();
+          final decodedMap = asMap(decoded);
+          if (decodedMap != null) {
+            final nested = asMap(decodedMap['data']);
+            final hasUrl = toStr(decodedMap['redirect_url'] ??
+                        decodedMap['redirectUrl'] ??
+                        decodedMap['url'])
+                    ?.isNotEmpty ==
+                true ||
+                toStr(nested?['redirect_url'] ??
+                        nested?['redirectUrl'] ??
+                        nested?['url'])
+                    ?.isNotEmpty ==
+                true;
+            if (!hasUrl) {
+              return <String, dynamic>{
+                ...decodedMap,
+                'redirect_url': safeHeaderUrl,
+              };
+            }
+          } else {
+            return <String, dynamic>{'redirect_url': safeHeaderUrl};
+          }
+        }
         return decoded;
       }
 

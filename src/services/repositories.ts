@@ -923,27 +923,45 @@ export const UserPromptsRepository = {
   },
 };
 
+async function getBotWithFallback(
+  path: string,
+  preferProxy = false,
+): Promise<ApiResponse> {
+  if (preferProxy) {
+    return apiClient.get(path, undefined, { overrideBase: Env.proxyBase });
+  }
+  const direct = await apiClient.get(path, undefined, {
+    overrideBase: Env.telegramBotUrl,
+  });
+  if (
+    direct.status === null &&
+    (typeof navigator === 'undefined' || navigator.onLine !== false)
+  ) {
+    return apiClient.get(path, undefined, { overrideBase: Env.proxyBase });
+  }
+  return direct;
+}
+
 export const BotRepository = {
   async getStatus(): Promise<BotStatusData> {
-    const res = await apiClient.get(Env.botStatusPath, undefined, {
-      overrideBase: Env.telegramBotUrl,
-    });
+    const res = await getBotWithFallback(Env.botStatusPath);
     const json = ensureEnvelopeOkJson(res, 'Failed to check Telegram bot status');
     return parseBotStatus(json);
   },
 
   async join(): Promise<BotJoinData> {
-    const res = await apiClient.get(Env.botJoinPath, undefined, {
-      overrideBase: Env.proxyBase,
-    });
+    // Route /v1/join through same-origin /api so 3xx Location and X-Redirect-Url
+    // headers are captured safely without browser CORS redirect errors.
+    const res = await getBotWithFallback(Env.botJoinPath, true);
     const json = ensureEnvelopeOkJson(res, 'Failed to start Telegram bot join');
     return parseBotJoin(json);
   },
 
   async leave(): Promise<BotLeaveData> {
-    const res = await apiClient.get(Env.botLeavePath, undefined, {
-      overrideBase: Env.proxyBase,
-    });
+    const res = await getBotWithFallback(Env.botLeavePath);
+    if (res.ok && res.body === null) {
+      return parseBotLeave({});
+    }
     const json = ensureEnvelopeOkJson(res, 'Failed to leave Telegram bot');
     return parseBotLeave(json);
   },
