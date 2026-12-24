@@ -740,7 +740,8 @@ class ApiClient {
           : (kIsWeb && Uri.base.scheme.startsWith('http')
               ? '${Uri.base.origin}/api'
               : '${Env.shareBaseUrl}/api');
-      return Uri.parse('$base/bot/$action');
+      final routePath = action == 'status' ? '/v1/status' : '/bot/$action';
+      return Uri.parse('$base$routePath');
     }
     return Uri.parse('${Env.telegramBotUrl}$normalizedPath');
   }

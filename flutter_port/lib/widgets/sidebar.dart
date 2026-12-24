@@ -189,9 +189,9 @@ class _AppSidebarState extends State<AppSidebar> {
                                   width: 34,
                                   height: 34,
                                   alignment: Alignment.center,
-                                  child: Icon(
-                                    Icons.menu_open_rounded,
-                                    size: 20,
+                                  child: _PanelLeftIcon(
+                                    open: false,
+                                    size: 19,
                                     color: c.muted,
                                   ),
                                 ),
@@ -691,10 +691,10 @@ class _CollapsedLogoToggleState extends State<_CollapsedLogoToggle> {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 150),
               child: _hovered
-                  ? Icon(
-                      Icons.menu_rounded,
+                  ? _PanelLeftIcon(
                       key: const ValueKey('open-icon'),
-                      size: 20,
+                      open: true,
+                      size: 19,
                       color: c.ink,
                     )
                   : const BrandLogo(
@@ -794,4 +794,69 @@ class _SidebarAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Crisp sidebar toggle icon matching Lucide PanelLeftClose / PanelLeftOpen.
+class _PanelLeftIcon extends StatelessWidget {
+  const _PanelLeftIcon({
+    super.key,
+    required this.open,
+    required this.size,
+    required this.color,
+  });
+
+  final bool open;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _PanelLeftPainter(open: open, color: color),
+    );
+  }
+}
+
+class _PanelLeftPainter extends CustomPainter {
+  const _PanelLeftPainter({required this.open, required this.color});
+
+  final bool open;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24.0;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.85 * s
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(3 * s, 3 * s, 18 * s, 18 * s),
+      Radius.circular(2.5 * s),
+    );
+    canvas.drawRRect(rect, paint);
+    canvas.drawLine(Offset(9 * s, 3 * s), Offset(9 * s, 21 * s), paint);
+
+    final arrow = Path();
+    if (open) {
+      // Chevron pointing right (expand sidebar)
+      arrow.moveTo(14 * s, 9 * s);
+      arrow.lineTo(17 * s, 12 * s);
+      arrow.lineTo(14 * s, 15 * s);
+    } else {
+      // Chevron pointing left (collapse sidebar)
+      arrow.moveTo(16 * s, 9 * s);
+      arrow.lineTo(13 * s, 12 * s);
+      arrow.lineTo(16 * s, 15 * s);
+    }
+    canvas.drawPath(arrow, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PanelLeftPainter oldDelegate) =>
+      oldDelegate.open != open || oldDelegate.color != color;
 }

@@ -105,7 +105,7 @@ export const Env = {
       'https://bot.releasetoday.online',
     ),
   ),
-  botStatusPath: '/bot/status',
+  botStatusPath: cleanEnv(import.meta.env.VITE_TELEGRAM_BOT_STATUS_PATH, '/v1/status'),
   botJoinPath: '/bot/join',
   botLeavePath: '/bot/leave',
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),

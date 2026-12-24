@@ -97,7 +97,9 @@ Future<void> showProfileMenuPopover({
         opacity: curved,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
+            begin: isRailAnchor
+                ? const Offset(-0.04, 0.02)
+                : const Offset(0, 0.04),
             end: Offset.zero,
           ).animate(curved),
           child: child,

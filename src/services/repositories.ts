@@ -926,7 +926,7 @@ export const UserPromptsRepository = {
 export const BotRepository = {
   async getStatus(): Promise<BotStatusData> {
     const res = await apiClient.get(Env.botStatusPath, undefined, {
-      overrideBase: Env.proxyBase,
+      overrideBase: Env.telegramBotUrl,
     });
     const json = ensureEnvelopeOkJson(res, 'Failed to check Telegram bot status');
     return parseBotStatus(json);

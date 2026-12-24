@@ -101,6 +101,16 @@ class _AgentScreenState extends State<AgentScreen> {
       _activeTab = _AgentSectionTab.assistant;
     }
 
+    if (!canAccessAssistant) {
+      _botCheckSeq += 1;
+      _hasTriggeredInitialBotCheck = true;
+      _lastBotCheckUserId = null;
+      _lastBotRecoveryCount = state.onlineRecoveryCount;
+      _botComingSoon = false;
+      _checkingBotAvailability = false;
+      return;
+    }
+
     final currentUserId = state.user?.userId;
     final recoveryCount = state.onlineRecoveryCount;
     if (!_hasTriggeredInitialBotCheck ||

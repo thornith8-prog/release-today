@@ -106,6 +106,7 @@ class ApiClient {
       path.startsWith(`${Env.userPromptsPath}/`) ||
       path === '/bot' ||
       path.startsWith('/bot/') ||
+      path === Env.botStatusPath ||
       path.startsWith(Env.topicsPath) ||
       path.startsWith('/admin')
     );

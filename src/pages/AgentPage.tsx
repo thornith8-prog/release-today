@@ -98,6 +98,12 @@ export function AgentPage() {
   const botCheckSeqRef = useRef(0);
 
   const checkBotAvailability = useCallback(async () => {
+    if (!canAccessAssistant) {
+      botCheckSeqRef.current += 1;
+      setBotComingSoon(false);
+      setCheckingBotAvailability(false);
+      return;
+    }
     const seq = ++botCheckSeqRef.current;
     setCheckingBotAvailability(true);
     try {
@@ -114,7 +120,7 @@ export function AgentPage() {
         setCheckingBotAvailability(false);
       }
     }
-  }, []);
+  }, [canAccessAssistant]);
 
   useEffect(() => {
     void checkBotAvailability();

@@ -175,6 +175,14 @@
       "destination": "/api/meeting-summary"
     },
     {
+      "source": "/api/v1/status/",
+      "destination": "/api/bot?action=status"
+    },
+    {
+      "source": "/api/v1/status",
+      "destination": "/api/bot?action=status"
+    },
+    {
       "source": "/api/bot/status/",
       "destination": "/api/bot?action=status"
     },
