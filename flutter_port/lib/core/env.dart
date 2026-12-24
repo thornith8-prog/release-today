@@ -21,12 +21,56 @@ class Env {
   }
 
   static String _normalizeTelegramBotUrl(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return _defaultTelegramBotUrl;
-    return _stripTrailingSlash(trimmed).replaceFirst(
-      RegExp(r'/v1/(status|join|leave)/?$', caseSensitive: false),
-      '',
-    );
+    final cleaned = raw.trim().replaceAll(RegExp(r'''^['"]|['"]$'''), '').trim();
+    var candidate = cleaned.isNotEmpty ? cleaned : _defaultTelegramBotUrl;
+
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(candidate)) {
+      if (RegExp(r'^[a-z0-9.-]+\.[a-z]{2,}(?:/.*)?$', caseSensitive: false)
+          .hasMatch(candidate)) {
+        candidate = 'https://$candidate';
+      } else {
+        return _defaultTelegramBotUrl;
+      }
+    }
+
+    final parsed = Uri.tryParse(_stripTrailingSlash(candidate));
+    if (parsed == null ||
+        (parsed.scheme != 'https' && parsed.scheme != 'http') ||
+        parsed.host.isEmpty) {
+      return _defaultTelegramBotUrl;
+    }
+
+    final cleanPath = _stripTrailingSlash(parsed.path)
+        .replaceFirst(
+          RegExp(r'/v1(?:/(?:status|join|leave))?$', caseSensitive: false),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'/api/bot(?:/(?:status|join|leave))?$', caseSensitive: false),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'/bot(?:/(?:status|join|leave))?$', caseSensitive: false),
+          '',
+        );
+    final portPart = parsed.hasPort ? ':${parsed.port}' : '';
+    return _stripTrailingSlash('${parsed.scheme}://${parsed.host}$portPart$cleanPath');
+  }
+
+  static String _normalizeBotPath(String raw, String action) {
+    final fallback = '/v1/$action';
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return fallback;
+    final withSlash = cleaned.startsWith('/') ? cleaned : '/$cleaned';
+    final noTrailing = _stripTrailingSlash(withSlash);
+    if (noTrailing.isEmpty || noTrailing == '/') return fallback;
+    final lower = noTrailing.toLowerCase();
+    if (lower == '/bot/$action' ||
+        lower == '/api/bot/$action' ||
+        lower == '/$action') {
+      return fallback;
+    }
+    return noTrailing;
   }
 
   static String _resolveDefaultApiUrl() {
@@ -82,19 +126,19 @@ class Env {
     ),
   );
 
-  static final String botStatusPath = _clean(
+  static final String botStatusPath = _normalizeBotPath(
     const String.fromEnvironment('TELEGRAM_BOT_STATUS_PATH', defaultValue: ''),
-    '/v1/status',
+    'status',
   );
 
-  static final String botJoinPath = _clean(
+  static final String botJoinPath = _normalizeBotPath(
     const String.fromEnvironment('TELEGRAM_BOT_JOIN_PATH', defaultValue: ''),
-    '/v1/join',
+    'join',
   );
 
-  static final String botLeavePath = _clean(
+  static final String botLeavePath = _normalizeBotPath(
     const String.fromEnvironment('TELEGRAM_BOT_LEAVE_PATH', defaultValue: ''),
-    '/v1/leave',
+    'leave',
   );
 
   static final String latestPath = _clean(

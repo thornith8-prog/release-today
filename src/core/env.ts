@@ -1,3 +1,5 @@
+import { normalizeBotPath, normalizeTelegramBotUrl } from '../utils/botStatusUtils';
+
 const DEFAULT_API_URL = 'https://news-ai-d115c798.fastapicloud.dev';
 
 function cleanEnv(val: string | undefined, fallback: string): string {
@@ -99,15 +101,10 @@ export const Env = {
   articlesPath: cleanEnv(import.meta.env.VITE_NEWS_API_ARTICLES_PATH, '/articles'),
   userPromptsPath: cleanEnv(import.meta.env.VITE_NEWS_API_USER_PROMPTS_PATH, '/user-prompts'),
 
-  telegramBotUrl: stripTrailingSlash(
-    cleanEnv(
-      import.meta.env.VITE_TELEGRAM_BOT_URL,
-      'https://bot.releasetoday.online',
-    ),
-  ),
-  botStatusPath: cleanEnv(import.meta.env.VITE_TELEGRAM_BOT_STATUS_PATH, '/v1/status'),
-  botJoinPath: cleanEnv(import.meta.env.VITE_TELEGRAM_BOT_JOIN_PATH, '/v1/join'),
-  botLeavePath: cleanEnv(import.meta.env.VITE_TELEGRAM_BOT_LEAVE_PATH, '/v1/leave'),
+  telegramBotUrl: normalizeTelegramBotUrl(import.meta.env.VITE_TELEGRAM_BOT_URL),
+  botStatusPath: normalizeBotPath(import.meta.env.VITE_TELEGRAM_BOT_STATUS_PATH, 'status'),
+  botJoinPath: normalizeBotPath(import.meta.env.VITE_TELEGRAM_BOT_JOIN_PATH, 'join'),
+  botLeavePath: normalizeBotPath(import.meta.env.VITE_TELEGRAM_BOT_LEAVE_PATH, 'leave'),
   telegramUrl: cleanEnv(import.meta.env.VITE_CONTACT_TELEGRAM_URL, 'https://t.me/releasetodays'),
   facebookUrl: cleanEnv(import.meta.env.VITE_CONTACT_FACEBOOK_URL, 'https://web.facebook.com/releasetoday'),
   linkedinUrl: cleanEnv(import.meta.env.VITE_CONTACT_LINKEDIN_URL, 'https://www.linkedin.com/company/releasetoday'),

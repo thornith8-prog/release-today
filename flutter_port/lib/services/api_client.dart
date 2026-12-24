@@ -179,7 +179,13 @@ class ApiClient {
     String fallback = 'Request failed. Please try again.',
   }) {
     if (body is String && body.trim().isNotEmpty) {
-      return body.trim();
+      final trimmed = body.trim();
+      final lower = trimmed.toLowerCase();
+      final looksLikeHtml =
+          lower.startsWith('<!doctype html') || lower.startsWith('<html');
+      if (!looksLikeHtml) {
+        return trimmed.length > 240 ? '${trimmed.substring(0, 240)}…' : trimmed;
+      }
     }
     final map = asMap(body);
     if (map != null) {

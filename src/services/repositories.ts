@@ -208,6 +208,7 @@ function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
     let bodyMsg =
       (typeof bodyMap?.detail === 'string' && bodyMap.detail.trim()) ||
       (typeof bodyMap?.message === 'string' && bodyMap.message.trim()) ||
+      (typeof bodyMap?.error === 'string' && bodyMap.error.trim()) ||
       '';
     if (!bodyMsg && Array.isArray(bodyMap?.detail) && bodyMap.detail.length > 0) {
       bodyMsg = bodyMap.detail
@@ -217,6 +218,13 @@ function ensureOkJson(res: ApiResponse, fallbackPrefix: string): unknown {
         })
         .filter((s) => s.length > 0)
         .join('. ');
+    }
+    if (!bodyMsg && typeof res.body === 'string') {
+      const trimmedText = res.body.trim();
+      const looksLikeHtml = /^<!doctype\s+html|^<html\b/i.test(trimmedText);
+      if (trimmedText && !looksLikeHtml) {
+        bodyMsg = trimmedText.length > 240 ? `${trimmedText.slice(0, 240)}…` : trimmedText;
+      }
     }
     const detail = bodyMsg || res.statusText.trim();
     throw new ApiException(
@@ -925,26 +933,34 @@ export const UserPromptsRepository = {
 
 async function getBotWithFallback(
   path: string,
+  action: 'status' | 'join' | 'leave',
   preferProxy = false,
 ): Promise<ApiResponse> {
   if (preferProxy) {
-    return apiClient.get(path, undefined, { overrideBase: Env.proxyBase });
+    const proxied = await apiClient.get(path, undefined, { overrideBase: Env.proxyBase });
+    if (proxied.status === 404 && path !== `/bot/${action}`) {
+      return apiClient.get(`/bot/${action}`, undefined, { overrideBase: Env.proxyBase });
+    }
+    return proxied;
   }
+
   const direct = await apiClient.get(path, undefined, {
     overrideBase: Env.telegramBotUrl,
   });
-  if (
-    direct.status === null &&
-    (typeof navigator === 'undefined' || navigator.onLine !== false)
-  ) {
-    return apiClient.get(path, undefined, { overrideBase: Env.proxyBase });
+  const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (isOnline && (direct.status === null || direct.status === 404)) {
+    const proxied = await apiClient.get(path, undefined, { overrideBase: Env.proxyBase });
+    if (proxied.status === 404 && path !== `/bot/${action}`) {
+      return apiClient.get(`/bot/${action}`, undefined, { overrideBase: Env.proxyBase });
+    }
+    return proxied;
   }
   return direct;
 }
 
 export const BotRepository = {
   async getStatus(): Promise<BotStatusData> {
-    const res = await getBotWithFallback(Env.botStatusPath);
+    const res = await getBotWithFallback(Env.botStatusPath, 'status');
     const json = ensureEnvelopeOkJson(res, 'Failed to check Telegram bot status');
     return parseBotStatus(json);
   },
@@ -952,13 +968,13 @@ export const BotRepository = {
   async join(): Promise<BotJoinData> {
     // Route /v1/join through same-origin /api so 3xx Location and X-Redirect-Url
     // headers are captured safely without browser CORS redirect errors.
-    const res = await getBotWithFallback(Env.botJoinPath, true);
+    const res = await getBotWithFallback(Env.botJoinPath, 'join', true);
     const json = ensureEnvelopeOkJson(res, 'Failed to start Telegram bot join');
     return parseBotJoin(json);
   },
 
   async leave(): Promise<BotLeaveData> {
-    const res = await getBotWithFallback(Env.botLeavePath);
+    const res = await getBotWithFallback(Env.botLeavePath, 'leave');
     if (res.ok && res.body === null) {
       return parseBotLeave({});
     }

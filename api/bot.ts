@@ -68,7 +68,10 @@ function isBlockedHost(hostname: string): boolean {
 }
 
 function resolveBotUpstreamBase(): { origin: string; hostname: string; basePath: string } {
-  const envVal = (process.env.VITE_TELEGRAM_BOT_URL ?? '').trim().replace(/^['"]|['"]$/g, '').trim();
+  const envVal = (process.env.VITE_TELEGRAM_BOT_URL || process.env.TELEGRAM_BOT_URL || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
   let candidate = envVal || DEFAULT_BOT_UPSTREAM;
 
   if (!/^https?:\/\//i.test(candidate)) {
@@ -93,10 +96,12 @@ function resolveBotUpstreamBase(): { origin: string; hostname: string; basePath:
     throw new Error('Blocked bot upstream host');
   }
 
-  // Strip trailing /v1/join, /v1/status, /v1/leave, or /v1 so all /v1/* endpoints resolve cleanly
+  // Strip trailing /v1/*, /api/bot/*, or /bot/* so all /v1/* endpoints resolve cleanly
   const cleanPath = parsed.pathname
     .replace(/\/+$/, '')
-    .replace(/\/v1(?:\/(?:join|status|leave))?$/i, '');
+    .replace(/\/v1(?:\/(?:join|status|leave))?$/i, '')
+    .replace(/\/api\/bot(?:\/(?:join|status|leave))?$/i, '')
+    .replace(/\/bot(?:\/(?:join|status|leave))?$/i, '');
 
   return {
     origin: parsed.origin,
@@ -161,8 +166,14 @@ export default async function handler(
   setNoStoreHeaders(res);
 
   const method = (req.method || 'GET').toUpperCase();
+  if (method === 'OPTIONS') {
+    res.setHeader('Allow', 'GET, OPTIONS');
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
   if (method !== 'GET') {
-    res.setHeader('Allow', 'GET');
+    res.setHeader('Allow', 'GET, OPTIONS');
     sendJson(res, 405, { detail: 'Method not allowed.' });
     return;
   }
