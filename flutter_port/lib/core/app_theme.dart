@@ -265,7 +265,7 @@ class AppTheme {
       extensions: <ThemeExtension<dynamic>>[c],
       textTheme: baseTextTheme,
       dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
