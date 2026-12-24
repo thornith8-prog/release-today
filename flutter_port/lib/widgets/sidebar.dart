@@ -8,6 +8,7 @@ import '../utils/ads_utils.dart';
 import 'animations.dart';
 import 'brand_logo.dart';
 import 'display_ad_slot.dart';
+import 'editorial_icons.dart';
 import 'profile_menu_popover.dart';
 import 'theme_menu.dart';
 
@@ -170,9 +171,8 @@ class _AppSidebarState extends State<AppSidebar> {
                                 width: 34,
                                 height: 34,
                                 alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.edit_square,
-                                  size: 17,
+                                child: NewChatIcon(
+                                  size: 18,
                                   color: c.muted,
                                 ),
                               ),
@@ -234,9 +234,8 @@ class _AppSidebarState extends State<AppSidebar> {
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            Icons.edit_square,
-                            size: 18,
+                          child: NewChatIcon(
+                            size: 19,
                             color: c.ink,
                           ),
                         ),
@@ -250,21 +249,33 @@ class _AppSidebarState extends State<AppSidebar> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     children: [
                       _RailIconButton(
-                        icon: Icons.home_outlined,
+                        iconWidget: HomeFeedIcon(
+                          size: 20,
+                          active: route.type == AppRouteType.home,
+                          color: route.type == AppRouteType.home ? c.accent : c.muted,
+                        ),
                         tooltip: state.t('home'),
                         isActive: route.type == AppRouteType.home,
                         onTap: state.goHome,
                       ),
                       const SizedBox(height: 4),
                       _RailIconButton(
-                        icon: Icons.auto_awesome_outlined,
+                        iconWidget: AgentOrbitIcon(
+                          size: 20,
+                          active: route.type == AppRouteType.agent,
+                          color: route.type == AppRouteType.agent ? c.accent : c.muted,
+                        ),
                         tooltip: state.t('agent'),
                         isActive: route.type == AppRouteType.agent,
                         onTap: () => state.openPage(AppRouteType.agent),
                       ),
                       const SizedBox(height: 4),
                       _RailIconButton(
-                        icon: Icons.graphic_eq_rounded,
+                        iconWidget: ForFunVoiceIcon(
+                          size: 20,
+                          active: route.type == AppRouteType.forFun,
+                          color: route.type == AppRouteType.forFun ? c.accent : c.muted,
+                        ),
                         tooltip: state.t('for_fun'),
                         isActive: route.type == AppRouteType.forFun,
                         onTap: () => state.openPage(AppRouteType.forFun),
@@ -272,7 +283,11 @@ class _AppSidebarState extends State<AppSidebar> {
                       if (isUnlockedSignedIn) ...[
                         const SizedBox(height: 4),
                         _RailIconButton(
-                          icon: Icons.mic_none_rounded,
+                          iconWidget: MeetingWaveIcon(
+                            size: 20,
+                            active: route.type == AppRouteType.meeting,
+                            color: route.type == AppRouteType.meeting ? c.accent : c.muted,
+                          ),
                           tooltip: state.t('meeting'),
                           isActive: route.type == AppRouteType.meeting,
                           onTap: () => state.openPage(AppRouteType.meeting),
@@ -289,21 +304,33 @@ class _AppSidebarState extends State<AppSidebar> {
                 children: [
                   AnimatedSidebarTile(
                     label: state.t('home'),
-                    icon: Icons.home_outlined,
+                    iconWidget: HomeFeedIcon(
+                      size: 19,
+                      active: route.type == AppRouteType.home,
+                      color: route.type == AppRouteType.home ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.home,
                     onTap: state.goHome,
                   ),
                   const SizedBox(height: 2),
                   AnimatedSidebarTile(
                     label: state.t('agent'),
-                    icon: Icons.auto_awesome_outlined,
+                    iconWidget: AgentOrbitIcon(
+                      size: 19,
+                      active: route.type == AppRouteType.agent,
+                      color: route.type == AppRouteType.agent ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.agent,
                     onTap: () => state.openPage(AppRouteType.agent),
                   ),
                   const SizedBox(height: 2),
                   AnimatedSidebarTile(
                     label: state.t('for_fun'),
-                    icon: Icons.graphic_eq_rounded,
+                    iconWidget: ForFunVoiceIcon(
+                      size: 19,
+                      active: route.type == AppRouteType.forFun,
+                      color: route.type == AppRouteType.forFun ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.forFun,
                     onTap: () => state.openPage(AppRouteType.forFun),
                   ),
@@ -312,7 +339,11 @@ class _AppSidebarState extends State<AppSidebar> {
                     const SizedBox(height: 2),
                     AnimatedSidebarTile(
                       label: state.t('meeting'),
-                      icon: Icons.mic_none_rounded,
+                      iconWidget: MeetingWaveIcon(
+                        size: 19,
+                        active: route.type == AppRouteType.meeting,
+                        color: route.type == AppRouteType.meeting ? c.accent : c.muted,
+                      ),
                       isActive: route.type == AppRouteType.meeting,
                       onTap: () => state.openPage(AppRouteType.meeting),
                     ),
@@ -325,13 +356,19 @@ class _AppSidebarState extends State<AppSidebar> {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Row(
                         children: [
-                          Text(
-                            state.t('recent').toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.7,
-                              color: c.muted,
+                          RecentClockIcon(size: 13, color: c.muted),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              state.t('recent').toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.7,
+                                color: c.muted,
+                              ),
                             ),
                           ),
                           const Spacer(),
@@ -357,7 +394,11 @@ class _AppSidebarState extends State<AppSidebar> {
                           padding: const EdgeInsets.only(bottom: 2),
                           child: AnimatedSidebarTile(
                             label: topic.displayLabel,
-                            icon: Icons.chat_bubble_outline_rounded,
+                            iconWidget: TopicThreadIcon(
+                              size: 17,
+                              active: active,
+                              color: active ? c.accent : c.muted,
+                            ),
                             isActive: active,
                             dense: true,
                             onTap: () {
@@ -416,9 +457,13 @@ class _AppSidebarState extends State<AppSidebar> {
                                   ),
                                   const SizedBox(width: 8),
                                 ],
-                                Text(
-                                  state.t('load_more_topics'),
-                                  style: const TextStyle(fontSize: 12),
+                                Flexible(
+                                  child: Text(
+                                    state.t('load_more_topics'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
                                 ),
                               ],
                             ),
@@ -433,41 +478,64 @@ class _AppSidebarState extends State<AppSidebar> {
 
                   AnimatedSidebarTile(
                     label: state.t('about_us'),
-                    icon: Icons.info_outline_rounded,
+                    iconWidget: AboutCompassIcon(
+                      size: 18,
+                      active: route.type == AppRouteType.about,
+                      color: route.type == AppRouteType.about ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.about,
                     dense: true,
                     onTap: () => state.openPage(AppRouteType.about),
                   ),
                   AnimatedSidebarTile(
                     label: state.t('what_we_do'),
-                    icon: Icons.layers_outlined,
+                    iconWidget: WhatWeDoLayersIcon(
+                      size: 18,
+                      active: route.type == AppRouteType.whatWeDo,
+                      color: route.type == AppRouteType.whatWeDo ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.whatWeDo,
                     dense: true,
                     onTap: () => state.openPage(AppRouteType.whatWeDo),
                   ),
                   AnimatedSidebarTile(
                     label: state.t('terms_conditions'),
-                    icon: Icons.description_outlined,
+                    iconWidget: TermsDocumentIcon(
+                      size: 18,
+                      active: route.type == AppRouteType.terms,
+                      color: route.type == AppRouteType.terms ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.terms,
                     dense: true,
                     onTap: () => state.openPage(AppRouteType.terms),
                   ),
                   AnimatedSidebarTile(
                     label: state.t('privacy_policy'),
-                    icon: Icons.shield_outlined,
+                    iconWidget: PrivacyShieldIcon(
+                      size: 18,
+                      active: route.type == AppRouteType.privacy,
+                      color: route.type == AppRouteType.privacy ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.privacy,
                     dense: true,
                     onTap: () => state.openPage(AppRouteType.privacy),
                   ),
                   AnimatedSidebarTile(
                     label: state.t('contact_us'),
-                    icon: Icons.mail_outline_rounded,
+                    iconWidget: ContactDispatchIcon(
+                      size: 18,
+                      color: c.muted,
+                    ),
                     dense: true,
                     onTap: state.openContactDialog,
                   ),
                   AnimatedSidebarTile(
                     label: state.t('telegram_mini_app'),
-                    icon: Icons.send_outlined,
+                    iconWidget: TelegramMiniAppIcon(
+                      size: 18,
+                      active: route.type == AppRouteType.telegram,
+                      color: route.type == AppRouteType.telegram ? c.accent : c.muted,
+                    ),
                     isActive: route.type == AppRouteType.telegram,
                     dense: true,
                     onTap: () => state.openPage(AppRouteType.telegram),
@@ -513,8 +581,7 @@ class _AppSidebarState extends State<AppSidebar> {
                                     shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
-                                  child: Icon(
-                                    Icons.login_rounded,
+                                  child: SignInIcon(
                                     size: 18,
                                     color: c.onAccent,
                                   ),
@@ -556,8 +623,7 @@ class _AppSidebarState extends State<AppSidebar> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.login_rounded,
+                              SignInIcon(
                                 size: 17,
                                 color: c.onAccent,
                               ),
@@ -711,13 +777,13 @@ class _CollapsedLogoToggleState extends State<_CollapsedLogoToggle> {
 
 class _RailIconButton extends StatelessWidget {
   const _RailIconButton({
-    required this.icon,
+    required this.iconWidget,
     required this.tooltip,
     required this.isActive,
     required this.onTap,
   });
 
-  final IconData icon;
+  final Widget iconWidget;
   final String tooltip;
   final bool isActive;
   final VoidCallback onTap;
@@ -740,11 +806,7 @@ class _RailIconButton extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(
-              icon,
-              size: 20,
-              color: isActive ? c.accent : c.muted,
-            ),
+            child: iconWidget,
           ),
         ),
       ),

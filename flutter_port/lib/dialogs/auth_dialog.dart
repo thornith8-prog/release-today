@@ -14,6 +14,7 @@ import '../state/app_state.dart';
 import '../utils/contact_utils.dart';
 import '../utils/oauth_utils.dart';
 import '../widgets/brand_logo.dart';
+import '../widgets/editorial_icons.dart';
 import '../widgets/pill_button.dart';
 
 class AuthDialogOverlay extends StatefulWidget {
@@ -617,7 +618,7 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const _LinkedInBadge(),
+                                      const LinkedInBadgeIcon(size: 20),
                                       const SizedBox(width: 10),
                                       Text(
                                         state.t('continue_with_linkedin'),
@@ -655,20 +656,7 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Container(
-                                        width: 20,
-                                        height: 20,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFF229ED9),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: const Icon(
-                                          Icons.send_rounded,
-                                          size: 12,
-                                          color: Colors.white,
-                                        ),
-                                      ),
+                                      const TelegramBadgeIcon(size: 20),
                                       const SizedBox(width: 10),
                                       Text(
                                         state.t('continue_with_telegram'),
@@ -867,41 +855,42 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                             ),
                           ),
                         ] else ...[
-                          // 6-digit OTP boxes
+                          // 6-digit OTP boxes (responsive across narrow phones)
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: List.generate(6, (i) {
-                              return SizedBox(
-                                width: 48,
-                                child: KeyboardListener(
-                                  focusNode: _otpKeyNodes[i],
-                                  onKeyEvent: (event) {
-                                    if (event is KeyDownEvent &&
-                                        event.logicalKey ==
-                                            LogicalKeyboardKey.backspace &&
-                                        _otpCtrls[i].text.isEmpty &&
-                                        i > 0) {
-                                      _otpNodes[i - 1].requestFocus();
-                                    }
-                                  },
-                                  child: TextField(
-                                    controller: _otpCtrls[i],
-                                    focusNode: _otpNodes[i],
-                                    textAlign: TextAlign.center,
-                                    keyboardType: TextInputType.number,
-                                    maxLength: 6,
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.ink,
-                                    ),
-                                    decoration: const InputDecoration(
-                                      counterText: '',
-                                      contentPadding: EdgeInsets.symmetric(
-                                        vertical: 12,
+                              return Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(right: i < 5 ? 6 : 0),
+                                  child: KeyboardListener(
+                                    focusNode: _otpKeyNodes[i],
+                                    onKeyEvent: (event) {
+                                      if (event is KeyDownEvent &&
+                                          event.logicalKey ==
+                                              LogicalKeyboardKey.backspace &&
+                                          _otpCtrls[i].text.isEmpty &&
+                                          i > 0) {
+                                        _otpNodes[i - 1].requestFocus();
+                                      }
+                                    },
+                                    child: TextField(
+                                      controller: _otpCtrls[i],
+                                      focusNode: _otpNodes[i],
+                                      textAlign: TextAlign.center,
+                                      keyboardType: TextInputType.number,
+                                      maxLength: 6,
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: c.ink,
                                       ),
+                                      decoration: const InputDecoration(
+                                        counterText: '',
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 12,
+                                        ),
+                                      ),
+                                      onChanged: (v) => _onOtpDigitChanged(i, v),
                                     ),
-                                    onChanged: (v) => _onOtpDigitChanged(i, v),
                                   ),
                                 ),
                               );
@@ -938,14 +927,15 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
                             children: [
                               Text(
                                 state.t('didnt_receive_code'),
                                 style: TextStyle(fontSize: 12.5, color: c.muted),
                               ),
-                              const SizedBox(width: 6),
                               TextButton(
                                 onPressed: (_resendCooldown > 0 || _resending)
                                     ? null
@@ -1035,31 +1025,4 @@ class _GoogleBadgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _LinkedInBadge extends StatelessWidget {
-  const _LinkedInBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0A66C2),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      alignment: Alignment.center,
-      child: const Text(
-        'in',
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w800,
-          color: Colors.white,
-          height: 1.0,
-          letterSpacing: -0.4,
-        ),
-      ),
-    );
-  }
 }

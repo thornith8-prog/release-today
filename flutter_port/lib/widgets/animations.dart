@@ -86,15 +86,17 @@ class AnimatedSidebarTile extends StatefulWidget {
   const AnimatedSidebarTile({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.onTap,
     this.isActive = false,
     this.trailing,
     this.dense = false,
-  });
+  }) : assert(icon != null || iconWidget != null);
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final VoidCallback onTap;
   final bool isActive;
   final Widget? trailing;
@@ -265,11 +267,12 @@ class _AnimatedSidebarTileState extends State<AnimatedSidebarTile>
                                 : 1.0;
                             return Transform.scale(scale: scale, child: child);
                           },
-                          child: Icon(
-                            widget.icon,
-                            size: 18,
-                            color: widget.isActive ? c.accent : c.muted,
-                          ),
+                          child: widget.iconWidget ??
+                              Icon(
+                                widget.icon!,
+                                size: 18,
+                                color: widget.isActive ? c.accent : c.muted,
+                              ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

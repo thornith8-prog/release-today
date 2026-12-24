@@ -1377,24 +1377,31 @@ class _MeetingScreenState extends State<MeetingScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Centered big recorder before extraction -> Two-column studio after text is extracted
-              if (_hasExtractedTranscript && isWide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 460, child: recorderColumn),
-                    const SizedBox(width: 24),
-                    Expanded(child: transcriptColumn!),
-                  ],
-                )
-              else if (_hasExtractedTranscript)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    recorderColumn,
-                    const SizedBox(height: 20),
-                    transcriptColumn!,
-                  ],
+              // Centered big recorder before extraction -> Responsive two-column studio after text is extracted
+              if (_hasExtractedTranscript)
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 820) {
+                      final recorderWidth =
+                          math.min(460.0, constraints.maxWidth * 0.44);
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(width: recorderWidth, child: recorderColumn),
+                          const SizedBox(width: 24),
+                          Expanded(child: transcriptColumn!),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        recorderColumn,
+                        const SizedBox(height: 20),
+                        transcriptColumn!,
+                      ],
+                    );
+                  },
                 )
               else
                 Center(
