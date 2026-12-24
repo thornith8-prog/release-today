@@ -92,6 +92,7 @@ class _AppSidebarState extends State<AppSidebar> {
       onSelectUserProfile: state.openProfileDialog,
       onSelectMemory: () => state.openPage(AppRouteType.memory),
       onSelectSetting: () => state.openPage(AppRouteType.settings),
+      onSelectTelegramMiniApp: () => state.openPage(AppRouteType.telegram),
       onSignOut: () {
         state.signOut();
       },
@@ -528,17 +529,6 @@ class _AppSidebarState extends State<AppSidebar> {
                     ),
                     dense: true,
                     onTap: state.openContactDialog,
-                  ),
-                  AnimatedSidebarTile(
-                    label: state.t('telegram_mini_app'),
-                    iconWidget: TelegramMiniAppIcon(
-                      size: 18,
-                      active: route.type == AppRouteType.telegram,
-                      color: route.type == AppRouteType.telegram ? c.accent : c.muted,
-                    ),
-                    isActive: route.type == AppRouteType.telegram,
-                    dense: true,
-                    onTap: () => state.openPage(AppRouteType.telegram),
                   ),
 
                   const SizedBox(height: 12),

@@ -16,7 +16,6 @@ import {
   PrivacyShieldIcon,
   RecentClockIcon,
   SignInIcon,
-  TelegramMiniAppIcon,
   TermsDocumentIcon,
   TopicThreadIcon,
   WhatWeDoLayersIcon,
@@ -77,7 +76,6 @@ export const AppSidebar = memo(function AppSidebar({
     loadTopics,
     loadMoreTopics,
     deleteTopic,
-    isInTelegram,
     activeTopicId,
     setActiveTopicId,
     showToast,
@@ -167,7 +165,6 @@ export const AppSidebar = memo(function AppSidebar({
   const isWhatWeDo = currentPath === '/what-we-do';
   const isTerms = currentPath === '/terms';
   const isPrivacy = currentPath === '/privacy';
-  const isTelegram = currentPath === '/telegram-support';
 
   return (
     <aside className="flex h-full w-full flex-col bg-[var(--color-sidebar)]">
@@ -512,21 +509,6 @@ export const AppSidebar = memo(function AppSidebar({
             <ContactDispatchIcon className={iconTone(false)} />
             <span className="truncate">{t('contact_us')}</span>
           </button>
-
-          {isInTelegram && (
-            <button
-              type="button"
-              onClick={(e) => {
-                spawnSidebarRipple(e);
-                go('/telegram-support');
-              }}
-              className={navItemClass(isTelegram, true)}
-            >
-              {activeIndicator(isTelegram)}
-              <TelegramMiniAppIcon active={isTelegram} className={iconTone(isTelegram)} />
-              <span className="truncate">{t('telegram_mini_app')}</span>
-            </button>
-          )}
         </div>
         )}
 
@@ -641,6 +623,10 @@ export const AppSidebar = memo(function AppSidebar({
                 onSelectSetting={() => {
                   setProfileMenuOpen(false);
                   go('/settings');
+                }}
+                onSelectTelegramMiniApp={() => {
+                  setProfileMenuOpen(false);
+                  go('/telegram-support');
                 }}
                 onSignOut={() => {
                   setProfileMenuOpen(false);

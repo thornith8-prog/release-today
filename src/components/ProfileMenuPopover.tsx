@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { Settings, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { MemoryNodesIcon, SignOutIcon } from './SidebarIcons';
+import { MemoryNodesIcon, SignOutIcon, TelegramMiniAppIcon } from './SidebarIcons';
 
 interface ProfileMenuPopoverProps {
   open: boolean;
@@ -12,6 +12,7 @@ interface ProfileMenuPopoverProps {
   onSelectUserProfile: () => void;
   onSelectMemory: () => void;
   onSelectSetting: () => void;
+  onSelectTelegramMiniApp: () => void;
   onSignOut: () => void;
 }
 
@@ -29,9 +30,10 @@ export function ProfileMenuPopover({
   onSelectUserProfile,
   onSelectMemory,
   onSelectSetting,
+  onSelectTelegramMiniApp,
   onSignOut,
 }: ProfileMenuPopoverProps) {
-  const { user, t } = useApp();
+  const { user, isInTelegram, t } = useApp();
   const menuRef = useRef<HTMLDivElement>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [position, setPosition] = useState<MenuPosition | null>(null);
@@ -116,6 +118,7 @@ export function ProfileMenuPopover({
 
   const isMemory = currentPath === '/memory';
   const isSettings = currentPath === '/settings';
+  const isTelegram = currentPath === '/telegram-support';
 
   const itemClass = (active = false) =>
     `group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] cursor-pointer ${
@@ -215,6 +218,26 @@ export function ProfileMenuPopover({
           />
           <span className="truncate whitespace-nowrap">{t('profile_menu_setting')}</span>
         </button>
+
+        {isInTelegram && (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="profile-menu-telegram-mini-app"
+            onClick={onSelectTelegramMiniApp}
+            className={itemClass(isTelegram)}
+          >
+            <TelegramMiniAppIcon
+              active={isTelegram}
+              className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                isTelegram
+                  ? 'text-[var(--color-accent)]'
+                  : 'text-[var(--color-muted)] group-hover:text-[var(--color-ink)]'
+              }`}
+            />
+            <span className="truncate whitespace-nowrap">{t('telegram_mini_app')}</span>
+          </button>
+        )}
       </div>
 
       {/* Sign out footer */}
