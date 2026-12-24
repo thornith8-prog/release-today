@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../core/translations.dart';
 import '../state/app_state.dart';
 import 'christmas_decor.dart';
+import 'editorial_icons.dart';
 import 'pill_button.dart';
 
 class TopBar extends StatelessWidget {
@@ -104,7 +105,8 @@ class TopBar extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: c.line),
                   ),
-                  child: Icon(Icons.mail_outline_rounded, size: 17, color: c.ink),
+                  alignment: Alignment.center,
+                  child: ContactDispatchIcon(size: 17, color: c.ink),
                 ),
               ),
             ),

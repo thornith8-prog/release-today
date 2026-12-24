@@ -656,6 +656,53 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'adsense_verify_copy_meta': 'Copy meta tag',
     'adsense_verify_copy_adstxt': 'Copy ads.txt',
     'adsense_verify_copied': 'Copied to clipboard',
+    'language': 'Language',
+    'english': 'English',
+    'khmer': 'Khmer',
+    'verified_account': 'Verified account',
+    'show_password': 'Show password',
+    'hide_password': 'Hide password',
+    'open_article_on_web': 'Open article on the web',
+    'show_main_button': 'Show main button',
+    'hide_main_button': 'Hide main button',
+    'show_back_button': 'Show back button',
+    'show_alert': 'Show alert',
+    'confirm_action': 'Confirm: {ok}',
+    'show_confirm': 'Show confirm',
+    'opening_shared_article': 'Opening the shared article on the web…',
+    'initializing_mini_app': 'Initializing Mini App…',
+    'running_inside_telegram': 'Running inside Telegram',
+    'not_running_inside_telegram': 'Not running inside Telegram',
+    'telegram_user': 'Telegram user',
+    'bot_api_version': 'Bot API version',
+    'init_data_raw': 'Init data (raw):',
+    'info_expanded': 'Expanded',
+    'fun_speed': 'Playback speed',
+    'meeting_recorder_section': 'Meeting voice recorder',
+    'meeting_error_mic_unsupported':
+        'Live microphone recording is not supported in this browser. You can still upload an audio file.',
+    'meeting_error_mic_denied':
+        'Microphone access was denied. Please allow microphone permission in your browser settings or upload an audio file.',
+    'meeting_error_mic_not_found':
+        'No microphone was detected on this device. Connect a microphone or upload an audio file.',
+    'memory_remove_tag': 'Remove {tag}',
+    'profile_manage_memory': 'Memory & Personalization',
+    'profile_manage_memory_desc':
+        'Interests, blocked topics, and learned profile',
+    'adsense_verify_copy_failed': 'Could not copy to clipboard',
+    'editorial_brief_title': 'Editorial Coverage & Source Verification',
+    'editorial_brief_subtitle':
+        'Release Today curates verified reporting across Cambodia, Southeast Asia, and international markets with direct links to originating publishers.',
+    'more_news_subtitle':
+        'Live verified headlines and summaries attributed directly to original regional and international publishers.',
+    'article_full_story_heading': 'Story Overview & Publisher Summary',
+    'article_source_note':
+        'Reported by {source}. Release Today provides indexing and concise context while linking directly to the primary newsroom report.',
+    'article_not_found_desc':
+        'This story could not be loaded directly right now. You can browse the latest verified coverage or open the shared article link.',
+    'oauth_popup_blocked':
+        'Popup window was blocked. Please allow popups for this site and try again.',
+    'oauth_cancelled': 'Sign-in was cancelled before completion.',
   },
   LanguageCode.km: {
     'app_name': 'Release Today',
@@ -1302,6 +1349,53 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'adsense_verify_copy_meta': 'ចម្លង meta tag',
     'adsense_verify_copy_adstxt': 'ចម្លង ads.txt',
     'adsense_verify_copied': 'បានចម្លងរួចរាល់',
+    'language': 'ភាសា',
+    'english': 'អង់គ្លេស',
+    'khmer': 'ខ្មែរ',
+    'verified_account': 'គណនីបានផ្ទៀងផ្ទាត់',
+    'show_password': 'បង្ហាញពាក្យសម្ងាត់',
+    'hide_password': 'លាក់ពាក្យសម្ងាត់',
+    'open_article_on_web': 'បើកអត្ថបទនៅលើគេហទំព័រ',
+    'show_main_button': 'បង្ហាញប៊ូតុងមេ',
+    'hide_main_button': 'លាក់ប៊ូតុងមេ',
+    'show_back_button': 'បង្ហាញប៊ូតុងត្រឡប់ក្រោយ',
+    'show_alert': 'បង្ហាញការជូនដំណឹង',
+    'confirm_action': 'បញ្ជាក់: {ok}',
+    'show_confirm': 'បង្ហាញការបញ្ជាក់',
+    'opening_shared_article': 'កំពុងបើកអត្ថបទដែលបានចែករំលែកនៅលើគេហទំព័រ…',
+    'initializing_mini_app': 'កំពុងចាប់ផ្ដើម Mini App…',
+    'running_inside_telegram': 'កំពុងដំណើរការក្នុង Telegram',
+    'not_running_inside_telegram': 'មិនកំពុងដំណើរការក្នុង Telegram ទេ',
+    'telegram_user': 'អ្នកប្រើ Telegram',
+    'bot_api_version': 'កំណែ Bot API',
+    'init_data_raw': 'ទិន្នន័យចាប់ផ្ដើម (ដើម):',
+    'info_expanded': 'បានពង្រីក',
+    'fun_speed': 'ល្បឿនចាក់',
+    'meeting_recorder_section': 'ឧបករណ៍ថតសំឡេងកិច្ចប្រជុំ',
+    'meeting_error_mic_unsupported':
+        'កម្មវិធីរុករកនេះមិនគាំទ្រការថតមីក្រូហ្វូនផ្ទាល់ទេ។ អ្នកនៅតែអាចបង្ហោះឯកសារសំឡេងបាន។',
+    'meeting_error_mic_denied':
+        'សិទ្ធិប្រើមីក្រូហ្វូនត្រូវបានបដិសេធ។ សូមអនុញ្ញាតមីក្រូហ្វូនក្នុងការកំណត់កម្មវិធីរុករក ឬបង្ហោះឯកសារសំឡេង។',
+    'meeting_error_mic_not_found':
+        'រកមិនឃើញមីក្រូហ្វូនលើឧបករណ៍នេះទេ។ សូមភ្ជាប់មីក្រូហ្វូន ឬបង្ហោះឯកសារសំឡេង។',
+    'memory_remove_tag': 'លុប {tag}',
+    'profile_manage_memory': 'ការចងចាំ និងការកំណត់ផ្ទាល់ខ្លួន',
+    'profile_manage_memory_desc':
+        'ចំណាប់អារម្មណ៍ ប្រធានបទទប់ស្កាត់ និងទម្រង់ដែលបានរៀន',
+    'adsense_verify_copy_failed': 'មិនអាចចម្លងបានទេ',
+    'editorial_brief_title': 'ការផ្ទៀងផ្ទាត់ប្រភព និងការសង្ខេបព័ត៌មាន',
+    'editorial_brief_subtitle':
+        'Release Today ប្រមូលផ្ដុំព័ត៌មានដែលបានផ្ទៀងផ្ទាត់ពីកម្ពុជា តំបន់អាស៊ាន និងអន្តរជាតិ ដោយភ្ជាប់ផ្ទាល់ទៅស្ថាប័នព័ត៌មានដើម។',
+    'more_news_subtitle':
+        'ព័ត៌មានថ្មីៗ និងការសង្ខេបដែលភ្ជាប់ប្រភពផ្ទាល់ទៅកាន់ស្ថាប័នសារព័ត៌មានផ្លូវការ។',
+    'article_full_story_heading': 'សង្ខេបអត្ថបទ និងព័ត៌មានលម្អិត',
+    'article_source_note':
+        'រាយការណ៍ដោយ {source}។ Release Today ផ្ដល់ការសង្ខេប និងភ្ជាប់ផ្ទាល់ទៅកាន់អត្ថបទដើមរបស់ស្ថាប័នព័ត៌មាន។',
+    'article_not_found_desc':
+        'មិនអាចទាញយកព័ត៌មានលម្អិតបានទេនៅពេលនេះ។ អ្នកអាចរុករកព័ត៌មានថ្មីៗ ឬបើកតំណអត្ថបទដើម។',
+    'oauth_popup_blocked':
+        'ផ្ទាំងលេចឡើងត្រូវបានទប់ស្កាត់។ សូមអនុញ្ញាតផ្ទាំងលេចឡើងសម្រាប់គេហទំព័រនេះ ហើយព្យាយាមម្ដងទៀត។',
+    'oauth_cancelled': 'ការចូលគណនីត្រូវបានបោះបង់មុនពេលបញ្ចប់។',
   },
 };
 

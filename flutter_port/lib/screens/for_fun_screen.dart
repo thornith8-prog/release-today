@@ -14,6 +14,7 @@ import '../services/khmer_tts_service.dart';
 import '../state/app_state.dart';
 import '../utils/audio_file_saver.dart';
 import '../utils/khmer_tts_utils.dart';
+import '../widgets/editorial_icons.dart';
 
 class ForFunScreen extends StatefulWidget {
   const ForFunScreen({super.key});
@@ -586,10 +587,10 @@ class _ForFunScreenState extends State<ForFunScreen>
                                     ],
                                   ),
                                   alignment: Alignment.center,
-                                  child: const Icon(
-                                    Icons.graphic_eq_rounded,
+                                  child: const ForFunVoiceIcon(
                                     size: 24,
                                     color: Colors.white,
+                                    active: true,
                                   ),
                                 ),
                                 const SizedBox(width: 14),
@@ -1546,22 +1547,22 @@ class _ForFunScreenState extends State<ForFunScreen>
           runSpacing: 8,
           children: [
             _SocialShareButton(
-              icon: Icons.send_rounded,
+              iconWidget: TelegramSocialIcon(size: 15, color: c.ink),
               label: 'Telegram',
               onTap: () => unawaited(_openSocialShare(VoiceSharePlatform.telegram)),
             ),
             _SocialShareButton(
-              icon: Icons.public_rounded,
+              iconWidget: FacebookSocialIcon(size: 15, color: c.ink),
               label: 'Facebook',
               onTap: () => unawaited(_openSocialShare(VoiceSharePlatform.facebook)),
             ),
             _SocialShareButton(
-              icon: Icons.alternate_email_rounded,
+              iconWidget: XSocialIcon(size: 14, color: c.ink),
               label: 'X',
               onTap: () => unawaited(_openSocialShare(VoiceSharePlatform.x)),
             ),
             _SocialShareButton(
-              icon: Icons.work_outline_rounded,
+              iconWidget: LinkedInSocialIcon(size: 15, color: c.ink),
               label: 'LinkedIn',
               onTap: () => unawaited(_openSocialShare(VoiceSharePlatform.linkedin)),
             ),
@@ -1634,13 +1635,15 @@ class _SegmentedOption extends StatelessWidget {
 
 class _SocialShareButton extends StatelessWidget {
   const _SocialShareButton({
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.label,
     required this.onTap,
     this.iconColor,
-  });
+  }) : assert(icon != null || iconWidget != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final String label;
   final VoidCallback onTap;
   final Color? iconColor;
@@ -1660,7 +1663,7 @@ class _SocialShareButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: iconColor ?? c.ink),
+            iconWidget ?? Icon(icon!, size: 15, color: iconColor ?? c.ink),
             const SizedBox(width: 6),
             Text(
               label,

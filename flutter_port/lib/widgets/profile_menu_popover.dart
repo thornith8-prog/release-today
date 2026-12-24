@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import 'editorial_icons.dart';
 
 /// Displays a Gemini-style account menu popover anchored at the bottom-left
 /// directly above the sidebar profile button.
@@ -225,7 +226,11 @@ class _ProfileMenuCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 _ProfileMenuItem(
-                  icon: Icons.hub_outlined,
+                  iconWidget: MemoryNodesIcon(
+                    size: 19,
+                    active: isMemory,
+                    color: isMemory ? c.accent : c.muted,
+                  ),
                   label: t('profile_menu_memory'),
                   active: isMemory,
                   onTap: onSelectMemory,
@@ -248,7 +253,10 @@ class _ProfileMenuCard extends StatelessWidget {
               border: Border(top: BorderSide(color: c.line)),
             ),
             child: _ProfileMenuItem(
-              icon: Icons.logout_rounded,
+              iconWidget: SignOutIcon(
+                size: 19,
+                color: c.danger,
+              ),
               label: t('sign_out'),
               active: false,
               danger: true,
@@ -280,14 +288,16 @@ class _ProfileMenuCard extends StatelessWidget {
 
 class _ProfileMenuItem extends StatelessWidget {
   const _ProfileMenuItem({
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.label,
     required this.active,
     required this.onTap,
     this.danger = false,
-  });
+  }) : assert(icon != null || iconWidget != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -319,7 +329,7 @@ class _ProfileMenuItem extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: iconColor),
+            iconWidget ?? Icon(icon!, size: 19, color: iconColor),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

@@ -4,20 +4,26 @@ import '../core/app_theme.dart';
 import '../core/storage.dart';
 import '../state/app_state.dart';
 import 'christmas_decor.dart';
+import 'editorial_icons.dart';
 
 class ThemeMenuTile extends StatelessWidget {
   const ThemeMenuTile({super.key, this.collapsed = false});
 
   final bool collapsed;
 
-  IconData _iconFor(ThemePreference pref) {
+  Widget _buildIcon(
+    ThemePreference pref, {
+    required double size,
+    required Color color,
+    bool active = false,
+  }) {
     switch (pref) {
       case ThemePreference.light:
-        return Icons.light_mode_outlined;
+        return ThemeSunIcon(size: size, color: color, active: active);
       case ThemePreference.dark:
-        return Icons.dark_mode_outlined;
+        return ThemeMoonIcon(size: size, color: color, active: active);
       case ThemePreference.system:
-        return Icons.contrast_rounded;
+        return ThemeSystemIcon(size: size, color: color, active: active);
     }
   }
 
@@ -91,10 +97,11 @@ class ThemeMenuTile extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                Icon(
-                                  _iconFor(pref),
+                                _buildIcon(
+                                  pref,
                                   size: 18,
                                   color: selected ? dc.accent : dc.muted,
+                                  active: selected,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -203,7 +210,7 @@ class ThemeMenuTile extends StatelessWidget {
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              child: Icon(_iconFor(current), size: 20, color: c.muted),
+              child: _buildIcon(current, size: 20, color: c.muted, active: false),
             ),
           ),
         ),
@@ -222,7 +229,7 @@ class ThemeMenuTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(_iconFor(current), size: 15, color: c.muted),
+              _buildIcon(current, size: 15, color: c.muted),
               const SizedBox(width: 6),
               Text(
                 state.t('appearance'),
@@ -259,10 +266,11 @@ class ThemeMenuTile extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            _iconFor(pref),
-                            size: 14,
+                          _buildIcon(
+                            pref,
+                            size: 15,
                             color: selected ? c.accent : c.muted,
+                            active: selected,
                           ),
                           const SizedBox(height: 2),
                           Text(
