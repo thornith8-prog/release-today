@@ -22,8 +22,22 @@ const ProfileDialog = lazy(() =>
   import('./ProfileDialog').then((m) => ({ default: m.ProfileDialog })),
 );
 
+const HIDE_SEARCH_BAR_PATHS = new Set([
+  '/agent',
+  '/for-fun',
+  '/meeting',
+  '/memory',
+  '/settings',
+  '/about',
+  '/what-we-do',
+  '/terms',
+  '/privacy',
+]);
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
+  const normalizedPathname = location.pathname.replace(/\/+$/, '') || '/';
+  const hideBottomSearch = HIDE_SEARCH_BAR_PATHS.has(normalizedPathname);
   const {
     sidebarOpen,
     toggleSidebar,
@@ -203,11 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </div>
         </main>
-        {location.pathname !== '/agent' &&
-          location.pathname !== '/for-fun' &&
-          location.pathname !== '/meeting' &&
-          location.pathname !== '/memory' &&
-          location.pathname !== '/settings' && <PromptSearchBar />}
+        {!hideBottomSearch && <PromptSearchBar />}
       </div>
 
       {/* Global dialogs (code-split and mounted on demand) */}
@@ -224,13 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           role="status"
           aria-live="polite"
           className={`pointer-events-none fixed left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2 ${
-            location.pathname === '/agent' ||
-            location.pathname === '/for-fun' ||
-            location.pathname === '/meeting' ||
-            location.pathname === '/memory' ||
-            location.pathname === '/settings'
-              ? 'bottom-6'
-              : 'bottom-24'
+            hideBottomSearch ? 'bottom-6' : 'bottom-24'
           }`}
         >
           {toasts.map((toast) => (
