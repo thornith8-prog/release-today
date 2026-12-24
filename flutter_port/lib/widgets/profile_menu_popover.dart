@@ -17,6 +17,7 @@ Future<void> showProfileMenuPopover({
   required VoidCallback onSelectUserProfile,
   required VoidCallback onSelectMemory,
   required VoidCallback onSelectSetting,
+  required VoidCallback onSelectTelegramMiniApp,
   required VoidCallback onSignOut,
 }) {
   final screenSize = MediaQuery.of(context).size;
@@ -42,10 +43,10 @@ Future<void> showProfileMenuPopover({
           : 12.0;
   final bottom = isRailAnchor
       ? (screenSize.height - anchorRect.bottom)
-          .clamp(12.0, screenSize.height - 260.0)
+          .clamp(12.0, (screenSize.height - 300.0).clamp(12.0, double.infinity))
       : anchorRect != null
           ? (screenSize.height - anchorRect.top + 8.0)
-              .clamp(12.0, screenSize.height - 260.0)
+              .clamp(12.0, (screenSize.height - 300.0).clamp(12.0, double.infinity))
           : 72.0;
 
   return showGeneralDialog<void>(
@@ -78,6 +79,10 @@ Future<void> showProfileMenuPopover({
                 onSelectSetting: () {
                   Navigator.of(dialogCtx).pop();
                   onSelectSetting();
+                },
+                onSelectTelegramMiniApp: () {
+                  Navigator.of(dialogCtx).pop();
+                  onSelectTelegramMiniApp();
                 },
                 onSignOut: () {
                   Navigator.of(dialogCtx).pop();
@@ -118,6 +123,7 @@ class _ProfileMenuCard extends StatelessWidget {
     required this.onSelectUserProfile,
     required this.onSelectMemory,
     required this.onSelectSetting,
+    required this.onSelectTelegramMiniApp,
     required this.onSignOut,
   });
 
@@ -127,6 +133,7 @@ class _ProfileMenuCard extends StatelessWidget {
   final VoidCallback onSelectUserProfile;
   final VoidCallback onSelectMemory;
   final VoidCallback onSelectSetting;
+  final VoidCallback onSelectTelegramMiniApp;
   final VoidCallback onSignOut;
 
   @override
@@ -138,6 +145,7 @@ class _ProfileMenuCard extends StatelessWidget {
 
     final isMemory = currentRouteType == AppRouteType.memory;
     final isSettings = currentRouteType == AppRouteType.settings;
+    final isTelegram = currentRouteType == AppRouteType.telegram;
 
     return Container(
       decoration: BoxDecoration(
@@ -241,6 +249,17 @@ class _ProfileMenuCard extends StatelessWidget {
                   label: t('profile_menu_setting'),
                   active: isSettings,
                   onTap: onSelectSetting,
+                ),
+                const SizedBox(height: 2),
+                _ProfileMenuItem(
+                  iconWidget: TelegramMiniAppIcon(
+                    size: 19,
+                    active: isTelegram,
+                    color: isTelegram ? c.accent : c.muted,
+                  ),
+                  label: t('telegram_mini_app'),
+                  active: isTelegram,
+                  onTap: onSelectTelegramMiniApp,
                 ),
               ],
             ),
