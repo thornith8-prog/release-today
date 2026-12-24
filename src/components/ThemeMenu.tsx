@@ -25,41 +25,80 @@ function ModeIcon({
   return <ThemeSystemIcon active={active} className={className} />;
 }
 
-export function ThemeMenuTile() {
+export function ThemeMenuTile({ collapsed = false }: { collapsed?: boolean }) {
   const { themeMode, setThemeMode, christmasTheme, setChristmasTheme, t } = useApp();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [menuPos, setMenuPos] = useState<{ left: number; bottom: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    if (collapsed && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setMenuPos({
+        left: rect.right + 10,
+        bottom: Math.max(12, window.innerHeight - rect.bottom),
+      });
+    }
     const handleClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [open]);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open, collapsed]);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={collapsed ? 'relative flex justify-center py-1' : 'relative'}>
       <button
+        ref={buttonRef}
         type="button"
         title={t('appearance')}
+        aria-label={t('appearance')}
         onClick={() => setOpen((v) => !v)}
-        className="group flex w-full items-center gap-3 px-5.5 py-2.5 text-left text-sm text-[var(--color-ink)]/85 hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+        className={
+          collapsed
+            ? `group flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-ink)]/85 transition-colors hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] cursor-pointer ${
+                open ? 'bg-[var(--color-ink)]/[0.08]' : ''
+              }`
+            : 'group flex w-full items-center gap-3 px-6 py-2.5 text-left text-sm text-[var(--color-ink)]/85 hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)] transition-colors cursor-pointer'
+        }
       >
         <ModeIcon
           mode={themeMode}
           active={open}
           className="h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:scale-[1.06] group-hover:text-[var(--color-ink)]"
         />
-        <span className="flex-1 truncate">{t('appearance')}</span>
-        <ChevronsUpDown className="h-4 w-4 text-[var(--color-muted)]" strokeWidth={1.75} />
+        {!collapsed && (
+          <>
+            <span className="flex-1 truncate whitespace-nowrap">{t('appearance')}</span>
+            <ChevronsUpDown className="h-4 w-4 text-[var(--color-muted)]" strokeWidth={1.75} />
+          </>
+        )}
       </button>
 
       {open && (
-        <div className="absolute bottom-full left-4 right-4 z-50 mb-1 overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] py-1 shadow-lg">
+        <div
+          style={
+            collapsed && menuPos
+              ? { left: `${menuPos.left}px`, bottom: `${menuPos.bottom}px`, width: '220px' }
+              : undefined
+          }
+          className={
+            collapsed
+              ? 'profile-menu-in fixed z-50 overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] py-1 shadow-xl'
+              : 'profile-menu-in absolute bottom-full left-4 right-4 z-50 mb-1 overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] py-1 shadow-lg'
+          }
+        >
           {MODES.map(({ mode, labelKey }) => {
             const selected = mode === themeMode;
             return (

@@ -19,7 +19,6 @@ import '../utils/region_utils.dart';
 enum AppRouteType {
   home,
   more,
-  saved,
   results,
   articleDetail,
   agent,
@@ -100,6 +99,13 @@ class AppState extends ChangeNotifier {
 
   // User & Auth
   AppUser? _user;
+  UserProfile? _userProfile;
+  bool _profileLoading = false;
+  bool _profileMissing = false;
+  String? _profileError;
+  int _profileRequestGeneration = 0;
+  Future<UserProfile?>? _profileInFlight;
+  String? _profileInFlightUserId;
   bool _authDialogOpen = false;
   AuthDialogMode _authDialogMode = AuthDialogMode.signIn;
   bool _authSessionExpiredHint = false;
@@ -120,10 +126,6 @@ class AppState extends ChangeNotifier {
   ReaderFontSize _readerFontSize = ReaderFontSize.md;
   bool _sidebarOpen = true;
   bool _mobileDrawerOpen = false;
-
-  // Reading library (Saved bookmarks & Reading history)
-  List<SavedArticleEntry> _savedArticles = const [];
-  List<ReadingHistoryEntry> _readingHistory = const [];
 
   // Home feeds
   List<ArticleData> _homeArticles = const [];
@@ -163,6 +165,10 @@ class AppState extends ChangeNotifier {
   AppRoute get currentRoute => _routeStack.last;
   bool get canGoBack => _routeStack.length > 1;
   AppUser? get user => _user;
+  UserProfile? get userProfile => _userProfile;
+  bool get profileLoading => _profileLoading;
+  bool get profileMissing => _profileMissing;
+  String? get profileError => _profileError;
   bool get isAuthenticated => _user != null && AuthStorage.isAuthenticated;
   bool get mustChangePassword =>
       isAuthenticated &&
@@ -184,9 +190,6 @@ class AppState extends ChangeNotifier {
   ThemePreference get themePreference => _themePreference;
   bool get christmasTheme => _christmasTheme;
   ReaderFontSize get readerFontSize => _readerFontSize;
-  List<SavedArticleEntry> get savedArticles => List.unmodifiable(_savedArticles);
-  List<ReadingHistoryEntry> get readingHistory =>
-      List.unmodifiable(_readingHistory);
   ThemeMode get themeMode {
     switch (_themePreference) {
       case ThemePreference.light:
@@ -251,7 +254,9 @@ class AppState extends ChangeNotifier {
     _readerFontSize = AppPrefsStorage.readerFontSize;
     _sidebarOpen = AppPrefsStorage.sidebarOpen;
     _user = AuthStorage.currentAppUser;
-    _hydrateReadingLibrary();
+    if (_user != null) {
+      _userProfile = ProfileStorage.read(_user?.userId);
+    }
     if (_user?.mustChangePassword == true) {
       _forcePasswordDialogOpen = true;
     }
@@ -383,8 +388,13 @@ class AppState extends ChangeNotifier {
       if (_adsConfig == null) {
         unawaited(refreshAds(silent: true));
       }
-      if (isAuthenticated && !mustChangePassword && _topics.isEmpty) {
-        unawaited(loadTopics(reset: true));
+      if (isAuthenticated && !mustChangePassword) {
+        if (_topics.isEmpty) {
+          unawaited(loadTopics(reset: true));
+        }
+        if (_userProfile == null && !_profileMissing) {
+          unawaited(refreshUserProfile());
+        }
       }
     }
   }
@@ -423,6 +433,7 @@ class AppState extends ChangeNotifier {
       } else {
         _forcePasswordDialogOpen = false;
         unawaited(loadTopics(reset: true));
+        unawaited(refreshUserProfile());
       }
       _safeNotify();
     } on ApiException catch (e) {
@@ -437,9 +448,81 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void _clearProfileState({bool clearStorage = true}) {
+    _profileRequestGeneration += 1;
+    _profileInFlight = null;
+    _profileInFlightUserId = null;
+    _userProfile = null;
+    _profileLoading = false;
+    _profileMissing = false;
+    _profileError = null;
+    if (clearStorage) {
+      unawaited(ProfileStorage.clear());
+    }
+  }
+
+  Future<UserProfile?> refreshUserProfile({
+    bool force = false,
+    String? expectedUserId,
+  }) {
+    if (!AuthStorage.isAuthenticated || mustChangePassword) {
+      return Future<UserProfile?>.value(null);
+    }
+    final uid = expectedUserId ?? AuthStorage.userId ?? _user?.userId ?? '';
+    if (!force && (_userProfile != null || _profileMissing)) {
+      return Future<UserProfile?>.value(_userProfile);
+    }
+    if (_profileInFlight != null && _profileInFlightUserId == uid) {
+      return _profileInFlight!;
+    }
+
+    final generation = _profileRequestGeneration;
+    _profileLoading = true;
+    _profileError = null;
+    _safeNotify();
+
+    final future = () async {
+      try {
+        final profile = await ProfileRepository.get();
+        if (_disposed || generation != _profileRequestGeneration) return null;
+        await syncUserFromProfile(profile);
+        return profile;
+      } on ApiException catch (e) {
+        if (_disposed || generation != _profileRequestGeneration) return null;
+        if (e.statusCode == 404) {
+          _userProfile = null;
+          _profileMissing = true;
+          _profileError = null;
+          unawaited(ProfileStorage.clear(userId: uid.isNotEmpty ? uid : null));
+        } else {
+          _profileError = e.message.isNotEmpty
+              ? e.message
+              : t('profile_load_failed');
+        }
+        return null;
+      } catch (_) {
+        if (_disposed || generation != _profileRequestGeneration) return null;
+        _profileError = t('profile_load_failed');
+        return null;
+      } finally {
+        if (generation == _profileRequestGeneration) {
+          _profileInFlight = null;
+          _profileInFlightUserId = null;
+          _profileLoading = false;
+          _safeNotify();
+        }
+      }
+    }();
+
+    _profileInFlight = future;
+    _profileInFlightUserId = uid;
+    return future;
+  }
+
   void _handleAuthUnavailable() {
     final hadSession = _user != null || AuthStorage.isAuthenticated;
     unawaited(AuthStorage.clear());
+    _clearProfileState();
     _user = null;
     _topics = const [];
     _topicsTotal = 0;
@@ -447,7 +530,6 @@ class AppState extends ChangeNotifier {
     _pendingTempPassword = '';
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
-    _hydrateReadingLibrary();
     ApiClient.clearGetCache();
     final cached = FeedCacheStorage.readHomeArticles(language: _language);
     if (cached != null &&
@@ -468,6 +550,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _handleSessionExpired({bool tokenExpiredHint = true}) {
+    _clearProfileState();
     _user = null;
     _topics = const [];
     _topicsTotal = 0;
@@ -550,61 +633,6 @@ class AppState extends ChangeNotifier {
     _safeNotify();
   }
 
-  void _hydrateReadingLibrary() {
-    final uid = _user?.userId;
-    _savedArticles = ReadingLibraryStorage.readSavedArticles(userId: uid);
-    _readingHistory = ReadingLibraryStorage.readReadingHistory(userId: uid);
-  }
-
-  bool isArticleSaved(ArticleData article) =>
-      isArticleInSavedList(_savedArticles, article);
-
-  bool toggleSaveArticle(ArticleData article) {
-    final res = toggleSavedArticleEntry(_savedArticles, article);
-    _savedArticles = res.items;
-    unawaited(
-      ReadingLibraryStorage.writeSavedArticles(
-        _savedArticles,
-        userId: _user?.userId,
-      ),
-    );
-    _safeNotify();
-    return res.saved;
-  }
-
-  void recordArticleRead(ArticleData article) {
-    _readingHistory = recordReadingHistoryEntry(_readingHistory, article);
-    unawaited(
-      ReadingLibraryStorage.writeReadingHistory(
-        _readingHistory,
-        userId: _user?.userId,
-      ),
-    );
-    _safeNotify();
-  }
-
-  void removeHistoryItem(ArticleData article) {
-    _readingHistory = removeReadingHistoryEntry(_readingHistory, article);
-    unawaited(
-      ReadingLibraryStorage.writeReadingHistory(
-        _readingHistory,
-        userId: _user?.userId,
-      ),
-    );
-    _safeNotify();
-  }
-
-  void clearReadingHistory() {
-    _readingHistory = const [];
-    unawaited(
-      ReadingLibraryStorage.writeReadingHistory(
-        _readingHistory,
-        userId: _user?.userId,
-      ),
-    );
-    _safeNotify();
-  }
-
   Future<void> toggleSidebar() async {
     _sidebarOpen = !_sidebarOpen;
     await AppPrefsStorage.setSidebarOpen(_sidebarOpen);
@@ -659,7 +687,6 @@ class AppState extends ChangeNotifier {
   }
 
   void openArticle(ArticleData article) {
-    recordArticleRead(article);
     _navCounter += 1;
     navigate(
       AppRoute(
@@ -735,16 +762,23 @@ class AppState extends ChangeNotifier {
     String? toastMessage,
   }) {
     _user = AuthStorage.currentAppUser;
-    _hydrateReadingLibrary();
     _authDialogOpen = false;
     _authSessionExpiredHint = false;
     ApiClient.clearGetCache();
+    _profileRequestGeneration += 1;
+    _profileInFlight = null;
+    _profileInFlightUserId = null;
+    _profileMissing = false;
+    _profileError = null;
 
     if (result.mustChangePassword) {
+      _userProfile = null;
+      _profileLoading = false;
       _pendingTempPassword = usedPassword ?? '';
       _forcePasswordDialogOpen = true;
       showToast(t('temp_password_change_required_toast'), type: ToastType.info);
     } else {
+      _userProfile = ProfileStorage.read(_user?.userId);
       _pendingTempPassword = '';
       _forcePasswordDialogOpen = false;
       showToast(
@@ -764,6 +798,7 @@ class AppState extends ChangeNotifier {
       unawaited(refreshHomeData(silent: true));
       unawaited(loadTopics(reset: true));
       unawaited(refreshAds(silent: true));
+      unawaited(refreshUserProfile(force: true, expectedUserId: _user?.userId));
     }
     _safeNotify();
   }
@@ -804,9 +839,11 @@ class AppState extends ChangeNotifier {
     _user = AuthStorage.currentAppUser;
     _pendingTempPassword = '';
     _forcePasswordDialogOpen = false;
+    _userProfile = ProfileStorage.read(_user?.userId);
     showToast(t('password_updated_unlocked'), type: ToastType.success);
     unawaited(loadTopics(reset: true));
     unawaited(refreshAds(silent: true));
+    unawaited(refreshUserProfile(force: true, expectedUserId: _user?.userId));
     _safeNotify();
   }
 
@@ -828,12 +865,17 @@ class AppState extends ChangeNotifier {
       lastName: profile.lastName,
       avatarUrl: profile.avatarUrl,
     );
+    _userProfile = profile;
+    _profileMissing = false;
+    _profileError = null;
+    await ProfileStorage.save(profile, userId: updated.userId);
     await AuthStorage.updateUser(updated);
     _user = AuthStorage.currentAppUser;
     _safeNotify();
   }
 
   Future<void> signOut() async {
+    _clearProfileState();
     await AuthStorage.clear();
     _user = null;
     _topics = const [];
@@ -842,7 +884,6 @@ class AppState extends ChangeNotifier {
     _pendingTempPassword = '';
     _profileDialogOpen = false;
     _mobileDrawerOpen = false;
-    _hydrateReadingLibrary();
     ApiClient.clearGetCache();
     final cachedAnon = FeedCacheStorage.readHomeArticles(language: _language);
     if (cachedAnon != null &&

@@ -18,6 +18,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { AuthStorage } from '../core/storage';
 import { useApp } from '../context/AppContext';
 import { ApiException, ProfileRepository } from '../services/repositories';
 import {
@@ -43,6 +44,11 @@ export function ProfileDialog() {
   const navigate = useNavigate();
   const {
     user,
+    userProfile,
+    profileLoading,
+    profileMissing: contextProfileMissing,
+    profileError,
+    refreshUserProfile,
     language,
     profileDialogOpen,
     closeProfileDialog,
@@ -59,9 +65,7 @@ export function ProfileDialog() {
   const [profileMissing, setProfileMissing] = useState(false);
   const [form, setForm] = useState<ProfileFormState>(EMPTY_PROFILE_FORM);
   const [initialForm, setInitialForm] = useState<ProfileFormState>(EMPTY_PROFILE_FORM);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
@@ -69,8 +73,20 @@ export function ProfileDialog() {
   const [fieldErrors, setFieldErrors] = useState<{ avatarUrl?: string; photo?: string }>({});
   const [updatingAdsPref, setUpdatingAdsPref] = useState(false);
 
-  const requestIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const isDirtyRef = useRef(false);
+
+  const buildSeededForm = useCallback((): ProfileFormState => {
+    const stored = AuthStorage.user;
+    return {
+      firstName: stored?.firstName ?? '',
+      lastName: stored?.lastName ?? '',
+      phoneNumber: '',
+      avatarUrl: stored?.avatarUrl ?? user?.avatarUrl ?? '',
+      bio: '',
+    };
+  }, [user?.avatarUrl]);
 
   useEffect(() => {
     if (!selectedPhoto) {
@@ -92,72 +108,90 @@ export function ProfileDialog() {
     }
   }, []);
 
-  const loadProfile = useCallback(async () => {
-    const reqId = ++requestIdRef.current;
-    setLoading(true);
-    setLoadError(null);
-    setSubmitError(null);
-    setFieldErrors({});
-    setSelectedPhoto(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-    setProfileMissing(false);
+  const hasUser = user !== null;
 
-    try {
-      const data = await ProfileRepository.get();
-      if (reqId !== requestIdRef.current) return;
-      setProfile(data);
-      const nextForm = formFromProfile(data);
-      setForm(nextForm);
-      setInitialForm(nextForm);
+  // Hydrate immediately when dialog opens, then revalidate silently in the background
+  useEffect(() => {
+    if (profileDialogOpen && hasUser && !wasOpenRef.current) {
+      wasOpenRef.current = true;
+      setSubmitError(null);
+      setFieldErrors({});
       setAvatarError(false);
-      syncUserProfile(data);
-    } catch (err) {
-      if (reqId !== requestIdRef.current) return;
-      if (err instanceof ApiException && err.statusCode === 404) {
+      clearSelectedPhoto();
+
+      if (userProfile) {
+        const nextForm = formFromProfile(userProfile);
+        setProfile(userProfile);
+        setProfileMissing(false);
+        setForm(nextForm);
+        setInitialForm(nextForm);
+      } else if (contextProfileMissing) {
         setProfile(null);
         setProfileMissing(true);
         setForm(EMPTY_PROFILE_FORM);
         setInitialForm(EMPTY_PROFILE_FORM);
-        setLoadError(null);
       } else {
-        const msg = err instanceof Error ? err.message.trim() : '';
-        setLoadError(msg || t('profile_load_failed'));
+        const seeded = buildSeededForm();
+        setProfile(null);
+        setProfileMissing(false);
+        setForm(seeded);
+        setInitialForm(seeded);
       }
-    } finally {
-      if (reqId === requestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [syncUserProfile, t]);
 
-  const hasUser = user !== null;
-
-  useEffect(() => {
-    if (profileDialogOpen && hasUser) {
-      void loadProfile();
-    }
-    if (!profileDialogOpen) {
-      requestIdRef.current += 1;
+      void refreshUserProfile({ force: true, expectedUserId: user?.userId });
+    } else if (!profileDialogOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
       setSaving(false);
       setSubmitError(null);
       setFieldErrors({});
       clearSelectedPhoto();
     }
-  }, [profileDialogOpen, hasUser, loadProfile, clearSelectedPhoto]);
+  }, [
+    buildSeededForm,
+    clearSelectedPhoto,
+    contextProfileMissing,
+    hasUser,
+    profileDialogOpen,
+    refreshUserProfile,
+    user?.userId,
+    userProfile,
+  ]);
 
-  const loadErrorRef = useRef<string | null>(loadError);
-  loadErrorRef.current = loadError;
-  const loadingRef = useRef<boolean>(loading);
-  loadingRef.current = loading;
+  // Apply fresh preloaded/revalidated profile data without wiping dirty user edits
+  useEffect(() => {
+    if (!profileDialogOpen || !hasUser) return;
+    if (userProfile) {
+      setProfile(userProfile);
+      setProfileMissing(false);
+      if (!isDirtyRef.current) {
+        const nextForm = formFromProfile(userProfile);
+        setForm(nextForm);
+        setInitialForm(nextForm);
+        setAvatarError(false);
+      }
+    } else if (contextProfileMissing && !isDirtyRef.current) {
+      setProfile(null);
+      setProfileMissing(true);
+      setForm(EMPTY_PROFILE_FORM);
+      setInitialForm(EMPTY_PROFILE_FORM);
+    }
+  }, [contextProfileMissing, hasUser, profileDialogOpen, userProfile]);
 
   useEffect(() => {
     if (onlineRecoveryCount === 0) return;
-    if (profileDialogOpen && hasUser && loadErrorRef.current && !loadingRef.current) {
-      void loadProfile();
+    if (profileDialogOpen && hasUser && !profile && !contextProfileMissing && !profileLoading) {
+      void refreshUserProfile({ force: true, expectedUserId: user?.userId });
     }
-  }, [hasUser, loadProfile, onlineRecoveryCount, profileDialogOpen]);
+  }, [
+    contextProfileMissing,
+    hasUser,
+    onlineRecoveryCount,
+    profile,
+    profileDialogOpen,
+    profileLoading,
+    refreshUserProfile,
+    user?.userId,
+  ]);
 
   useEffect(() => {
     if (!profileDialogOpen) return;
@@ -172,12 +206,17 @@ export function ProfileDialog() {
 
   if (!profileDialogOpen || !user) return null;
 
+  const loading = profileLoading && !profile && !profileMissing;
+  const loadError = !profile && !profileMissing ? profileError : null;
+  const isRefreshing = profileLoading && (Boolean(profile) || profileMissing);
+
   const isDirty = isProfileFormDirty(
     form,
     initialForm,
     profileMissing,
     selectedPhoto !== null,
   );
+  isDirtyRef.current = isDirty;
 
   const previewAvatarUrl =
     photoPreviewUrl ??
@@ -316,9 +355,15 @@ export function ProfileDialog() {
             >
               {t('profile_title')}
             </h2>
-            <p className="mt-1 text-sm text-[var(--color-muted)]">
-              {t('profile_subtitle')}
-            </p>
+            <div className="mt-1 flex items-center gap-2 text-sm text-[var(--color-muted)]">
+              <span>{t('profile_subtitle')}</span>
+              {isRefreshing && (
+                <Loader2
+                  className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--color-muted)]"
+                  aria-label={t('profile_loading')}
+                />
+              )}
+            </div>
           </div>
           <button
             type="button"
@@ -430,7 +475,7 @@ export function ProfileDialog() {
               </button>
               <button
                 type="button"
-                onClick={() => void loadProfile()}
+                onClick={() => void refreshUserProfile({ force: true, expectedUserId: user?.userId })}
                 className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-5 py-2.5 text-sm font-semibold text-[var(--color-surface)] hover:opacity-90 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />

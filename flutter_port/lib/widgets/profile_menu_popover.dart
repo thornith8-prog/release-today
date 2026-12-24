@@ -26,17 +26,26 @@ Future<void> showProfileMenuPopover({
     anchorRect = topLeft & renderObj.size;
   }
 
-  final desiredWidth = anchorRect != null
-      ? (anchorRect.width + 12).clamp(248.0, screenSize.width - 24.0)
-      : 264.0;
-  final left = anchorRect != null
-      ? (anchorRect.left - 4.0)
+  final isRailAnchor = anchorRect != null && anchorRect.width < 120;
+  final desiredWidth = isRailAnchor
+      ? 256.0.clamp(220.0, screenSize.width - anchorRect.right - 22.0)
+      : anchorRect != null
+          ? (anchorRect.width + 12).clamp(248.0, screenSize.width - 24.0)
+          : 264.0;
+  final left = isRailAnchor
+      ? (anchorRect.right + 10.0)
           .clamp(12.0, (screenSize.width - desiredWidth - 12.0).clamp(12.0, double.infinity))
-      : 12.0;
-  final bottom = anchorRect != null
-      ? (screenSize.height - anchorRect.top + 8.0)
+      : anchorRect != null
+          ? (anchorRect.left - 4.0)
+              .clamp(12.0, (screenSize.width - desiredWidth - 12.0).clamp(12.0, double.infinity))
+          : 12.0;
+  final bottom = isRailAnchor
+      ? (screenSize.height - anchorRect.bottom)
           .clamp(12.0, screenSize.height - 260.0)
-      : 72.0;
+      : anchorRect != null
+          ? (screenSize.height - anchorRect.top + 8.0)
+              .clamp(12.0, screenSize.height - 260.0)
+          : 72.0;
 
   return showGeneralDialog<void>(
     context: context,

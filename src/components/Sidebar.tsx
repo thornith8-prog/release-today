@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bookmark, ChevronUp, Trash2 } from 'lucide-react';
+import { ChevronUp, PanelLeftClose, PanelLeftOpen, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getTopicLabel, type TopicItem } from '../types/models';
 import { BrandLogo } from './BrandLogo';
@@ -52,9 +52,15 @@ function spawnSidebarRipple(e: React.MouseEvent<HTMLElement>) {
 
 export const AppSidebar = memo(function AppSidebar({
   currentPath,
+  collapsed = false,
+  isDrawer = false,
+  onToggleSidebar,
   onNavigate,
 }: {
   currentPath: string;
+  collapsed?: boolean;
+  isDrawer?: boolean;
+  onToggleSidebar?: () => void;
   onNavigate?: () => void;
 }) {
   const navigate = useNavigate();
@@ -74,7 +80,6 @@ export const AppSidebar = memo(function AppSidebar({
     isInTelegram,
     activeTopicId,
     setActiveTopicId,
-    savedArticles,
     showToast,
     t,
   } = useApp();
@@ -130,14 +135,15 @@ export const AppSidebar = memo(function AppSidebar({
     );
   };
 
-  const tileBase =
-    'group relative mx-2 my-0.5 flex w-[calc(100%-16px)] items-center gap-3 overflow-hidden rounded-xl px-3.5 text-left text-sm transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] cursor-pointer';
+  const tileBase = collapsed
+    ? 'group relative mx-auto my-0.5 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full text-sm transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.94] cursor-pointer'
+    : 'group relative mx-3 my-0.5 flex w-[calc(100%-24px)] items-center gap-3 overflow-hidden rounded-full px-3 text-left text-sm transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] cursor-pointer';
 
   const navItemClass = (selected: boolean, dense = false) =>
-    `${tileBase} ${dense ? 'py-2.5' : 'py-2.5'} ${
+    `${tileBase} ${collapsed ? '' : dense ? 'py-2.5' : 'py-2.5'} ${
       selected
-        ? 'bg-[var(--color-accent)]/[0.11] font-semibold text-[var(--color-badge)]'
-        : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-ink)]/[0.05] hover:text-[var(--color-ink)]'
+        ? 'bg-[var(--color-accent)]/[0.13] font-semibold text-[var(--color-badge)]'
+        : 'text-[var(--color-ink)]/85 hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)]'
     }`;
 
   const iconTone = (selected: boolean) =>
@@ -146,7 +152,7 @@ export const AppSidebar = memo(function AppSidebar({
       : 'h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:scale-[1.06] group-hover:text-[var(--color-ink)]';
 
   const activeIndicator = (selected: boolean) =>
-    selected ? (
+    selected && !collapsed ? (
       <span
         aria-hidden="true"
         className="sidebar-active-indicator absolute left-1 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-accent)]"
@@ -154,7 +160,6 @@ export const AppSidebar = memo(function AppSidebar({
     ) : null;
 
   const isHome = currentPath === '/';
-  const isSaved = currentPath === '/saved';
   const isAgent = currentPath === '/agent';
   const isForFun = currentPath === '/for-fun';
   const isMeeting = currentPath === '/meeting';
@@ -166,31 +171,108 @@ export const AppSidebar = memo(function AppSidebar({
 
   return (
     <aside className="flex h-full w-full flex-col bg-[var(--color-sidebar)]">
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-line)]/70 px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <BrandLogo className="h-8 w-8" />
-          <span className="truncate text-sm font-bold tracking-tight text-[var(--color-ink)]">
-            {t('app_name')}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            spawnSidebarRipple(e);
-            go('/');
-          }}
-          title={t('new_chat')}
-          aria-label={t('new_chat')}
-          className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-transparent text-[var(--color-muted)] transition-[transform,background-color,color,border-color] duration-150 hover:border-[var(--color-line)] hover:bg-[var(--color-card)] hover:text-[var(--color-accent)] active:scale-[0.94] cursor-pointer"
-        >
-          <NewChatIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-[1.06]" />
-        </button>
+      {/* Sidebar header: expanded shows logo + brand name on left and New Chat + close icon on right; collapsed shows clickable logo to reopen */}
+      <div
+        className={`flex h-14 shrink-0 items-center ${
+          collapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3.5'
+        }`}
+      >
+        {collapsed && !isDrawer && onToggleSidebar ? (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            title={`${t('toggle_sidebar')} (Ctrl/Cmd + B)`}
+            aria-label={t('toggle_sidebar')}
+            aria-expanded={false}
+            aria-controls="app-desktop-sidebar"
+            className="group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--color-ink)]/[0.07] active:scale-[0.94] cursor-pointer"
+          >
+            <BrandLogo className="h-7 w-7 shrink-0 transition-all duration-150 group-hover:scale-90 group-hover:opacity-0" />
+            <PanelLeftOpen
+              className="absolute h-5 w-5 scale-90 text-[var(--color-ink)] opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100"
+              strokeWidth={1.85}
+            />
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => go('/')}
+              className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-[var(--color-ink)]/[0.05] cursor-pointer"
+            >
+              <BrandLogo className="h-7 w-7 shrink-0" />
+              <span className="truncate whitespace-nowrap text-sm font-bold tracking-tight text-[var(--color-ink)]">
+                {t('app_name')}
+              </span>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  spawnSidebarRipple(e);
+                  go('/');
+                }}
+                title={t('new_chat')}
+                aria-label={t('new_chat')}
+                className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-[var(--color-muted)] transition-[transform,background-color,color] duration-150 hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-accent)] active:scale-[0.94] cursor-pointer"
+              >
+                <NewChatIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-[1.06]" />
+              </button>
+              {!isDrawer && onToggleSidebar ? (
+                <button
+                  type="button"
+                  onClick={onToggleSidebar}
+                  title={`${t('toggle_sidebar')} (Ctrl/Cmd + B)`}
+                  aria-label={t('toggle_sidebar')}
+                  aria-expanded={true}
+                  aria-controls="app-desktop-sidebar"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] active:scale-[0.94] cursor-pointer"
+                >
+                  <PanelLeftClose className="h-5 w-5" strokeWidth={1.85} />
+                </button>
+              ) : (
+                isDrawer && (
+                  <button
+                    type="button"
+                    onClick={onNavigate}
+                    title={t('close')}
+                    aria-label={t('close')}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-ink)]/[0.06] hover:text-[var(--color-ink)] cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                )
+              )}
+            </div>
+          </>
+        )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto pt-3 pb-3">
+      {/* Collapsed quick New Chat icon right under clickable logo */}
+      {collapsed && (
+        <div className="flex shrink-0 justify-center pt-1 pb-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              spawnSidebarRipple(e);
+              go('/');
+            }}
+            title={t('new_chat')}
+            aria-label={t('new_chat')}
+            className="group relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[var(--color-ink)]/[0.06] text-[var(--color-ink)]/85 transition-[transform,background-color,color] duration-150 hover:bg-[var(--color-accent)]/[0.14] hover:text-[var(--color-accent)] active:scale-[0.94] cursor-pointer"
+          >
+            <NewChatIcon className="h-5 w-5 transition-transform duration-150 group-hover:scale-[1.06]" />
+          </button>
+        </div>
+      )}
+
+      <nav className={`flex-1 overflow-y-auto overflow-x-hidden ${collapsed ? 'pt-1 pb-2' : 'pt-2 pb-3'}`}>
         {/* Primary navigation */}
         <button
           type="button"
+          title={collapsed ? t('home') : undefined}
+          aria-label={t('home')}
           onClick={(e) => {
             spawnSidebarRipple(e);
             go('/');
@@ -199,35 +281,15 @@ export const AppSidebar = memo(function AppSidebar({
         >
           {activeIndicator(isHome)}
           <HomeFeedIcon active={isHome} className={iconTone(isHome)} />
-          <span className="truncate text-[14px]">{t('home')}</span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="sidebar-saved-btn"
-          onClick={(e) => {
-            spawnSidebarRipple(e);
-            go('/saved');
-          }}
-          className={navItemClass(isSaved, true)}
-        >
-          {activeIndicator(isSaved)}
-          <Bookmark
-            className={`${iconTone(isSaved)} ${isSaved ? 'fill-current' : ''}`}
-            strokeWidth={1.75}
-          />
-          <span className="min-w-0 flex-1 truncate text-[14px]">
-            {t('saved_library')}
-          </span>
-          {savedArticles.length > 0 && (
-            <span className="shrink-0 tabular-nums text-xs font-semibold text-[var(--color-muted)]">
-              {savedArticles.length}
-            </span>
+          {!collapsed && (
+            <span className="truncate whitespace-nowrap text-[14px]">{t('home')}</span>
           )}
         </button>
 
         <button
           type="button"
+          title={collapsed ? t('agent') : undefined}
+          aria-label={t('agent')}
           onClick={(e) => {
             spawnSidebarRipple(e);
             go('/agent');
@@ -236,11 +298,15 @@ export const AppSidebar = memo(function AppSidebar({
         >
           {activeIndicator(isAgent)}
           <AgentOrbitIcon active={isAgent} className={iconTone(isAgent)} />
-          <span className="truncate text-[14px]">{t('agent')}</span>
+          {!collapsed && (
+            <span className="truncate whitespace-nowrap text-[14px]">{t('agent')}</span>
+          )}
         </button>
 
         <button
           type="button"
+          title={collapsed ? t('for_fun') : undefined}
+          aria-label={t('for_fun')}
           onClick={(e) => {
             spawnSidebarRipple(e);
             go('/for-fun');
@@ -249,13 +315,17 @@ export const AppSidebar = memo(function AppSidebar({
         >
           {activeIndicator(isForFun)}
           <ForFunVoiceIcon active={isForFun} className={iconTone(isForFun)} />
-          <span className="truncate text-[14px]">{t('for_fun')}</span>
+          {!collapsed && (
+            <span className="truncate whitespace-nowrap text-[14px]">{t('for_fun')}</span>
+          )}
         </button>
 
         {user !== null && (
           <button
             type="button"
             data-testid="sidebar-meeting-btn"
+            title={collapsed ? t('meeting') : undefined}
+            aria-label={t('meeting')}
             onClick={(e) => {
               spawnSidebarRipple(e);
               go('/meeting');
@@ -264,15 +334,17 @@ export const AppSidebar = memo(function AppSidebar({
           >
             {activeIndicator(isMeeting)}
             <MeetingWaveIcon active={isMeeting} className={iconTone(isMeeting)} />
-            <span className="truncate text-[14px]">{t('meeting')}</span>
+            {!collapsed && (
+              <span className="truncate whitespace-nowrap text-[14px]">{t('meeting')}</span>
+            )}
           </button>
         )}
 
-        {user !== null && (
+        {user !== null && !collapsed && (
           <div className="mt-2 pt-2 border-t border-[var(--color-line)]/50">
             <div className="flex items-center gap-2.5 px-5 py-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
               <RecentClockIcon className="h-4 w-4 shrink-0 text-[var(--color-muted)]" />
-              <span>{t('recent')}</span>
+              <span className="whitespace-nowrap">{t('recent')}</span>
             </div>
 
             {topicsError && topics.length === 0 && (
@@ -374,6 +446,7 @@ export const AppSidebar = memo(function AppSidebar({
         )}
 
         {/* Editorial info & legal links */}
+        {!collapsed && (
         <div className="mt-2 pt-2 border-t border-[var(--color-line)]/50">
           <button
             type="button"
@@ -455,30 +528,39 @@ export const AppSidebar = memo(function AppSidebar({
             </button>
           )}
         </div>
+        )}
 
       </nav>
 
-      {/* Bottom section: divider, theme switcher, profile, version */}
-      <div className="border-t border-[var(--color-line)]">
-        <ThemeMenuTile />
+      {/* Bottom section: theme switcher, profile, version */}
+      <div className={collapsed ? 'border-t border-[var(--color-line)]/60 py-2 flex flex-col items-center gap-1' : 'border-t border-[var(--color-line)]'}>
+        <ThemeMenuTile collapsed={collapsed} />
 
-        <div className="relative p-5">
+        <div className={collapsed ? 'relative flex justify-center py-1' : 'relative p-5'}>
           {user === null ? (
             <button
               type="button"
+              title={collapsed ? t('sign_in') : undefined}
+              aria-label={t('sign_in')}
               onClick={(e) => {
                 spawnSidebarRipple(e);
                 onNavigate?.();
                 openAuthDialog('signIn');
               }}
-              className="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-ink)]/[0.05] active:scale-[0.97] cursor-pointer"
+              className={
+                collapsed
+                  ? 'group relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-white transition-transform duration-150 hover:opacity-90 active:scale-[0.94] cursor-pointer'
+                  : 'group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-ink)]/[0.05] active:scale-[0.97] cursor-pointer'
+              }
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar)] text-white">
                 <SignInIcon className="h-[18px] w-[18px] transition-transform duration-150 group-hover:translate-x-0.5" />
               </div>
-              <span className="truncate text-sm font-semibold text-[var(--color-ink)]">
-                {t('sign_in')}
-              </span>
+              {!collapsed && (
+                <span className="truncate whitespace-nowrap text-sm font-semibold text-[var(--color-ink)]">
+                  {t('sign_in')}
+                </span>
+              )}
             </button>
           ) : (
             <>
@@ -494,11 +576,19 @@ export const AppSidebar = memo(function AppSidebar({
                 }}
                 title={t('profile_menu_label')}
                 aria-label={t('profile_menu_label')}
-                className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 active:scale-[0.97] cursor-pointer ${
-                  profileMenuOpen
-                    ? 'bg-[var(--color-ink)]/[0.08]'
-                    : 'hover:bg-[var(--color-ink)]/[0.05]'
-                }`}
+                className={
+                  collapsed
+                    ? `group relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full transition-[transform,ring] duration-150 active:scale-[0.94] cursor-pointer ${
+                        profileMenuOpen
+                          ? 'ring-2 ring-[var(--color-accent)]'
+                          : 'hover:ring-2 hover:ring-[var(--color-line)]'
+                      }`
+                    : `group relative flex w-full items-center gap-3 overflow-hidden rounded-xl p-2 text-left transition-[transform,background-color] duration-150 active:scale-[0.97] cursor-pointer ${
+                        profileMenuOpen
+                          ? 'bg-[var(--color-ink)]/[0.08]'
+                          : 'hover:bg-[var(--color-ink)]/[0.05]'
+                      }`
+                }
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-avatar)] text-lg font-medium text-white">
                   {user.avatarUrl && !avatarFailed ? (
@@ -513,21 +603,25 @@ export const AppSidebar = memo(function AppSidebar({
                     <span>{(user.name.trim()[0] ?? 'U').toUpperCase()}</span>
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-[var(--color-ink)]">
-                    {user.name}
-                  </div>
-                  {user.email && (
-                    <div className="truncate text-xs text-[var(--color-muted)]">
-                      {user.email}
+                {!collapsed && (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate whitespace-nowrap text-sm font-semibold text-[var(--color-ink)]">
+                        {user.name}
+                      </div>
+                      {user.email && (
+                        <div className="truncate whitespace-nowrap text-xs text-[var(--color-muted)]">
+                          {user.email}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-                <ChevronUp
-                  className={`h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform duration-150 group-hover:text-[var(--color-ink)] ${
-                    profileMenuOpen ? 'rotate-180 text-[var(--color-ink)]' : ''
-                  }`}
-                />
+                    <ChevronUp
+                      className={`h-4 w-4 shrink-0 text-[var(--color-muted)] transition-transform duration-150 group-hover:text-[var(--color-ink)] ${
+                        profileMenuOpen ? 'rotate-180 text-[var(--color-ink)]' : ''
+                      }`}
+                    />
+                  </>
+                )}
               </button>
 
               <ProfileMenuPopover
@@ -558,9 +652,11 @@ export const AppSidebar = memo(function AppSidebar({
           )}
         </div>
 
-        <div className="pb-1.5 text-center text-xs font-bold text-[var(--color-ink)]">
-          {t('version')}
-        </div>
+        {!collapsed && (
+          <div className="pb-1.5 text-center text-xs font-bold text-[var(--color-ink)]">
+            {t('version')}
+          </div>
+        )}
       </div>
 
       {/* Delete Topic Confirmation Modal */}

@@ -15,7 +15,6 @@ import 'screens/memory_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/not_found_screen.dart';
 import 'screens/results_screen.dart';
-import 'screens/saved_screen.dart';
 import 'screens/setting_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/telegram_support_screen.dart';
@@ -98,9 +97,6 @@ class _RootRouter extends StatelessWidget {
       case AppRouteType.home:
         page = const HomeScreen();
         showBottomSearch = true;
-        break;
-      case AppRouteType.saved:
-        page = const SavedScreen();
         break;
       case AppRouteType.more:
         page = const MoreScreen();

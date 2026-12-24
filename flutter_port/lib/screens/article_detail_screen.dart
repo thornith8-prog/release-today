@@ -10,7 +10,6 @@ import '../services/repositories.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../utils/reading_utils.dart';
-import '../widgets/article_bookmark_button.dart';
 import '../widgets/article_image.dart';
 import '../widgets/article_share_button.dart';
 import '../widgets/display_ad_slot.dart';
@@ -110,7 +109,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Top action row: Back, Reader font size, Bookmark, Share
+                      // Top action row: Back, Reader font size, Share
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -131,11 +130,6 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                               _FontSizeControl(
                                 current: state.readerFontSize,
                                 onSelect: state.setReaderFontSize,
-                              ),
-                              const SizedBox(width: 8),
-                              ArticleBookmarkButton(
-                                article: article,
-                                showLabel: true,
                               ),
                               const SizedBox(width: 8),
                               ArticleShareButton(article: article),

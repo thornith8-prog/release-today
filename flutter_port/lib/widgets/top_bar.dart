@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../core/translations.dart';
 import '../state/app_state.dart';
-import 'brand_logo.dart';
 import 'christmas_decor.dart';
 import 'pill_button.dart';
 
@@ -21,7 +20,6 @@ class TopBar extends StatelessWidget {
     final c = context.colors;
     final state = context.appState;
     final user = state.user;
-    final showSidebarBrand = isWide && state.sidebarOpen;
 
     return Stack(
       children: [
@@ -34,70 +32,25 @@ class TopBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-          // Sidebar / Drawer toggle button
-          Tooltip(
-            message: isWide ? state.t('toggle_sidebar') : state.t('menu'),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () {
-                if (isWide) {
-                  state.toggleSidebar();
-                } else {
-                  state.setMobileDrawerOpen(!state.mobileDrawerOpen);
-                }
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  isWide
-                      ? (state.sidebarOpen
-                          ? Icons.menu_open_rounded
-                          : Icons.menu_rounded)
-                      : Icons.menu_rounded,
-                  size: 21,
-                  color: c.ink,
+          // Drawer toggle button (mobile / tablet only; logo & brand live solely inside the sidebar)
+          if (!isWide)
+            Tooltip(
+              message: state.t('menu'),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => state.setMobileDrawerOpen(!state.mobileDrawerOpen),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.menu_rounded,
+                    size: 21,
+                    color: c.ink,
+                  ),
                 ),
               ),
             ),
-          ),
-
-          if (!showSidebarBrand) ...[
-            const SizedBox(width: 6),
-            InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: state.goHome,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const BrandLogo(size: 28),
-                    if (isWide) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        state.t('app_name'),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                    ],
-                    if (state.christmasTheme) ...[
-                      const SizedBox(width: 6),
-                      const ChristmasHollyMark(size: 16),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
 
           const Spacer(),
 

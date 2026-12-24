@@ -15,9 +15,11 @@ class AppSidebar extends StatefulWidget {
   const AppSidebar({
     super.key,
     this.isDrawer = false,
+    this.collapsed = false,
   });
 
   final bool isDrawer;
+  final bool collapsed;
 
   @override
   State<AppSidebar> createState() => _AppSidebarState();
@@ -104,112 +106,192 @@ class _AppSidebarState extends State<AppSidebar> {
     final isUnlockedSignedIn =
         state.isAuthenticated && !state.mustChangePassword;
 
+    final isCollapsed = widget.collapsed && !widget.isDrawer;
+
     return RepaintBoundary(
       child: Container(
-        width: 280,
-      decoration: BoxDecoration(
         color: c.sidebar,
-        border: Border(right: BorderSide(color: c.line)),
-      ),
-      child: SafeArea(
-        right: false,
-        child: Column(
-          children: [
-            // Sidebar header
-            Container(
-              height: 58,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: c.line)),
-              ),
-              child: Row(
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: state.goHome,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      child: Row(
+        child: SafeArea(
+          right: false,
+          child: Column(
+            children: [
+              // Sidebar header: expanded shows logo + brand name on left and New Chat + close icon on right;
+              // collapsed shows clickable logo to reopen the sidebar
+              Container(
+                height: 58,
+                padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 8 : 14),
+                child: isCollapsed
+                    ? Center(
+                        child: _CollapsedLogoToggle(
+                          tooltip: state.t('toggle_sidebar'),
+                          onTap: state.toggleSidebar,
+                        ),
+                      )
+                    : Row(
                         children: [
-                          const BrandLogo(size: 28),
-                          const SizedBox(width: 8),
-                          Text(
-                            state.t('app_name'),
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: c.ink,
-                              letterSpacing: -0.2,
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: state.goHome,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const BrandLogo(size: 28),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        state.t('app_name'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: c.ink,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
+                          Tooltip(
+                            message: state.t('new_chat'),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: state.goHome,
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.edit_square,
+                                  size: 17,
+                                  color: c.muted,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          if (!widget.isDrawer)
+                            Tooltip(
+                              message: state.t('toggle_sidebar'),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: state.toggleSidebar,
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.menu_open_rounded,
+                                    size: 20,
+                                    color: c.muted,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => state.setMobileDrawerOpen(false),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 19,
+                                  color: c.muted,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Tooltip(
-                    message: state.t('new_chat'),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: state.goHome,
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: c.field,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: c.line),
-                        ),
-                        child: Icon(
-                          Icons.edit_square,
-                          size: 16,
-                          color: c.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (widget.isDrawer) ...[
-                    const SizedBox(width: 6),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => state.setMobileDrawerOpen(false),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        child:
-                            Icon(Icons.close_rounded, size: 19, color: c.muted),
-                      ),
-                    ),
-                  ],
-                ],
               ),
-            ),
 
-            // Scrollable navigation body
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+              if (isCollapsed) ...[
+                // Collapsed quick New Chat icon right under clickable logo
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: Center(
+                    child: Tooltip(
+                      message: state.t('new_chat'),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: state.goHome,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: c.field,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.edit_square,
+                            size: 18,
+                            color: c.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Scrollable icon rail
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    children: [
+                      _RailIconButton(
+                        icon: Icons.home_outlined,
+                        tooltip: state.t('home'),
+                        isActive: route.type == AppRouteType.home,
+                        onTap: state.goHome,
+                      ),
+                      const SizedBox(height: 4),
+                      _RailIconButton(
+                        icon: Icons.auto_awesome_outlined,
+                        tooltip: state.t('agent'),
+                        isActive: route.type == AppRouteType.agent,
+                        onTap: () => state.openPage(AppRouteType.agent),
+                      ),
+                      const SizedBox(height: 4),
+                      _RailIconButton(
+                        icon: Icons.graphic_eq_rounded,
+                        tooltip: state.t('for_fun'),
+                        isActive: route.type == AppRouteType.forFun,
+                        onTap: () => state.openPage(AppRouteType.forFun),
+                      ),
+                      if (isUnlockedSignedIn) ...[
+                        const SizedBox(height: 4),
+                        _RailIconButton(
+                          icon: Icons.mic_none_rounded,
+                          tooltip: state.t('meeting'),
+                          isActive: route.type == AppRouteType.meeting,
+                          onTap: () => state.openPage(AppRouteType.meeting),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ] else
+                // Expanded scrollable navigation body
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 14),
                 children: [
                   AnimatedSidebarTile(
                     label: state.t('home'),
                     icon: Icons.home_outlined,
                     isActive: route.type == AppRouteType.home,
                     onTap: state.goHome,
-                  ),
-                  const SizedBox(height: 2),
-                  AnimatedSidebarTile(
-                    label: state.savedArticles.isNotEmpty
-                        ? '${state.t('saved_library')} (${state.savedArticles.length})'
-                        : state.t('saved_library'),
-                    icon: route.type == AppRouteType.saved
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    isActive: route.type == AppRouteType.saved,
-                    onTap: () => state.openPage(AppRouteType.saved),
                   ),
                   const SizedBox(height: 2),
                   AnimatedSidebarTile(
@@ -402,116 +484,163 @@ class _AppSidebarState extends State<AppSidebar> {
 
             // Footer: theme selector + user / sign-in + version
             Container(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+              padding: isCollapsed
+                  ? const EdgeInsets.symmetric(vertical: 10)
+                  : const EdgeInsets.fromLTRB(10, 10, 10, 12),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: c.line)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const ThemeMenuTile(),
-                  const SizedBox(height: 10),
-                  if (user == null)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () =>
-                          state.openAuthDialog(mode: AuthDialogMode.signIn),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.login_rounded,
-                              size: 17,
-                              color: c.onAccent,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              state.t('sign_in'),
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.onAccent,
+                  ThemeMenuTile(collapsed: isCollapsed),
+                  const SizedBox(height: 8),
+                  if (isCollapsed)
+                    Center(
+                      child: user == null
+                          ? Tooltip(
+                              message: state.t('sign_in'),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: () => state.openAuthDialog(
+                                  mode: AuthDialogMode.signIn,
+                                ),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: c.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.login_rounded,
+                                    size: 18,
+                                    color: c.onAccent,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Tooltip(
+                              message: state.t('profile_menu_label'),
+                              child: InkWell(
+                                key: _profileAnchorKey,
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: () =>
+                                    _openProfileMenu(context, state, user),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: _SidebarAvatar(
+                                    name: user.name,
+                                    avatarUrl: user.avatarUrl,
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
                     )
-                  else
-                    InkWell(
-                      key: _profileAnchorKey,
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _openProfileMenu(context, state, user),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                  else ...[
+                    if (user == null)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () =>
+                            state.openAuthDialog(mode: AuthDialogMode.signIn),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.accent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.login_rounded,
+                                size: 17,
+                                color: c.onAccent,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                state.t('sign_in'),
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.onAccent,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: c.field,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: c.line),
-                        ),
-                        child: Row(
-                          children: [
-                            _SidebarAvatar(
-                              name: user.name,
-                              avatarUrl: user.avatarUrl,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    user.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: c.ink,
-                                    ),
-                                  ),
-                                  if (user.email != null &&
-                                      user.email!.isNotEmpty)
+                      )
+                    else
+                      InkWell(
+                        key: _profileAnchorKey,
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _openProfileMenu(context, state, user),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.field,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Row(
+                            children: [
+                              _SidebarAvatar(
+                                name: user.name,
+                                avatarUrl: user.avatarUrl,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      user.email!,
+                                      user.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        color: c.muted,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: c.ink,
                                       ),
                                     ),
-                                ],
+                                    if (user.email != null &&
+                                        user.email!.isNotEmpty)
+                                      Text(
+                                        user.email!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: c.muted,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Icon(
-                              Icons.unfold_more_rounded,
-                              size: 18,
-                              color: c.muted,
-                            ),
-                          ],
+                              Icon(
+                                Icons.unfold_more_rounded,
+                                size: 18,
+                                color: c.muted,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        state.t('version'),
+                        style: TextStyle(fontSize: 11, color: c.muted),
+                      ),
                     ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: Text(
-                      state.t('version'),
-                      style: TextStyle(fontSize: 11, color: c.muted),
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -519,6 +648,106 @@ class _AppSidebarState extends State<AppSidebar> {
         ),
       ),
     ),
+    );
+  }
+}
+
+class _CollapsedLogoToggle extends StatefulWidget {
+  const _CollapsedLogoToggle({
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  State<_CollapsedLogoToggle> createState() => _CollapsedLogoToggleState();
+}
+
+class _CollapsedLogoToggleState extends State<_CollapsedLogoToggle> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Tooltip(
+        message: widget.tooltip,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: _hovered ? c.field : Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              child: _hovered
+                  ? Icon(
+                      Icons.menu_rounded,
+                      key: const ValueKey('open-icon'),
+                      size: 20,
+                      color: c.ink,
+                    )
+                  : const BrandLogo(
+                      key: ValueKey('brand-logo'),
+                      size: 28,
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RailIconButton extends StatelessWidget {
+  const _RailIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isActive ? c.accentSoft : Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              icon,
+              size: 20,
+              color: isActive ? c.accent : c.muted,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

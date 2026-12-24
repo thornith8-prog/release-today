@@ -1,9 +1,7 @@
 import { memo, useEffect, useState } from 'react';
-import { useApp } from '../context/AppContext';
 import { trackOutboundArticle } from '../core/analytics';
 import { NewsRepository } from '../services/repositories';
 import type { ArticleData } from '../types/models';
-import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 import { ArticleImage } from './ArticleImage';
 import { ArticleShareButton } from './ArticleShareButton';
 
@@ -107,7 +105,6 @@ export const ResultTile = memo(function ResultTile({
   priority?: boolean;
   searchQuery?: string;
 }) {
-  const { recordArticleRead } = useApp();
   const title = article.title ?? '';
   const imageUrl = article.imageUrl ?? '';
   const summary = article.summary ?? '';
@@ -121,7 +118,6 @@ export const ResultTile = memo(function ResultTile({
     try {
       const uri = new URL(raw);
       if (uri.protocol === 'http:' || uri.protocol === 'https:') {
-        recordArticleRead(article);
         trackOutboundArticle(article.id, article.source, uri.toString());
         void NewsRepository.trackClick(
           article.id,
@@ -176,7 +172,6 @@ export const ResultTile = memo(function ResultTile({
             </h3>
 
             <div className="flex shrink-0 items-center gap-1.5 -mt-0.5">
-              <ArticleBookmarkButton article={article} />
               <ArticleShareButton article={article} align="right" />
             </div>
           </div>

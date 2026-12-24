@@ -45,6 +45,13 @@ export function ProfileMenuPopover({
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
+    if (rect.width < 120) {
+      const desiredWidth = Math.min(256, viewportWidth - rect.right - 22);
+      const left = Math.max(12, Math.min(rect.right + 10, viewportWidth - desiredWidth - 12));
+      const bottom = Math.max(12, window.innerHeight - rect.bottom);
+      setPosition({ left, bottom, width: Math.max(220, desiredWidth) });
+      return;
+    }
     const desiredWidth = Math.min(Math.max(rect.width + 16, 256), viewportWidth - 24);
     const left = Math.max(12, Math.min(rect.left - 8, viewportWidth - desiredWidth - 12));
     const bottom = Math.max(12, window.innerHeight - rect.top + 8);

@@ -127,21 +127,23 @@ class AppShell extends StatelessWidget {
                     const Positioned.fill(child: ChristmasCanvasBackdrop()),
                   Row(
                     children: [
-                      // Collapsible desktop sidebar matching React AnimatedContainer 280 <-> 0 (300ms Cubic(0.2, 0, 0, 1))
+                      // Gemini-style collapsible desktop sidebar (280 <-> 68 icon rail)
                       if (isWide)
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
+                          duration: const Duration(milliseconds: 280),
                           curve: const Cubic(0.2, 0, 0, 1),
-                          width: state.sidebarOpen ? 280 : 0,
+                          width: state.sidebarOpen ? 280 : 68,
+                          decoration: BoxDecoration(
+                            color: c.sidebar,
+                            border: Border(right: BorderSide(color: c.line)),
+                          ),
                           child: ClipRect(
-                            child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 220),
-                              opacity: state.sidebarOpen ? 1.0 : 0.0,
-                              child: const OverflowBox(
-                                alignment: Alignment.topLeft,
-                                minWidth: 280,
-                                maxWidth: 280,
-                                child: AppSidebar(),
+                            child: OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minWidth: state.sidebarOpen ? 280 : 68,
+                              maxWidth: state.sidebarOpen ? 280 : 68,
+                              child: AppSidebar(
+                                collapsed: !state.sidebarOpen,
                               ),
                             ),
                           ),

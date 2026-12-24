@@ -14,7 +14,7 @@ import {
   AppPrefsStorage,
   AuthStorage,
   FeedCacheStorage,
-  ReadingLibraryStorage,
+  ProfileStorage,
   SettingsStorage,
   type ThemePreference,
 } from '../core/storage';
@@ -22,6 +22,7 @@ import { type LanguageCode, translate } from '../core/translations';
 import { apiClient } from '../services/apiClient';
 import {
   AdsRepository,
+  ApiException,
   AuthRepository,
   NewsRepository,
   ProfileRepository,
@@ -49,15 +50,7 @@ import {
   parseTelegramAuthResultFromUrl,
   stripTelegramAuthResultFromUrl,
 } from '../utils/oauthUtils';
-import {
-  type ReaderFontSize,
-  type ReadingHistoryEntry,
-  type SavedArticleEntry,
-  isArticleInSavedList,
-  recordReadingHistoryEntry,
-  removeReadingHistoryEntry,
-  toggleSavedArticleEntry,
-} from '../utils/readingUtils';
+import type { ReaderFontSize } from '../utils/readingUtils';
 import { detectBrowserRegionLanguage, parseRegionResponse } from '../utils/regionUtils';
 
 export type AuthDialogMode = 'signIn' | 'signUp' | 'verifyCode';
@@ -125,15 +118,6 @@ interface AppContextValue {
   readerFontSize: ReaderFontSize;
   setReaderFontSize: (size: ReaderFontSize) => void;
 
-  // Reading library (Saved bookmarks & Reading history)
-  savedArticles: SavedArticleEntry[];
-  readingHistory: ReadingHistoryEntry[];
-  isArticleSaved: (article: ArticleData) => boolean;
-  toggleSaveArticle: (article: ArticleData) => boolean;
-  recordArticleRead: (article: ArticleData) => void;
-  removeHistoryItem: (article: ArticleData) => void;
-  clearReadingHistory: () => void;
-
   // Sidebar & Navigation
   sidebarOpen: boolean;
   toggleSidebar: () => void;
@@ -171,6 +155,14 @@ interface AppContextValue {
   ) => Promise<AuthActionResult & { signedIn: boolean }>;
   resendVerificationOtp: (email: string) => Promise<string>;
   syncUserProfile: (profile: UserProfile) => void;
+  userProfile: UserProfile | null;
+  profileLoading: boolean;
+  profileMissing: boolean;
+  profileError: string | null;
+  refreshUserProfile: (options?: {
+    force?: boolean;
+    expectedUserId?: string;
+  }) => Promise<UserProfile | null>;
   logout: () => void;
 
   // Topics
@@ -326,9 +318,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Sidebar
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    AppPrefsStorage.getSidebarOpen(),
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const toggleSidebar = useCallback(() => setSidebarOpen((prev) => !prev), []);
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      AppPrefsStorage.setSidebarOpen(next);
+      return next;
+    });
+  }, []);
 
   // User session
   const [user, setUser] = useState<AppUser | null>(() => {
@@ -359,66 +359,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => !Boolean(AuthStorage.accessToken && AuthStorage.user),
   );
   const [pendingTempPassword, setPendingTempPassword] = useState<string>('');
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
+    const hasToken = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken);
+    if (!hasToken) return null;
+    return ProfileStorage.get(AuthStorage.user?.userId);
+  });
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
+  const [profileMissing, setProfileMissing] = useState<boolean>(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
-
-  // Saved bookmarks & reading history (scoped per userId / guest)
-  const [savedArticles, setSavedArticles] = useState<SavedArticleEntry[]>(() =>
-    ReadingLibraryStorage.getSavedArticles(user?.userId ?? null),
-  );
-  const [readingHistory, setReadingHistory] = useState<ReadingHistoryEntry[]>(() =>
-    ReadingLibraryStorage.getReadingHistory(user?.userId ?? null),
-  );
-
-  useEffect(() => {
-    const scopeId = user?.userId ?? null;
-    setSavedArticles(ReadingLibraryStorage.getSavedArticles(scopeId));
-    setReadingHistory(ReadingLibraryStorage.getReadingHistory(scopeId));
-  }, [user?.userId]);
-
-  const isArticleSaved = useCallback(
-    (article: ArticleData) => isArticleInSavedList(savedArticles, article),
-    [savedArticles],
-  );
-
-  const toggleSaveArticle = useCallback(
-    (article: ArticleData): boolean => {
-      const willSave = !isArticleInSavedList(savedArticles, article);
-      setSavedArticles((prev) => {
-        const res = toggleSavedArticleEntry(prev, article);
-        ReadingLibraryStorage.saveSavedArticles(res.items, user?.userId ?? null);
-        return res.items;
-      });
-      return willSave;
-    },
-    [savedArticles, user?.userId],
-  );
-
-  const recordArticleRead = useCallback(
-    (article: ArticleData) => {
-      setReadingHistory((prev) => {
-        const next = recordReadingHistoryEntry(prev, article);
-        ReadingLibraryStorage.saveReadingHistory(next, user?.userId ?? null);
-        return next;
-      });
-    },
-    [user?.userId],
-  );
-
-  const removeHistoryItem = useCallback(
-    (article: ArticleData) => {
-      setReadingHistory((prev) => {
-        const next = removeReadingHistoryEntry(prev, article);
-        ReadingLibraryStorage.saveReadingHistory(next, user?.userId ?? null);
-        return next;
-      });
-    },
-    [user?.userId],
-  );
-
-  const clearReadingHistory = useCallback(() => {
-    setReadingHistory([]);
-    ReadingLibraryStorage.saveReadingHistory([], user?.userId ?? null);
-  }, [user?.userId]);
   const clearSessionExpiredNotice = useCallback(() => setSessionExpiredNotice(null), []);
 
   useEffect(() => {
@@ -503,6 +452,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const hydratedProfileUserRef = useRef<string | null>(null);
+  const verifiedSessionTokenRef = useRef<string | null>(null);
+  const profileGenerationRef = useRef<number>(0);
+  const profileInFlightRef = useRef<{ uid: string; promise: Promise<UserProfile | null> } | null>(
+    null,
+  );
+  const userProfileRef = useRef<UserProfile | null>(userProfile);
+  userProfileRef.current = userProfile;
+  const profileMissingRef = useRef<boolean>(profileMissing);
+  profileMissingRef.current = profileMissing;
+
   const syncUserProfile = useCallback((profile: UserProfile) => {
     const existing = AuthStorage.user;
     const summary = {
@@ -516,6 +476,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lastName: profile.lastName ?? undefined,
       avatarUrl: profile.avatarUrl ?? undefined,
     };
+    const scopedId = summary.userId || existing?.userId || summary.email || 'signed-in';
+    ProfileStorage.save(profile, summary.userId || existing?.userId);
+    hydratedProfileUserRef.current = scopedId;
+    setUserProfile(profile);
+    setProfileMissing(false);
+    setProfileError(null);
     AuthStorage.saveUser(summary);
     setUser((prev) => {
       const next = {
@@ -541,8 +507,69 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const hydratedProfileUserRef = useRef<string | null>(null);
-  const verifiedSessionTokenRef = useRef<string | null>(null);
+  const refreshUserProfile = useCallback(
+    async (options?: { force?: boolean; expectedUserId?: string }): Promise<UserProfile | null> => {
+      const hasSession = Boolean(AuthStorage.accessToken || AuthStorage.refreshToken);
+      if (!hasSession) return null;
+
+      const uid =
+        options?.expectedUserId ||
+        AuthStorage.user?.userId ||
+        userRef.current?.userId ||
+        AuthStorage.user?.email ||
+        userRef.current?.email ||
+        'signed-in';
+
+      if (
+        !options?.force &&
+        hydratedProfileUserRef.current === uid &&
+        (userProfileRef.current !== null || profileMissingRef.current)
+      ) {
+        return userProfileRef.current;
+      }
+
+      if (profileInFlightRef.current && profileInFlightRef.current.uid === uid) {
+        return profileInFlightRef.current.promise;
+      }
+
+      const generation = profileGenerationRef.current;
+      setProfileLoading(true);
+      setProfileError(null);
+
+      const promise = ProfileRepository.get()
+        .then((profile) => {
+          if (generation !== profileGenerationRef.current) return null;
+          syncUserProfile(profile);
+          return profile;
+        })
+        .catch((err) => {
+          if (generation !== profileGenerationRef.current) return null;
+          if (err instanceof ApiException && err.statusCode === 404) {
+            hydratedProfileUserRef.current = uid;
+            ProfileStorage.clear(options?.expectedUserId || AuthStorage.user?.userId);
+            setUserProfile(null);
+            setProfileMissing(true);
+            setProfileError(null);
+            return null;
+          }
+          const msg = err instanceof Error ? err.message.trim() : '';
+          setProfileError(msg || t('profile_load_failed'));
+          return null;
+        })
+        .finally(() => {
+          if (profileInFlightRef.current?.uid === uid && generation === profileGenerationRef.current) {
+            profileInFlightRef.current = null;
+          }
+          if (generation === profileGenerationRef.current) {
+            setProfileLoading(false);
+          }
+        });
+
+      profileInFlightRef.current = { uid, promise };
+      return promise;
+    },
+    [syncUserProfile, t],
+  );
 
   const activatePasswordChangeGate = useCallback(() => {
     apiClient.setMustChangePassword(true);
@@ -631,19 +658,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loadTopics();
       const uid = user?.userId || user?.email || 'signed-in';
       if (hydratedProfileUserRef.current !== uid) {
-        hydratedProfileUserRef.current = uid;
-        ProfileRepository.get()
-          .then((profile) => {
-            syncUserProfile(profile);
-          })
-          .catch(() => {
-            // Silently ignore if profile record does not exist yet
-          });
+        const cached = ProfileStorage.get(user?.userId);
+        if (cached && userProfileRef.current?.userId !== cached.userId) {
+          setUserProfile(cached);
+        }
+        void refreshUserProfile({ expectedUserId: user?.userId });
       }
     } else if (!hasSession) {
       hydratedProfileUserRef.current = null;
     }
-  }, [loadTopics, mustChangePassword, sessionVerified, syncUserProfile, user]);
+  }, [loadTopics, mustChangePassword, refreshUserProfile, sessionVerified, user]);
 
   // Auth methods
   const applyAuthTokenResult = useCallback(
@@ -671,14 +695,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AuthStorage.saveUser(userSummary);
       verifiedSessionTokenRef.current = tokenResult.accessToken;
       hydratedProfileUserRef.current = null;
+      profileGenerationRef.current += 1;
+      profileInFlightRef.current = null;
       setSessionVerified(true);
       setSessionExpiredNotice(null);
       setMustChangePassword(requiresChange);
       setPendingTempPassword(requiresChange ? (tempPassword ?? '') : '');
+      setProfileMissing(false);
+      setProfileError(null);
       if (requiresChange) {
         setProfileDialogOpen(false);
+        setUserProfile(null);
+        setProfileLoading(false);
         setTopics([]);
         setTopicsError(null);
+      } else {
+        const cachedProfile = ProfileStorage.get(userSummary.userId);
+        setUserProfile(cachedProfile);
       }
       setUser({
         name: getAuthDisplayName(userSummary),
@@ -689,13 +722,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         mustChangePassword: requiresChange,
         avatarUrl: userSummary.avatarUrl,
       });
+      if (!requiresChange) {
+        void refreshUserProfile({ force: true, expectedUserId: userSummary.userId });
+      }
       return {
         ...tokenResult,
         mustChangePassword: requiresChange,
         user: userSummary,
       };
     },
-    [],
+    [refreshUserProfile],
   );
 
   const loginWithEmail = useCallback(
@@ -835,16 +871,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     topicsRequestIdRef.current += 1;
     verifiedSessionTokenRef.current = null;
     hydratedProfileUserRef.current = null;
+    profileGenerationRef.current += 1;
+    profileInFlightRef.current = null;
     apiClient.setAuthToken(null);
     apiClient.setMustChangePassword(false);
     setMustChangePassword(false);
     setPendingTempPassword('');
     setActiveTopicId(null);
     setProfileDialogOpen(false);
+    setUserProfile(null);
+    setProfileLoading(false);
+    setProfileMissing(false);
+    setProfileError(null);
     setTopics([]);
     setTopicsError(null);
     setTopicsHasMore(false);
     setSessionExpiredNotice(null);
+    ProfileStorage.clear();
     AuthStorage.clear();
     setUser(null);
     if (location.pathname.startsWith('/topics/')) {
@@ -1323,16 +1366,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (topicsRef.current.length === 0 || topicsErrorRef.current) {
         void loadTopics();
       }
-      if (!hydratedProfileUserRef.current) {
-        void ProfileRepository.get()
-          .then((profile) => {
-            hydratedProfileUserRef.current =
-              userRef.current?.userId || userRef.current?.email || 'signed-in';
-            syncUserProfile(profile);
-          })
-          .catch(() => {
-            // Silently ignore if profile record does not exist yet
-          });
+      if (!userProfileRef.current && !profileMissingRef.current) {
+        void refreshUserProfile({ expectedUserId: userRef.current?.userId });
       }
     }
   }, [
@@ -1342,7 +1377,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     mustChangePassword,
     onlineRecoveryCount,
     refreshAdsConfig,
-    syncUserProfile,
+    refreshUserProfile,
   ]);
 
   // Telegram Mini App detection
@@ -1535,13 +1570,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setChristmasTheme,
       readerFontSize,
       setReaderFontSize,
-      savedArticles,
-      readingHistory,
-      isArticleSaved,
-      toggleSaveArticle,
-      recordArticleRead,
-      removeHistoryItem,
-      clearReadingHistory,
       sidebarOpen,
       toggleSidebar,
       mobileDrawerOpen,
@@ -1563,6 +1591,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       verifyEmailOtp,
       resendVerificationOtp,
       syncUserProfile,
+      userProfile,
+      profileLoading,
+      profileMissing,
+      profileError,
+      refreshUserProfile,
       logout,
       topics,
       topicsLoadingMore,
@@ -1614,13 +1647,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setChristmasTheme,
       readerFontSize,
       setReaderFontSize,
-      savedArticles,
-      readingHistory,
-      isArticleSaved,
-      toggleSaveArticle,
-      recordArticleRead,
-      removeHistoryItem,
-      clearReadingHistory,
       sidebarOpen,
       toggleSidebar,
       mobileDrawerOpen,
@@ -1640,6 +1666,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       verifyEmailOtp,
       resendVerificationOtp,
       syncUserProfile,
+      userProfile,
+      profileLoading,
+      profileMissing,
+      profileError,
+      refreshUserProfile,
       logout,
       topics,
       topicsLoadingMore,

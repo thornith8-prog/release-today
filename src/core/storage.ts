@@ -5,19 +5,16 @@ import type {
   PartnerItem,
   PublicAdsConfig,
   SettingItem,
+  UserProfile,
 } from '../types/models';
-import { parseAuthUserSummary, parseSetting } from '../types/models';
+import { parseAuthUserSummary, parseSetting, parseUserProfile } from '../types/models';
 import {
   type ParsedCacheEntry,
   parseCacheEnvelope,
   serializeCacheEnvelope,
 } from '../utils/cacheUtils';
 import type { PendingOAuthRequest } from '../utils/oauthUtils';
-import type {
-  ReaderFontSize,
-  ReadingHistoryEntry,
-  SavedArticleEntry,
-} from '../utils/readingUtils';
+import type { ReaderFontSize } from '../utils/readingUtils';
 import { detectBrowserRegionLanguage } from '../utils/regionUtils';
 
 const memoryFallback = new Map<string, string>();
@@ -64,13 +61,13 @@ const KEYS = {
   themeMode: 'app.theme_mode',
   christmasTheme: 'app.christmas_theme.v1',
   readerFontSize: 'app.reader_font_size.v1',
-  savedArticles: 'library.saved_articles.v1',
-  readingHistory: 'library.reading_history.v1',
+  sidebarOpen: 'app.sidebar_open.v1',
   settingsCache: 'settings.cache.v1',
   homeArticlesCache: 'feed.home_articles.v1',
   moreArticlesCache: 'feed.more_articles.v1',
   partnersCache: 'feed.partners.v1',
   anonAdsCache: 'feed.anon_ads.v1',
+  profileCache: 'auth.profile_cache.v1',
 };
 
 export const AuthStorage = {
@@ -200,6 +197,82 @@ export const AuthStorage = {
   },
 };
 
+function getProfileCacheKey(userId?: string | null): string | null {
+  const trimmed = typeof userId === 'string' ? userId.trim() : '';
+  if (!trimmed) return null;
+  return `${KEYS.profileCache}.${trimmed}`;
+}
+
+export const ProfileStorage = {
+  get(userId?: string | null): UserProfile | null {
+    const key = getProfileCacheKey(userId);
+    if (!key) return null;
+    const raw = readRaw(key);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (!parsed || typeof parsed !== 'object') return null;
+      const profile = parseUserProfile(parsed);
+      if (!profile.userId && !profile.email && !profile.username) return null;
+      return profile;
+    } catch {
+      return null;
+    }
+  },
+
+  save(profile: UserProfile, userId?: string | null): void {
+    const key = getProfileCacheKey(userId ?? profile.userId);
+    if (!key) return;
+    writeRaw(
+      key,
+      JSON.stringify({
+        id: profile.id,
+        user_id: profile.userId,
+        username: profile.username,
+        email: profile.email,
+        role: profile.role,
+        roles: profile.roles,
+        permissions: profile.permissions,
+        can_access_admin_portal: profile.canAccessAdminPortal,
+        is_active: profile.isActive,
+        is_verified: profile.isVerified,
+        first_name: profile.firstName,
+        last_name: profile.lastName,
+        phone_number: profile.phoneNumber,
+        bio: profile.bio,
+        avatar_url: profile.avatarUrl,
+        preferences: profile.preferences,
+        created_at: profile.createdAt,
+        updated_at: profile.updatedAt,
+      }),
+    );
+  },
+
+  clear(userId?: string | null): void {
+    const key = getProfileCacheKey(userId);
+    if (key) {
+      removeRaw(key);
+      return;
+    }
+    const prefix = `${KEYS.profileCache}.`;
+    for (const k of Array.from(memoryFallback.keys())) {
+      if (k.startsWith(prefix)) memoryFallback.delete(k);
+    }
+    try {
+      const toRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith(prefix)) toRemove.push(k);
+      }
+      for (const k of toRemove) {
+        window.localStorage.removeItem(k);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  },
+};
+
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export const AppPrefsStorage = {
@@ -249,6 +322,14 @@ export const AppPrefsStorage = {
   },
   setReaderFontSize(size: ReaderFontSize): void {
     writeRaw(KEYS.readerFontSize, size);
+  },
+  getSidebarOpen(): boolean {
+    const val = readRaw(KEYS.sidebarOpen);
+    if (val === 'false' || val === '0') return false;
+    return true;
+  },
+  setSidebarOpen(open: boolean): void {
+    writeRaw(KEYS.sidebarOpen, open ? 'true' : 'false');
   },
 };
 
@@ -473,55 +554,5 @@ export const FeedCacheStorage = {
 
   saveAnonAdsConfig(config: PublicAdsConfig): void {
     writeRaw(KEYS.anonAdsCache, serializeCacheEnvelope(config));
-  },
-};
-
-export const ReadingLibraryStorage = {
-  getSavedArticles(userId?: string | null): SavedArticleEntry[] {
-    const scope = normalizeFeedScope(userId);
-    const raw = readRaw(`${KEYS.savedArticles}.${scope}`);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter(
-        (item): item is SavedArticleEntry =>
-          Boolean(item) &&
-          typeof item === 'object' &&
-          Boolean((item as SavedArticleEntry).article) &&
-          typeof (item as SavedArticleEntry).savedAt === 'number',
-      );
-    } catch {
-      return [];
-    }
-  },
-
-  saveSavedArticles(items: SavedArticleEntry[], userId?: string | null): void {
-    const scope = normalizeFeedScope(userId);
-    writeRaw(`${KEYS.savedArticles}.${scope}`, JSON.stringify(items));
-  },
-
-  getReadingHistory(userId?: string | null): ReadingHistoryEntry[] {
-    const scope = normalizeFeedScope(userId);
-    const raw = readRaw(`${KEYS.readingHistory}.${scope}`);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter(
-        (item): item is ReadingHistoryEntry =>
-          Boolean(item) &&
-          typeof item === 'object' &&
-          Boolean((item as ReadingHistoryEntry).article) &&
-          typeof (item as ReadingHistoryEntry).readAt === 'number',
-      );
-    } catch {
-      return [];
-    }
-  },
-
-  saveReadingHistory(items: ReadingHistoryEntry[], userId?: string | null): void {
-    const scope = normalizeFeedScope(userId);
-    writeRaw(`${KEYS.readingHistory}.${scope}`, JSON.stringify(items));
   },
 };

@@ -361,17 +361,17 @@ class _AnimatedDrawerOverlayState extends State<AnimatedDrawerOverlay>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 240),
-      reverseDuration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 280),
+      reverseDuration: const Duration(milliseconds: 220),
       value: widget.isOpen ? 1.0 : 0.0,
     );
     _backdropOpacity = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOut,
+      curve: const Cubic(0.2, 0, 0, 1),
     );
     _panelSlide = CurvedAnimation(
       parent: _controller,
-      curve: const Cubic(0.16, 1, 0.3, 1),
+      curve: const Cubic(0.2, 0, 0, 1),
     );
   }
 

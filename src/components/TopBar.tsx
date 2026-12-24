@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Mail, Menu, PanelLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Mail, Menu } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { LanguageCode } from '../core/translations';
-import { BrandLogo } from './BrandLogo';
-import { ChristmasHollyMark } from './ChristmasDecor';
 import { PillButton } from './PillButton';
 
 export function TopBar({
@@ -14,15 +11,14 @@ export function TopBar({
   onMenu: () => void;
   wide: boolean;
 }) {
-  const navigate = useNavigate();
   const {
     user,
     language,
     setLanguage,
-    setActiveTopicId,
     openAuthDialog,
     openContactDialog,
     openProfileDialog,
+    mobileDrawerOpen,
     christmasTheme,
     t,
   } = useApp();
@@ -46,33 +42,18 @@ export function TopBar({
         />
       )}
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          onClick={onMenu}
-          title={wide ? t('toggle_sidebar') : t('menu')}
-          aria-label={wide ? t('toggle_sidebar') : t('menu')}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
-        >
-          {wide ? (
-            <PanelLeft className="h-5 w-5" />
-          ) : (
+        {!wide && (
+          <button
+            type="button"
+            onClick={onMenu}
+            title={t('menu')}
+            aria-label={t('menu')}
+            aria-expanded={mobileDrawerOpen}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
+          >
             <Menu className="h-5 w-5" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTopicId(null);
-            navigate('/');
-          }}
-          aria-label={t('app_name')}
-          className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[15px] sm:text-base font-semibold tracking-tight text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer"
-        >
-          <BrandLogo className="h-7 w-7 shrink-0" />
-          <span className="hidden truncate sm:inline">{t('app_name')}</span>
-          {christmasTheme && <ChristmasHollyMark className="h-4 w-4" />}
-        </button>
+          </button>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">

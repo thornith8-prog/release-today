@@ -627,30 +627,6 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'setting_policies_title': 'Editorial Standards & Policies',
     'setting_policies_desc':
         'Review how Release Today verifies newsrooms, protects reader privacy, and attributes original publishers.',
-    'saved_library': 'Saved & History',
-    'saved_tab': 'Saved',
-    'history_tab': 'History',
-    'saved_library_subtitle':
-        'Keep your bookmarked stories and review recently read articles across Release Today.',
-    'save_article': 'Save article',
-    'unsave_article': 'Remove bookmark',
-    'article_saved_toast': 'Saved to bookmarks',
-    'article_unsaved_toast': 'Removed from bookmarks',
-    'saved_empty_title': 'No saved articles yet',
-    'saved_empty_desc':
-        'Tap the bookmark icon on any story card or article page to save it for later reading.',
-    'history_empty_title': 'No reading history yet',
-    'history_empty_desc':
-        'Stories you open on Release Today will appear here so you can easily revisit them.',
-    'saved_filter_placeholder': 'Filter saved stories or history…',
-    'clear_history': 'Clear history',
-    'clear_history_confirm_title': 'Clear reading history?',
-    'clear_history_confirm_desc':
-        'This removes your local list of recently read articles on this device.',
-    'history_cleared_toast': 'Reading history cleared',
-    'remove_from_history': 'Remove from history',
-    'saved_at_label': 'Saved {time}',
-    'read_at_label': 'Read {time}',
     'min_read': '{min} min read',
     'reader_font_size': 'Text size',
     'reader_font_sm': 'Small',
@@ -1297,30 +1273,6 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'setting_policies_title': 'ស្ដង់ដារវិចារណកថា និងគោលការណ៍',
     'setting_policies_desc':
         'ស្វែងយល់ពីរបៀបដែល Release Today ផ្ទៀងផ្ទាត់ប្រភពព័ត៌មាន ការពារឯកជនភាព និងផ្ដល់ប្រភពដើម។',
-    'saved_library': 'រក្សាទុក និងប្រវត្តិ',
-    'saved_tab': 'បានរក្សាទុក',
-    'history_tab': 'ប្រវត្តិអាន',
-    'saved_library_subtitle':
-        'គ្រប់គ្រងអត្ថបទដែលអ្នកបានរក្សាទុក និងមើលប្រវត្តិព័ត៌មានដែលអ្នកបានអានថ្មីៗ។',
-    'save_article': 'រក្សាទុកអត្ថបទ',
-    'unsave_article': 'លុបចេញពីការរក្សាទុក',
-    'article_saved_toast': 'បានរក្សាទុកអត្ថបទ',
-    'article_unsaved_toast': 'បានដកចេញពីការរក្សាទុក',
-    'saved_empty_title': 'មិនទាន់មានអត្ថបទរក្សាទុកនៅឡើយទេ',
-    'saved_empty_desc':
-        'ចុចរូបសញ្ញាចំណាំនៅលើព័ត៌មានណាមួយ ដើម្បីរក្សាទុកទុកអាននៅពេលក្រោយ។',
-    'history_empty_title': 'មិនទាន់មានប្រវត្តិអាននៅឡើយទេ',
-    'history_empty_desc':
-        'អត្ថបទព័ត៌មានដែលអ្នកបានបើកអាននៅលើ Release Today នឹងបង្ហាញនៅទីនេះ។',
-    'saved_filter_placeholder': 'ស្វែងរកក្នុងអត្ថបទរក្សាទុក ឬប្រវត្តិអាន…',
-    'clear_history': 'សម្អាតប្រវត្តិ',
-    'clear_history_confirm_title': 'សម្អាតប្រវត្តិអានទាំងអស់?',
-    'clear_history_confirm_desc':
-        'សកម្មភាពនេះនឹងលុបបញ្ជីអត្ថបទដែលអ្នកបានអានថ្មីៗនៅលើឧបករណ៍នេះ។',
-    'history_cleared_toast': 'បានសម្អាតប្រវត្តិអានរួចរាល់',
-    'remove_from_history': 'លុបចេញពីប្រវត្តិ',
-    'saved_at_label': 'បានរក្សាទុក {time}',
-    'read_at_label': 'បានអាន {time}',
     'min_read': 'អាន {min} នាទី',
     'reader_font_size': 'ទំហំអក្សរ',
     'reader_font_sm': 'តូច',

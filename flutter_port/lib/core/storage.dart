@@ -198,6 +198,57 @@ class AuthStorage {
   }
 }
 
+class ProfileStorage {
+  ProfileStorage._();
+
+  static const _kPrefix = 'auth_profile_cache_v1_';
+
+  static String? _keyForUser(String? userId) {
+    final trimmed = userId?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    return '$_kPrefix$trimmed';
+  }
+
+  static UserProfile? read(String? userId) {
+    final key = _keyForUser(userId);
+    if (key == null) return null;
+    final raw = AppStorage.prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final profile = UserProfile.fromJson(decoded);
+      if (profile.userId.isEmpty &&
+          profile.email.isEmpty &&
+          profile.username.isEmpty) {
+        return null;
+      }
+      return profile;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> save(UserProfile profile, {String? userId}) async {
+    final key = _keyForUser(userId ?? profile.userId);
+    if (key == null) return;
+    await AppStorage.prefs.setString(key, jsonEncode(profile.toJson()));
+  }
+
+  static Future<void> clear({String? userId}) async {
+    final p = AppStorage.prefs;
+    final key = _keyForUser(userId);
+    if (key != null) {
+      await p.remove(key);
+      return;
+    }
+    final keys = p.getKeys().where((k) => k.startsWith(_kPrefix)).toList();
+    for (final k in keys) {
+      await p.remove(k);
+    }
+  }
+}
+
 class AppPrefsStorage {
   AppPrefsStorage._();
 
@@ -510,68 +561,6 @@ class FeedCacheStorage {
     await AppStorage.prefs.setString(
       _kAnonAds,
       serializeCacheEnvelope(config.toJson()),
-    );
-  }
-}
-
-class ReadingLibraryStorage {
-  ReadingLibraryStorage._();
-
-  static const _kSavedArticles = 'library_saved_articles_v1';
-  static const _kReadingHistory = 'library_reading_history_v1';
-
-  static String _scope(String? userId) {
-    final trimmed = userId?.trim() ?? '';
-    return trimmed.isNotEmpty ? 'u_$trimmed' : 'anon';
-  }
-
-  static List<SavedArticleEntry> readSavedArticles({String? userId}) {
-    final raw = AppStorage.prefs.getString('${_kSavedArticles}_${_scope(userId)}');
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      return decoded
-          .map(SavedArticleEntry.fromJson)
-          .whereType<SavedArticleEntry>()
-          .toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  static Future<void> writeSavedArticles(
-    List<SavedArticleEntry> items, {
-    String? userId,
-  }) async {
-    await AppStorage.prefs.setString(
-      '${_kSavedArticles}_${_scope(userId)}',
-      jsonEncode(items.map((e) => e.toJson()).toList()),
-    );
-  }
-
-  static List<ReadingHistoryEntry> readReadingHistory({String? userId}) {
-    final raw = AppStorage.prefs.getString('${_kReadingHistory}_${_scope(userId)}');
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      return decoded
-          .map(ReadingHistoryEntry.fromJson)
-          .whereType<ReadingHistoryEntry>()
-          .toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  static Future<void> writeReadingHistory(
-    List<ReadingHistoryEntry> items, {
-    String? userId,
-  }) async {
-    await AppStorage.prefs.setString(
-      '${_kReadingHistory}_${_scope(userId)}',
-      jsonEncode(items.map((e) => e.toJson()).toList()),
     );
   }
 }

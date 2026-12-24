@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../core/storage.dart';
 import '../core/translations.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
@@ -31,7 +32,8 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
   UserProfile? _profile;
   UserAdPreference? _adPref;
   bool _profileMissing = false;
-  bool _loading = true;
+  bool _loading = false;
+  bool _refreshing = false;
   bool _saving = false;
   bool _updatingAds = false;
   String? _loadError;
@@ -42,7 +44,39 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    final state = context.appStateRead;
+    final cachedProfile = state.userProfile;
+    if (cachedProfile != null) {
+      _profile = cachedProfile;
+      _profileMissing = false;
+      _applyForm(formFromProfile(cachedProfile));
+      _loading = false;
+    } else if (state.profileMissing) {
+      _profile = null;
+      _profileMissing = true;
+      _loading = false;
+    } else {
+      final summary = AuthStorage.userSummary;
+      if (summary != null) {
+        _firstNameCtrl.text = summary.firstName ?? '';
+        _lastNameCtrl.text = summary.lastName ?? '';
+        _avatarCtrl.text = summary.avatarUrl ?? '';
+      }
+      _loading = true;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _loadProfile(isRetry: false);
+      }
+    });
+  }
+
+  void _applyForm(ProfileFormState form) {
+    _firstNameCtrl.text = form.firstName;
+    _lastNameCtrl.text = form.lastName;
+    _phoneCtrl.text = form.phoneNumber;
+    _avatarCtrl.text = form.avatarUrl;
+    _bioCtrl.text = form.bio;
   }
 
   @override
@@ -63,70 +97,79 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
         bio: _bioCtrl.text,
       );
 
-  Future<void> _loadProfile() async {
+  bool get _isDirty => isProfileFormDirty(
+        _currentForm,
+        _profile,
+        profileMissing: _profileMissing,
+        hasSelectedPhoto: _selectedPhoto != null,
+      );
+
+  Future<void> _loadProfile({bool isRetry = true}) async {
+    final state = context.appStateRead;
+    final hasDisplayedData = _profile != null || _profileMissing;
     setState(() {
-      _loading = true;
-      _loadError = null;
-      _error = null;
-      _photoError = null;
-      _selectedPhoto = null;
-      _profileMissing = false;
+      if (isRetry || !hasDisplayedData) {
+        _loading = !hasDisplayedData;
+        _loadError = null;
+        _error = null;
+        _photoError = null;
+        if (isRetry) {
+          _selectedPhoto = null;
+        }
+      }
+      _refreshing = hasDisplayedData;
     });
 
     final adPrefFuture = AdsRepository.getPreference()
         .then<UserAdPreference?>((v) => v)
         .catchError((_) => null);
 
-    try {
-      final profile = await ProfileRepository.get();
-      final adPref = await adPrefFuture;
-      if (!mounted) return;
-      final form = formFromProfile(profile);
-      _firstNameCtrl.text = form.firstName;
-      _lastNameCtrl.text = form.lastName;
-      _phoneCtrl.text = form.phoneNumber;
-      _avatarCtrl.text = form.avatarUrl;
-      _bioCtrl.text = form.bio;
+    final refreshed = await state.refreshUserProfile(
+      force: true,
+      expectedUserId: state.user?.userId,
+    );
+    final adPref = await adPrefFuture;
+    if (!mounted) return;
+
+    if (refreshed != null) {
+      final keepUserEdits = hasDisplayedData && _isDirty;
+      if (!keepUserEdits) {
+        _applyForm(formFromProfile(refreshed));
+      }
       setState(() {
-        _profile = profile;
-        _adPref = adPref;
+        _profile = refreshed;
+        _adPref = adPref ?? _adPref;
         _profileMissing = false;
         _loadError = null;
         _loading = false;
+        _refreshing = false;
       });
-    } on ApiException catch (e) {
-      final adPref = await adPrefFuture;
-      if (!mounted) return;
-      if (e.statusCode == 404) {
+    } else if (state.profileMissing) {
+      if (!hasDisplayedData || !_isDirty) {
         _firstNameCtrl.clear();
         _lastNameCtrl.clear();
         _phoneCtrl.clear();
         _avatarCtrl.clear();
         _bioCtrl.clear();
-        setState(() {
-          _profile = null;
-          _adPref = adPref;
-          _profileMissing = true;
-          _loadError = null;
-          _error = null;
-          _loading = false;
-        });
-      } else {
-        setState(() {
-          _adPref = adPref;
-          _loadError = e.message.isNotEmpty
-              ? e.message
-              : context.appStateRead.t('profile_load_failed');
-          _loading = false;
-        });
       }
-    } catch (_) {
-      final adPref = await adPrefFuture;
-      if (!mounted) return;
       setState(() {
-        _adPref = adPref;
-        _loadError = context.appStateRead.t('profile_load_failed');
+        _profile = null;
+        _adPref = adPref ?? _adPref;
+        _profileMissing = true;
+        _loadError = null;
+        _error = null;
         _loading = false;
+        _refreshing = false;
+      });
+    } else {
+      // Keep showing cached profile if silent background refresh fails
+      setState(() {
+        _adPref = adPref ?? _adPref;
+        if (_profile == null && !_profileMissing) {
+          _loadError = state.profileError ?? state.t('profile_load_failed');
+        }
+        _loading = false;
+        _refreshing = false;
       });
     }
   }
@@ -322,13 +365,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
       email: _profile?.email ?? user?.email,
     );
     final safeAvatar = toSafeHttpUrl(_avatarCtrl.text) ?? _profile?.avatarUrl;
-    final dirty = !_loading &&
-        isProfileFormDirty(
-          _currentForm,
-          _profile,
-          profileMissing: _profileMissing,
-          hasSelectedPhoto: _selectedPhoto != null,
-        );
+    final dirty = !_loading && _isDirty;
 
     final adsAdminDisabled = _adPref?.adminAdsDisabled ??
         state.adsConfig?.adminAdsDisabled ??
@@ -377,9 +414,30 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                     color: c.ink,
                                   ),
                                 ),
-                                Text(
-                                  state.t('profile_subtitle'),
-                                  style: TextStyle(fontSize: 12.5, color: c.muted),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        state.t('profile_subtitle'),
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: c.muted,
+                                        ),
+                                      ),
+                                    ),
+                                    if (_refreshing) ...[
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 12,
+                                        height: 12,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 1.8,
+                                          color: c.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ],
                             ),

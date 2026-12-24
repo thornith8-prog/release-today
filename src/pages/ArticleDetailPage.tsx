@@ -12,9 +12,7 @@ import {
 import {
   type ReaderFontSize,
   estimateReadingMinutes,
-  getArticleStorageKey,
 } from '../utils/readingUtils';
-import { ArticleBookmarkButton } from '../components/ArticleBookmarkButton';
 import { ArticleImage } from '../components/ArticleImage';
 import { ArticleShareButton } from '../components/ArticleShareButton';
 import { AdPlacementArea } from '../components/DisplayAdSlot';
@@ -84,7 +82,6 @@ export function ArticleDetailPage() {
     isOnline,
     readerFontSize,
     setReaderFontSize,
-    recordArticleRead,
   } = useApp();
 
   const state = location.state as { article?: ArticleData } | null;
@@ -96,7 +93,6 @@ export function ArticleDetailPage() {
   );
   const [readProgress, setReadProgress] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const recordedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -147,14 +143,6 @@ export function ArticleDetailPage() {
     fetchedArticle && (!id || fetchedArticle.id === undefined || String(fetchedArticle.id) === String(id))
       ? fetchedArticle
       : stateArticle;
-
-  useEffect(() => {
-    if (!article) return;
-    const key = getArticleStorageKey(article);
-    if (recordedKeyRef.current === key) return;
-    recordedKeyRef.current = key;
-    recordArticleRead(article);
-  }, [article, recordArticleRead]);
 
   useEffect(() => {
     setReadProgress(0);
@@ -463,7 +451,6 @@ export function ArticleDetailPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <ArticleBookmarkButton article={article} variant="button" />
                 <ArticleShareButton article={article} align="right" />
               </div>
             </div>

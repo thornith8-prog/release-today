@@ -815,6 +815,27 @@ class UserProfile {
       updatedAt: toStr(json['updated_at'] ?? json['updatedAt']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'user_id': userId,
+        'username': username,
+        'email': email,
+        'role': role,
+        'roles': roles,
+        'permissions': permissions,
+        'can_access_admin_portal': canAccessAdminPortal,
+        'is_active': isActive,
+        'is_verified': isVerified,
+        'first_name': firstName,
+        'last_name': lastName,
+        'phone_number': phoneNumber,
+        'bio': bio,
+        'avatar_url': avatarUrl,
+        'preferences': preferences,
+        'created_at': createdAt,
+        'updated_at': updatedAt,
+      };
 }
 
 class UserProfileUpdatePayload {

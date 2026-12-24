@@ -45,6 +45,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isWide, setIsWide] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
+  const [drawerMounted, setDrawerMounted] = useState<boolean>(mobileDrawerOpen);
+  const [drawerVisible, setDrawerVisible] = useState<boolean>(mobileDrawerOpen);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -54,43 +56,100 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  // Automatically close mobile drawer when resizing up to desktop
+  useEffect(() => {
+    if (isWide && mobileDrawerOpen) {
+      setMobileDrawerOpen(false);
+    }
+  }, [isWide, mobileDrawerOpen, setMobileDrawerOpen]);
+
+  // Smooth enter & exit lifecycle for mobile slide-over drawer
+  useEffect(() => {
+    if (isWide) {
+      setDrawerMounted(false);
+      setDrawerVisible(false);
+      return;
+    }
+    if (mobileDrawerOpen) {
+      setDrawerMounted(true);
+      const raf = window.requestAnimationFrame(() => {
+        setDrawerVisible(true);
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+    setDrawerVisible(false);
+    const timer = window.setTimeout(() => {
+      setDrawerMounted(false);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [isWide, mobileDrawerOpen]);
+
+  // Keyboard shortcuts matching Gemini / Flutter parity (Ctrl/Cmd+B toggle, Esc close drawer)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        if (isWide) {
+          toggleSidebar();
+        } else {
+          setMobileDrawerOpen(!mobileDrawerOpen);
+        }
+      } else if (e.key === 'Escape' && !isWide && mobileDrawerOpen) {
+        setMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isWide, mobileDrawerOpen, setMobileDrawerOpen, toggleSidebar]);
+
   const handleMenu = () => {
     if (isWide) {
       toggleSidebar();
     } else {
-      setMobileDrawerOpen(true);
+      setMobileDrawerOpen(!mobileDrawerOpen);
     }
   };
 
   return (
     <div className="relative flex h-full w-full overflow-hidden bg-[var(--color-surface)] text-[var(--color-ink)]">
       {christmasTheme && <ChristmasSnowOverlay />}
-      {/* Desktop collapsible sidebar */}
+      {/* Desktop Gemini-style collapsible sidebar (280px expanded <-> 68px icon rail) */}
       {isWide && (
         <div
-          className="h-full shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
-          style={{ width: sidebarOpen ? 280 : 0 }}
+          id="app-desktop-sidebar"
+          className="h-full shrink-0 overflow-hidden border-r border-[var(--color-line)] bg-[var(--color-sidebar)] transition-[width] duration-[280ms] ease-[cubic-bezier(0.2,0,0,1)] will-change-[width]"
+          style={{ width: sidebarOpen ? 280 : 68 }}
         >
-          <div
-            className={`h-full w-[280px] border-r border-[var(--color-line)] transition-opacity duration-300 ${
-              sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-            }`}
-          >
-            <AppSidebar currentPath={location.pathname} />
+          <div className={`h-full ${sidebarOpen ? 'w-[280px]' : 'w-[68px]'}`}>
+            <AppSidebar
+              currentPath={location.pathname}
+              collapsed={!sidebarOpen}
+              onToggleSidebar={toggleSidebar}
+            />
           </div>
         </div>
       )}
 
-      {/* Mobile / tablet slide-over drawer */}
-      {!isWide && mobileDrawerOpen && (
-        <div className="fixed inset-0 z-40 flex">
+      {/* Mobile / tablet slide-over drawer with smooth enter & exit */}
+      {!isWide && drawerMounted && (
+        <div
+          className={`fixed inset-0 z-40 flex ${drawerVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}
+          aria-hidden={!drawerVisible}
+        >
           <div
-            className="drawer-backdrop-in fixed inset-0 bg-black/40"
+            className={`fixed inset-0 bg-black/45 transition-opacity duration-[220ms] ease-[cubic-bezier(0.2,0,0,1)] ${
+              drawerVisible ? 'opacity-100' : 'opacity-0'
+            }`}
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="drawer-panel-in relative z-10 h-full w-[300px] max-w-[85vw] border-r border-[var(--color-line)] bg-[var(--color-sidebar)] shadow-2xl">
+          <div
+            className={`relative z-10 h-full w-[300px] max-w-[85vw] border-r border-[var(--color-line)] bg-[var(--color-sidebar)] shadow-2xl transition-transform duration-[280ms] ease-[cubic-bezier(0.2,0,0,1)] will-change-transform ${
+              drawerVisible ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
             <AppSidebar
               currentPath={location.pathname}
+              isDrawer
               onNavigate={() => setMobileDrawerOpen(false)}
             />
           </div>
@@ -148,8 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           location.pathname !== '/for-fun' &&
           location.pathname !== '/meeting' &&
           location.pathname !== '/memory' &&
-          location.pathname !== '/settings' &&
-          location.pathname !== '/saved' && <PromptSearchBar />}
+          location.pathname !== '/settings' && <PromptSearchBar />}
       </div>
 
       {/* Global dialogs (code-split and mounted on demand) */}
@@ -170,8 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             location.pathname === '/for-fun' ||
             location.pathname === '/meeting' ||
             location.pathname === '/memory' ||
-            location.pathname === '/settings' ||
-            location.pathname === '/saved'
+            location.pathname === '/settings'
               ? 'bottom-6'
               : 'bottom-24'
           }`}

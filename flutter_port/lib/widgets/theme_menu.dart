@@ -6,7 +6,9 @@ import '../state/app_state.dart';
 import 'christmas_decor.dart';
 
 class ThemeMenuTile extends StatelessWidget {
-  const ThemeMenuTile({super.key});
+  const ThemeMenuTile({super.key, this.collapsed = false});
+
+  final bool collapsed;
 
   IconData _iconFor(ThemePreference pref) {
     switch (pref) {
@@ -30,11 +32,183 @@ class ThemeMenuTile extends StatelessWidget {
     }
   }
 
+  void _openCollapsedMenu(BuildContext context, AppState state) {
+    final box = context.findRenderObject() as RenderBox?;
+    final screen = MediaQuery.of(context).size;
+    final topLeft = box != null ? box.localToGlobal(Offset.zero) : Offset.zero;
+    final size = box?.size ?? const Size(40, 40);
+    final left = (topLeft.dx + size.width + 10.0)
+        .clamp(12.0, (screen.width - 232.0).clamp(12.0, double.infinity));
+    final bottom = (screen.height - (topLeft.dy + size.height))
+        .clamp(12.0, (screen.height - 220.0).clamp(12.0, double.infinity));
+
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: state.t('appearance'),
+      barrierColor: Colors.black.withAlpha(28),
+      transitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (dialogCtx, _, __) {
+        final dc = dialogCtx.colors;
+        final dState = dialogCtx.appState;
+        final activePref = dState.themePreference;
+        return Stack(
+          children: [
+            Positioned(
+              left: left,
+              bottom: bottom,
+              width: 220,
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: dc.card,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: dc.line),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(46),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ...ThemePreference.values.map((pref) {
+                        final selected = pref == activePref;
+                        return InkWell(
+                          onTap: () {
+                            dState.setThemePreference(pref);
+                            Navigator.of(dialogCtx).pop();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 9,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _iconFor(pref),
+                                  size: 18,
+                                  color: selected ? dc.accent : dc.muted,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _labelFor(dState, pref),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: selected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: dc.ink,
+                                    ),
+                                  ),
+                                ),
+                                if (selected)
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                    color: dc.badge,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                      Divider(color: dc.line, height: 10),
+                      InkWell(
+                        onTap: () =>
+                            dState.setChristmasTheme(!dState.christmasTheme),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          child: Row(
+                            children: [
+                              const ChristmasHollyMark(size: 16),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  dState.t('christmas_theme_short'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: dc.ink,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                dState.christmasTheme
+                                    ? dState.t('christmas_theme_on')
+                                    : dState.t('christmas_theme_off'),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: dState.christmasTheme
+                                      ? dc.badge
+                                      : dc.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (_, animation, __, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: const Cubic(0.2, 0, 0, 1),
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(-0.04, 0.02),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
     final current = state.themePreference;
+
+    if (collapsed) {
+      return Center(
+        child: Tooltip(
+          message: state.t('appearance'),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => _openCollapsedMenu(context, state),
+            child: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              child: Icon(_iconFor(current), size: 20, color: c.muted),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
