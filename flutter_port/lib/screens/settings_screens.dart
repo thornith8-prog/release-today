@@ -155,10 +155,10 @@ class TermsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const _SettingHtmlScreen(
-      slug: 'terms-conditions',
+      slug: 'terms',
       titleKey: 'terms_conditions',
       fallbackHtml:
-          '<p>By accessing Release Today, you agree to use the service responsibly and respect original publishers and intellectual property rights.</p>',
+          '<p>By accessing or using Release Today (releasetoday.online), you agree to comply with these Terms &amp; Conditions and all applicable laws governing digital publishing and research.</p>',
     );
   }
 }
@@ -169,10 +169,10 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const _SettingHtmlScreen(
-      slug: 'privacy-policy',
+      slug: 'privacy',
       titleKey: 'privacy_policy',
       fallbackHtml:
-          '<p>We value your privacy. Account details, saved topics, and ad preferences are used only to personalize your Release Today experience.</p>',
+          '<p>Release Today respects reader privacy and handles personal preferences transparently. This policy explains what information may be processed when you browse articles, save topics, or sign in.</p>',
     );
   }
 }
