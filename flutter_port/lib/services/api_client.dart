@@ -194,9 +194,15 @@ class ApiClient {
         return detail.trim();
       }
       if (detail is List && detail.isNotEmpty) {
-        final first = asMap(detail.first);
-        final msg = toStr(first?['msg'] ?? first?['message']);
-        if (msg != null && msg.trim().isNotEmpty) return msg.trim();
+        final msgs = <String>[];
+        for (final item in detail) {
+          final entry = asMap(item);
+          final msg = toStr(entry?['msg'] ?? entry?['message'])?.trim();
+          if (msg != null && msg.isNotEmpty) {
+            msgs.add(msg);
+          }
+        }
+        if (msgs.isNotEmpty) return msgs.join('. ');
       }
       if (detail is Map) {
         final dMap = asMap(detail);
@@ -734,19 +740,28 @@ class ApiClient {
     return null;
   }
 
+  static String _resolveBotProxyBase() {
+    final apiUsesProxy = Env.apiUrl.toLowerCase().endsWith('/api');
+    if (apiUsesProxy) return Env.apiUrl;
+    if (kIsWeb && Uri.base.scheme.startsWith('http')) {
+      return '${Uri.base.origin}/api';
+    }
+    return '${Env.shareBaseUrl}/api';
+  }
+
   static Uri _resolveBotUri(
     String normalizedPath, {
     required bool captureRedirect,
+    bool forceProxy = false,
+    bool useLegacyBotPath = false,
   }) {
     final action = _botActionFromPath(normalizedPath);
     final apiUsesProxy = Env.apiUrl.toLowerCase().endsWith('/api');
-    if ((apiUsesProxy || (captureRedirect && kIsWeb)) && action != null) {
-      final base = apiUsesProxy
-          ? Env.apiUrl
-          : (kIsWeb && Uri.base.scheme.startsWith('http')
-              ? '${Uri.base.origin}/api'
-              : '${Env.shareBaseUrl}/api');
-      return Uri.parse('$base/v1/$action');
+    if ((forceProxy || apiUsesProxy || (captureRedirect && kIsWeb)) &&
+        action != null) {
+      final base = _resolveBotProxyBase();
+      final prefix = useLegacyBotPath ? '/bot' : '/v1';
+      return Uri.parse('$base$prefix/$action');
     }
     return Uri.parse('${Env.telegramBotUrl}$normalizedPath');
   }
@@ -756,13 +771,15 @@ class ApiClient {
     bool captureRedirect = false,
     bool allowAnonymous = false,
     bool isRetry = false,
+    bool forceProxy = false,
+    bool useLegacyBotPath = false,
   }) async {
     final normalizedPath = path.startsWith('/') ? path : '/$path';
-    final isStatusPath = _botActionFromPath(normalizedPath) == 'status';
-    if (isStatusPath &&
-        !captureRedirect &&
-        !isRetry &&
-        _inFlightBotStatus != null) {
+    final action = _botActionFromPath(normalizedPath);
+    final isStatusPath = action == 'status';
+    final isInitialStatus =
+        isStatusPath && !captureRedirect && !isRetry && !forceProxy && !useLegacyBotPath;
+    if (isInitialStatus && _inFlightBotStatus != null) {
       return _inFlightBotStatus!;
     }
 
@@ -787,9 +804,14 @@ class ApiClient {
         );
       }
 
+      final apiUsesProxy = Env.apiUrl.toLowerCase().endsWith('/api');
+      final usingProxy = forceProxy || apiUsesProxy || (captureRedirect && kIsWeb);
+
       final uri = _resolveBotUri(
         normalizedPath,
         captureRedirect: captureRedirect,
+        forceProxy: forceProxy,
+        useLegacyBotPath: useLegacyBotPath,
       );
 
       final reqHeaders = _buildHeaders(
@@ -832,6 +854,15 @@ class ApiClient {
         }
       } catch (err) {
         final networkErr = isLikelyNetworkError(err);
+        if (networkErr && kIsWeb && !usingProxy && action != null) {
+          return getBotEndpoint(
+            path,
+            captureRedirect: captureRedirect,
+            allowAnonymous: allowAnonymous,
+            isRetry: isRetry,
+            forceProxy: true,
+          );
+        }
         if (networkErr) {
           onNetworkStatus?.call(false);
         }
@@ -844,6 +875,28 @@ class ApiClient {
       }
 
       onNetworkStatus?.call(true);
+
+      if (status == 404 && action != null) {
+        if (!usingProxy) {
+          return getBotEndpoint(
+            path,
+            captureRedirect: captureRedirect,
+            allowAnonymous: allowAnonymous,
+            isRetry: isRetry,
+            forceProxy: true,
+          );
+        }
+        if (!useLegacyBotPath) {
+          return getBotEndpoint(
+            path,
+            captureRedirect: captureRedirect,
+            allowAnonymous: allowAnonymous,
+            isRetry: isRetry,
+            forceProxy: true,
+            useLegacyBotPath: true,
+          );
+        }
+      }
 
       final resolvedRedirect = (locationHeader?.trim().isNotEmpty == true)
           ? locationHeader!.trim()
@@ -916,6 +969,8 @@ class ApiClient {
               captureRedirect: captureRedirect,
               allowAnonymous: allowAnonymous,
               isRetry: true,
+              forceProxy: forceProxy,
+              useLegacyBotPath: useLegacyBotPath,
             );
           }
         }
@@ -946,7 +1001,7 @@ class ApiClient {
       );
     }
 
-    if (isStatusPath && !captureRedirect && !isRetry) {
+    if (isInitialStatus) {
       final future = execute();
       _inFlightBotStatus = future;
       try {
