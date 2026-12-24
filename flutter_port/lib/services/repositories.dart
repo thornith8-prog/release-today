@@ -447,8 +447,19 @@ class NewsRepository {
     return PartnerResponse.fromJson(res);
   }
 
+  static String _normalizeSettingSlug(String slug) {
+    final clean = slug.trim().toLowerCase();
+    if (clean == 'terms-conditions' || clean == 'terms-of-service') {
+      return 'terms';
+    }
+    if (clean == 'privacy-policy') {
+      return 'privacy';
+    }
+    return clean;
+  }
+
   static Future<SettingItem?> fetchSettingBySlug(String slug) async {
-    final cleanSlug = slug.trim().toLowerCase();
+    final cleanSlug = _normalizeSettingSlug(slug);
     try {
       final res = await ApiClient.get(
         '${Env.settingsPath}/$cleanSlug',
@@ -456,8 +467,18 @@ class NewsRepository {
       );
       final item = SettingItem.fromJson(res);
       if (item.contentHtml.trim().isNotEmpty || item.title.trim().isNotEmpty) {
-        await SettingsStorage.saveBySlug(cleanSlug, item);
-        return item;
+        final normalized = SettingItem(
+          id: item.id,
+          slug: item.slug.trim().isNotEmpty
+              ? _normalizeSettingSlug(item.slug)
+              : cleanSlug,
+          title: item.title,
+          contentHtml: item.contentHtml,
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt,
+        );
+        await SettingsStorage.saveBySlug(cleanSlug, normalized);
+        return normalized;
       }
     } catch (_) {}
     return SettingsStorage.getBySlug(cleanSlug);
@@ -540,7 +561,43 @@ class NewsRepository {
   }
 
   static Future<void> syncAllSettings() async {
-    const slugs = ['about-us', 'what-we-do', 'terms-conditions', 'privacy-policy'];
+    // Match Web: bulk fetch GET /settings first, storing each entry by canonical slug.
+    try {
+      final res = await ApiClient.get(Env.settingsPath, includeAuth: false);
+      final top = asMap(res);
+      final rawList = top != null && top['data'] is List
+          ? top['data'] as List
+          : (res is List ? res : null);
+      if (rawList != null && rawList.isNotEmpty) {
+        var savedCount = 0;
+        for (final entry in rawList) {
+          if (entry is! Map) continue;
+          final item = SettingItem.fromJson(entry);
+          final canonicalSlug = _normalizeSettingSlug(item.slug);
+          if (canonicalSlug.isEmpty) continue;
+          if (item.contentHtml.trim().isEmpty && item.title.trim().isEmpty) {
+            continue;
+          }
+          await SettingsStorage.saveBySlug(
+            canonicalSlug,
+            SettingItem(
+              id: item.id,
+              slug: canonicalSlug,
+              title: item.title,
+              contentHtml: item.contentHtml,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt,
+            ),
+          );
+          savedCount++;
+        }
+        if (savedCount > 0) return;
+      }
+    } catch (_) {
+      // Fall back to individual canonical slugs below.
+    }
+
+    const slugs = ['about-us', 'what-we-do', 'terms', 'privacy'];
     await Future.wait(slugs.map((slug) async {
       try {
         await fetchSettingBySlug(slug);
