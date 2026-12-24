@@ -167,19 +167,15 @@ class _RootRouter extends StatelessWidget {
         break;
       case AppRouteType.about:
         page = const AboutScreen();
-        showBottomSearch = true;
         break;
       case AppRouteType.whatWeDo:
         page = const WhatWeDoScreen();
-        showBottomSearch = true;
         break;
       case AppRouteType.terms:
         page = const TermsScreen();
-        showBottomSearch = true;
         break;
       case AppRouteType.privacy:
         page = const PrivacyScreen();
-        showBottomSearch = true;
         break;
       case AppRouteType.telegram:
         page = const TelegramSupportScreen();

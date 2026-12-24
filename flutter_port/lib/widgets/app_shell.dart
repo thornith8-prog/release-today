@@ -15,6 +15,18 @@ import 'prompt_search_bar.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
 
+const Set<AppRouteType> _hiddenBottomSearchRoutes = {
+  AppRouteType.agent,
+  AppRouteType.forFun,
+  AppRouteType.meeting,
+  AppRouteType.memory,
+  AppRouteType.settings,
+  AppRouteType.about,
+  AppRouteType.whatWeDo,
+  AppRouteType.terms,
+  AppRouteType.privacy,
+};
+
 class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
@@ -67,8 +79,8 @@ class AppShell extends StatelessWidget {
       });
     }
 
-    final effectiveBottomSearch =
-        showBottomSearch && state.currentRoute.type != AppRouteType.agent;
+    final effectiveBottomSearch = showBottomSearch &&
+        !_hiddenBottomSearchRoutes.contains(state.currentRoute.type);
 
     final hasDismissibleOverlay = state.mobileDrawerOpen ||
         state.contactDialogOpen ||
