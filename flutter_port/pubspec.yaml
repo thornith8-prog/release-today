@@ -26,8 +26,15 @@ dependencies:
 
 dev_dependencies:
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: "^0.14.4"
   flutter_test:
     sdk: flutter
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/logo.jpeg"
+  min_sdk_android: 21 # android min sdk min:16, default 21
 
 flutter:
   uses-material-design: true
@@ -37,6 +44,7 @@ flutter:
     - assets/images/ai_intelligence_core.jpg
     - assets/images/ai_briefing_backdrop.jpg
     - assets/images/ai_voice_acoustic.jpg
+    - assets/images/logo.jpeg
   fonts:
     - family: KantumruyPro
       fonts:
