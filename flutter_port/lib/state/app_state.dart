@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -45,6 +46,7 @@ class AppRoute {
     this.topicName,
     this.article,
     this.articleId,
+    this.callbackUri,
   });
 
   final AppRouteType type;
@@ -54,6 +56,7 @@ class AppRoute {
   final String? topicName;
   final ArticleData? article;
   final int? articleId;
+  final Uri? callbackUri;
 
   String get routeId {
     switch (type) {
@@ -61,6 +64,8 @@ class AppRoute {
         return 'results:${topicId ?? ''}:${query ?? ''}:$navKey';
       case AppRouteType.articleDetail:
         return 'article:${article?.id ?? articleId ?? article?.title ?? ''}:$navKey';
+      case AppRouteType.authCallback:
+        return 'authCallback:${callbackUri?.toString() ?? ''}:$navKey';
       default:
         return '${type.name}:$navKey';
     }
@@ -229,6 +234,7 @@ class AppState extends ChangeNotifier {
   bool _isCheckingConnection = false;
   int _onlineRecoveryCount = 0;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  StreamSubscription<Uri>? _deepLinkSub;
   Timer? _offlineProbeTimer;
   Timer? _reconnectedBannerTimer;
   Timer? _deferredSettingsTimer;
@@ -387,6 +393,11 @@ class AppState extends ChangeNotifier {
     // Start connectivity monitoring (connectivity_plus v6 List<ConnectivityResult>)
     _startConnectivityMonitoring();
 
+    // Listen for native iOS/Android OAuth deep-link callbacks (Google, LinkedIn, Telegram)
+    if (!kIsWeb) {
+      _initDeepLinks();
+    }
+
     // Parallel startup tasks
     unawaited(_syncRegionLanguage());
     unawaited(refreshHomeData(silent: _homeArticles.isNotEmpty));
@@ -406,6 +417,47 @@ class AppState extends ChangeNotifier {
     if (isAuthenticated) {
       unawaited(_verifySessionOnStartup());
     }
+  }
+
+  void _initDeepLinks() {
+    try {
+      final appLinks = AppLinks();
+      appLinks.getInitialLink().then((uri) {
+        if (uri != null && !_disposed) {
+          handleIncomingAuthUri(uri);
+        }
+      }).catchError((_) {});
+
+      _deepLinkSub?.cancel();
+      _deepLinkSub = appLinks.uriLinkStream.listen(
+        (uri) {
+          if (!_disposed) {
+            handleIncomingAuthUri(uri);
+          }
+        },
+        onError: (_) {},
+      );
+    } catch (_) {
+      // Unsupported platform runner; ignore safely.
+    }
+  }
+
+  void handleIncomingAuthUri(Uri uri) {
+    if (!isAuthCallbackUri(uri)) return;
+    _authDialogOpen = false;
+    _mobileDrawerOpen = false;
+    _navCounter += 1;
+    _routeStack
+      ..clear()
+      ..add(
+        AppRoute(
+          type: AppRouteType.authCallback,
+          navKey: _navCounter,
+          callbackUri: uri,
+        ),
+      );
+    _safeNotify();
+    _trackCurrentScreen();
   }
 
   void _startConnectivityMonitoring() {
@@ -1234,6 +1286,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _connectivitySub?.cancel();
+    _deepLinkSub?.cancel();
     _offlineProbeTimer?.cancel();
     _reconnectedBannerTimer?.cancel();
     _deferredSettingsTimer?.cancel();

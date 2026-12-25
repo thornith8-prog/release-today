@@ -40,6 +40,28 @@ export function parseOAuthProviderFromState(state?: string | null): OAuthProvide
   return null;
 }
 
+export const MOBILE_APP_AUTH_SCHEME = 'releasetoday';
+
+export function isMobileAppOAuthState(state?: string | null): boolean {
+  if (!state || typeof state !== 'string') return false;
+  return (
+    state.startsWith('rt_google_app_') ||
+    state.startsWith('rt_linkedin_app_') ||
+    state.startsWith('rt_telegram_app_')
+  );
+}
+
+export function buildMobileAppAuthDeepLink(params: {
+  isTelegram?: boolean;
+  search?: string;
+  hash?: string;
+}): string {
+  const path = params.isTelegram ? 'auth/telegram/callback' : 'auth/callback';
+  const rawSearch = params.search ? (params.search.startsWith('?') ? params.search : `?${params.search}`) : '';
+  const rawHash = params.hash ? (params.hash.startsWith('#') ? params.hash : `#${params.hash}`) : '';
+  return `${MOBILE_APP_AUTH_SCHEME}://${path}${rawSearch}${rawHash}`;
+}
+
 export function buildOAuthRedirectEndpointUrl(params: {
   baseUrl: string;
   path: string;

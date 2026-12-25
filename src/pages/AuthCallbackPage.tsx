@@ -6,6 +6,8 @@ import { AuthStorage } from '../core/storage';
 import { AuthApiException } from '../services/repositories';
 import { getAuthDisplayName } from '../types/models';
 import {
+  buildMobileAppAuthDeepLink,
+  isMobileAppOAuthState,
   parseTelegramAuthResultFromUrl,
   parseTelegramWidgetFromSearchParams,
   stripOAuthCallbackParamsFromUrl,
@@ -24,8 +26,9 @@ export function AuthCallbackPage() {
     openAuthDialog,
     t,
   } = useApp();
-  const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
+  const [status, setStatus] = useState<'processing' | 'handoff' | 'success' | 'error'>('processing');
   const [message, setMessage] = useState<string>('');
+  const [mobileHandoffUrl, setMobileHandoffUrl] = useState<string | null>(null);
   const handledRef = useRef(false);
 
   useEffect(() => {
@@ -36,6 +39,28 @@ export function AuthCallbackPage() {
     const telegramUser =
       parseTelegramWidgetFromSearchParams(search) ??
       parseTelegramAuthResultFromUrl(window.location.href);
+
+    const isMobileTelegram =
+      search.get('app') === '1' &&
+      (telegramUser !== null ||
+        window.location.pathname.includes('/telegram/callback') ||
+        window.location.hash.includes('tgAuthResult='));
+    const rawState = search.get('state');
+    const isMobileOAuth = isMobileAppOAuthState(rawState);
+
+    if (isMobileTelegram || isMobileOAuth) {
+      const deepLink = buildMobileAppAuthDeepLink({
+        isTelegram: isMobileTelegram,
+        search: window.location.search,
+        hash: window.location.hash,
+      });
+      setMobileHandoffUrl(deepLink);
+      setStatus('handoff');
+      setMessage('Tap below if the Release Today app does not open automatically.');
+      window.location.replace(deepLink);
+      return;
+    }
+
     if (telegramUser) {
       window.history.replaceState(
         null,
@@ -181,6 +206,29 @@ export function AuthCallbackPage() {
             <p className="mt-1.5 text-sm text-[var(--color-muted)]">
               {t('oauth_connecting', { provider: 'Release Today' })}
             </p>
+          </>
+        )}
+
+        {status === 'handoff' && mobileHandoffUrl && (
+          <>
+            <CheckCircle2 className="mx-auto h-9 w-9 text-[var(--color-accent)]" />
+            <h1 className="mt-4 text-lg font-bold">Returning to Release Today</h1>
+            <p className="mt-1.5 text-sm text-[var(--color-muted)]">{message}</p>
+            <div className="mt-6 flex flex-col items-center gap-2.5">
+              <a
+                href={mobileHandoffUrl}
+                className="inline-flex w-full items-center justify-center rounded-full bg-[var(--color-ink)] px-5 py-2.5 text-sm font-semibold text-[var(--color-surface)] hover:opacity-90"
+              >
+                Open Release Today App
+              </a>
+              <button
+                type="button"
+                onClick={() => navigate('/', { replace: true })}
+                className="rounded-full border border-[var(--color-line)] px-4 py-2 text-xs font-medium text-[var(--color-muted)] hover:bg-[var(--color-field)] cursor-pointer"
+              >
+                {t('back_to_home')}
+              </button>
+            </div>
           </>
         )}
 

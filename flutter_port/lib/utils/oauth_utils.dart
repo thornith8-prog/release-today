@@ -79,20 +79,32 @@ String _randomHex([int byteLength = 16]) {
   return buffer.toString();
 }
 
-String createClientOAuthState(OAuthProvider provider) {
+const String kMobileAppAuthScheme = 'releasetoday';
+
+String createClientOAuthState(
+  OAuthProvider provider, {
+  bool mobileApp = false,
+}) {
   final String prefix;
   switch (provider) {
     case OAuthProvider.telegram:
-      prefix = 'rt_telegram_';
+      prefix = mobileApp ? 'rt_telegram_app_' : 'rt_telegram_';
       break;
     case OAuthProvider.linkedin:
-      prefix = 'rt_linkedin_';
+      prefix = mobileApp ? 'rt_linkedin_app_' : 'rt_linkedin_';
       break;
     case OAuthProvider.google:
-      prefix = 'rt_google_';
+      prefix = mobileApp ? 'rt_google_app_' : 'rt_google_';
       break;
   }
   return '$prefix${_randomHex(16)}';
+}
+
+bool isMobileAppOAuthState(String? state) {
+  if (state == null || state.isEmpty) return false;
+  return state.startsWith('rt_google_app_') ||
+      state.startsWith('rt_linkedin_app_') ||
+      state.startsWith('rt_telegram_app_');
 }
 
 OAuthProvider? parseOAuthProviderFromState(String? state) {
@@ -101,6 +113,37 @@ OAuthProvider? parseOAuthProviderFromState(String? state) {
   if (state.startsWith('rt_linkedin_')) return OAuthProvider.linkedin;
   if (state.startsWith('rt_telegram_')) return OAuthProvider.telegram;
   return null;
+}
+
+bool isAuthCallbackUri(Uri uri) {
+  final scheme = uri.scheme.toLowerCase();
+  final rawPath = uri.path.toLowerCase();
+  final combinedPath =
+      scheme == kMobileAppAuthScheme ? '/${uri.host.toLowerCase()}$rawPath' : rawPath;
+  final isCallbackPath =
+      combinedPath == '/auth/callback' ||
+      combinedPath == '/auth/callback/' ||
+      combinedPath == '/auth/telegram/callback' ||
+      combinedPath == '/auth/telegram/callback/' ||
+      combinedPath == '/auth/google/callback' ||
+      combinedPath == '/auth/google/callback/' ||
+      combinedPath == '/auth/linkedin/callback' ||
+      combinedPath == '/auth/linkedin/callback/';
+  if (isCallbackPath) return true;
+
+  final params = uri.queryParameters;
+  if (params.containsKey('code') &&
+      parseOAuthProviderFromState(params['state']) != null) {
+    return true;
+  }
+  if (params.containsKey('error') &&
+      parseOAuthProviderFromState(params['state']) != null) {
+    return true;
+  }
+  if (parseTelegramAuthResultFromUri(uri) != null) {
+    return true;
+  }
+  return false;
 }
 
 Uri buildOAuthRedirectEndpointUri({

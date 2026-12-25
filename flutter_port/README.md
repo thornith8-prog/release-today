@@ -78,3 +78,35 @@ flutter_native_splash:
     image: assets/images/splash_logo.png
 ```
 
+### Mobile OAuth Setup (Google, LinkedIn & Telegram on Android & iOS)
+OAuth opens in the system browser (avoiding Google's `disallowed_useragent` WebView block) and returns directly to the app via `app_links` using the `releasetoday://` URL scheme (handed off automatically by `/auth/callback` and `/auth/telegram/callback` on `www.releasetoday.online`).
+
+Add the URL scheme to your native runners:
+- **Android** (`android/app/src/main/AndroidManifest.xml`, inside `<activity android:name=".MainActivity" ...>`):
+```xml
+<intent-filter>
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="releasetoday" android:host="auth" />
+</intent-filter>
+```
+- **iOS** (`ios/Runner/Info.plist`, inside the root `<dict>`):
+```xml
+<key>CFBundleURLTypes</key>
+<array>
+  <dict>
+    <key>CFBundleTypeRole</key>
+    <string>Editor</string>
+    <key>CFBundleURLName</key>
+    <string>online.releasetoday.auth</string>
+    <key>CFBundleURLSchemes</key>
+    <array>
+      <string>releasetoday</string>
+    </array>
+  </dict>
+</array>
+```
+*(Deploy the latest Web build so `www.releasetoday.online/auth/callback` serves the automatic mobile redirect handoff.)*
+
+
