@@ -83,6 +83,20 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
       return;
     }
 
+    final isTelegramCallback =
+        incomingUri.path.toLowerCase().contains('/telegram/callback') ||
+        (incomingUri.scheme.toLowerCase() == kMobileAppAuthScheme &&
+            incomingUri.host.toLowerCase() == 'auth' &&
+            incomingUri.path.toLowerCase().startsWith('/telegram/callback'));
+    if (isTelegramCallback) {
+      if (!mounted) return;
+      setState(() {
+        _status = _CallbackStatus.error;
+        _message = state.t('oauth_failed');
+      });
+      return;
+    }
+
     final pending = AuthStorage.readPendingOAuth();
     await AuthStorage.clearPendingOAuth();
 

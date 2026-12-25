@@ -280,6 +280,14 @@
       "destination": "/api/markdown?__path=/$1"
     },
     {
+      "source": "/auth/telegram/mobile/",
+      "destination": "/api/auth-handoff?__flow=telegram-start"
+    },
+    {
+      "source": "/auth/telegram/mobile",
+      "destination": "/api/auth-handoff?__flow=telegram-start"
+    },
+    {
       "source": "/auth/telegram/callback/",
       "has": [
         {

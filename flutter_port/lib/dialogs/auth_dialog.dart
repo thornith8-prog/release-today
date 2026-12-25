@@ -197,14 +197,21 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
           : Env.shareBaseUrl;
       late final Uri loginUri;
       if (oauthProvider == OAuthProvider.telegram) {
-        final telegramReturnTo = kIsWeb
-            ? '$redirectBase${Env.telegramCallbackPath}'
-            : '$redirectBase${Env.telegramCallbackPath}?app=1';
-        loginUri = buildTelegramWidgetAuthUri(
-          botId: Env.telegramBotId,
-          origin: redirectBase,
-          returnTo: telegramReturnTo,
-        );
+        if (kIsWeb) {
+          loginUri = buildTelegramWidgetAuthUri(
+            botId: Env.telegramBotId,
+            origin: redirectBase,
+            returnTo: '$redirectBase${Env.telegramCallbackPath}',
+          );
+        } else {
+          // On mobile browsers, opening oauth.telegram.org/auth directly without
+          // window.opener can close the tab instead of redirecting to return_to.
+          // Use our hosted Telegram Login Widget bridge with data-auth-url so
+          // Telegram always redirects cleanly to /auth/telegram/callback?app=1.
+          loginUri = Uri.parse('$redirectBase/auth/telegram/mobile').replace(
+            queryParameters: {'bot': Env.telegramBotUsername},
+          );
+        }
       } else if (oauthProvider == OAuthProvider.linkedin) {
         final callbackUri = '$redirectBase/auth/callback';
         final clientState = createClientOAuthState(

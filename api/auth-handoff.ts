@@ -47,14 +47,63 @@ export default function handler(
     return;
   }
 
+  const flow = parsed.searchParams.get('__flow');
+  const isTelegramStart = flow === 'telegram-start';
   const isTelegram =
-    parsed.searchParams.get('__flow') === 'telegram' ||
+    flow === 'telegram' ||
     (parsed.pathname.includes('/telegram/callback') &&
       parsed.searchParams.get('app') === '1');
 
   const uaHeader = req.headers['user-agent'];
   const userAgent = Array.isArray(uaHeader) ? uaHeader[0] || '' : uaHeader || '';
   const isAndroid = isAndroidUserAgent(userAgent);
+
+  if (isTelegramStart) {
+    const botUsernameRaw = (parsed.searchParams.get('bot') || 'releasetoday_bot').trim();
+    const botUsername = /^[A-Za-z0-9_]{3,64}$/.test(botUsernameRaw)
+      ? botUsernameRaw
+      : 'releasetoday_bot';
+    const authUrl = 'https://www.releasetoday.online/auth/telegram/callback?app=1';
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sign in with Telegram — Release Today</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fcfbf8;color:#111827}
+    @media(prefers-color-scheme:dark){body{background:#060a12;color:#f3f4f6}.card{background:#0d1421;border-color:#1f2937}}
+    .card{width:100%;max-width:380px;border:1px solid #e5e7eb;border-radius:20px;background:#fff;padding:28px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.08)}
+    h1{margin:0 0 8px;font-size:19px;font-weight:700}
+    p{margin:0 0 22px;font-size:14px;line-height:1.45;opacity:.72}
+    .widget{display:flex;justify-content:center;min-height:44px}
+    .back{display:inline-block;margin-top:20px;font-size:13px;color:inherit;opacity:.6;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Continue with Telegram</h1>
+    <p>Tap the button below to sign in and return automatically to the Release Today app.</p>
+    <div class="widget">
+      <script
+        async
+        src="https://telegram.org/js/telegram-widget.js?22"
+        data-telegram-login="${escapeHtml(botUsername)}"
+        data-size="large"
+        data-radius="99"
+        data-auth-url="${escapeHtml(authUrl)}"
+        data-request-access="write"></script>
+    </div>
+    <a class="back" href="${MOBILE_APP_AUTH_SCHEME}://">Back to Release Today App</a>
+  </div>
+</body>
+</html>`;
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(html);
+    return;
+  }
 
   if (isTelegram) {
     const html = `<!doctype html>
