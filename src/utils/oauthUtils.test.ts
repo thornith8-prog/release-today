@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildMobileAppAuthDeepLink,
+  buildMobileAppAuthIntentLink,
   buildOAuthRedirectEndpointUrl,
   buildTelegramWidgetAuthUrl,
   createClientOAuthState,
   isAllowedAuthRedirectUrl,
+  isMobileAppOAuthState,
   isPendingOAuthFresh,
   normalizeTelegramWidgetPayload,
   parseOAuthProviderFromState,
@@ -261,3 +264,58 @@ test('buildTelegramWidgetAuthUrl builds oauth.telegram.org authorize URL and par
     { status: 'ignore' },
   );
 });
+
+test('mobile app handoff promotes Telegram tgAuthResult to query params and builds Android intent URLs', () => {
+  assert.equal(isMobileAppOAuthState('rt_google_app_abcdef1234567890'), true);
+  assert.equal(isMobileAppOAuthState('rt_linkedin_app_abcdef1234567890'), true);
+  assert.equal(isMobileAppOAuthState('rt_telegram_app_abcdef1234567890'), true);
+  assert.equal(isMobileAppOAuthState('rt_google_abcdef1234567890'), false);
+
+  const googleDeepLink = buildMobileAppAuthDeepLink({
+    isTelegram: false,
+    search: '?code=abc123&state=rt_google_app_abcdef1234567890',
+  });
+  assert.equal(
+    googleDeepLink,
+    'releasetoday://auth/callback?code=abc123&state=rt_google_app_abcdef1234567890',
+  );
+
+  const googleIntent = buildMobileAppAuthIntentLink({
+    isTelegram: false,
+    search: '?code=abc123&state=rt_google_app_abcdef1234567890',
+  });
+  assert.equal(
+    googleIntent,
+    'intent://auth/callback?code=abc123&state=rt_google_app_abcdef1234567890#Intent;scheme=releasetoday;end',
+  );
+
+  const encoded = Buffer.from(
+    JSON.stringify({ id: 42, auth_date: 1760000400, hash: 'deadbeef' }),
+    'utf8',
+  ).toString('base64url');
+  const tgDeepLink = buildMobileAppAuthDeepLink({
+    isTelegram: true,
+    search: '?app=1',
+    hash: `#tgAuthResult=${encoded}`,
+  });
+  assert.equal(
+    tgDeepLink,
+    `releasetoday://auth/telegram/callback?app=1&tgAuthResult=${encoded}`,
+  );
+  assert.deepEqual(parseTelegramAuthResultFromUrl(tgDeepLink), {
+    id: 42,
+    auth_date: 1760000400,
+    hash: 'deadbeef',
+  });
+
+  const tgIntent = buildMobileAppAuthIntentLink({
+    isTelegram: true,
+    search: '?app=1',
+    hash: `#tgAuthResult=${encoded}`,
+  });
+  assert.equal(
+    tgIntent,
+    `intent://auth/telegram/callback?app=1&tgAuthResult=${encoded}#Intent;scheme=releasetoday;end`,
+  );
+});
+

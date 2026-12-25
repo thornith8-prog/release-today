@@ -79,17 +79,22 @@ flutter_native_splash:
 ```
 
 ### Mobile OAuth Setup (Google, LinkedIn & Telegram on Android & iOS)
-OAuth opens in the system browser (avoiding Google's `disallowed_useragent` WebView block) and returns directly to the app via `app_links` using the `releasetoday://` URL scheme (handed off automatically by `/auth/callback` and `/auth/telegram/callback` on `www.releasetoday.online`).
+Mobile OAuth uses `flutter_web_auth_2` (`ASWebAuthenticationSession` on iOS and **Chrome Custom Tabs** on Android) — avoiding Google's `disallowed_useragent` WebView block, automatically closing the browser sheet after sign-in, and returning the callback URL directly to the app via the `releasetoday://` URL scheme (`app_links` remains as a cold-start fallback).
 
-Add the URL scheme to your native runners:
-- **Android** (`android/app/src/main/AndroidManifest.xml`, inside `<activity android:name=".MainActivity" ...>`):
+Add the callback handler to your native runners:
+- **Android** (`android/app/src/main/AndroidManifest.xml`, inside `<application>`, **instead of** putting `releasetoday` on `.MainActivity` so Android does not show an app chooser):
 ```xml
-<intent-filter>
-  <action android:name="android.intent.action.VIEW" />
-  <category android:name="android.intent.category.DEFAULT" />
-  <category android:name="android.intent.category.BROWSABLE" />
-  <data android:scheme="releasetoday" android:host="auth" />
-</intent-filter>
+<activity
+    android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+    android:exported="true"
+    android:taskAffinity="">
+  <intent-filter android:label="flutter_web_auth_2">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="releasetoday" />
+  </intent-filter>
+</activity>
 ```
 - **iOS** (`ios/Runner/Info.plist`, inside the root `<dict>`):
 ```xml
@@ -107,6 +112,10 @@ Add the URL scheme to your native runners:
   </dict>
 </array>
 ```
-*(Deploy the latest Web build so `www.releasetoday.online/auth/callback` serves the automatic mobile redirect handoff.)*
+After updating `AndroidManifest.xml` / `Info.plist`, run a full rebuild (hot reload does not register native plugins or URL schemes):
+```bash
+flutter clean && flutter pub get && flutter run
+```
+*(Also deploy the latest Web build so `www.releasetoday.online/auth/callback` serves the instant mobile handoff endpoint `/api/auth-handoff` and Telegram `/auth/telegram/callback` promotes `tgAuthResult` into query params.)*
 
 

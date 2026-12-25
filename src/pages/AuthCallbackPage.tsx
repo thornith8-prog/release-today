@@ -7,6 +7,7 @@ import { AuthApiException } from '../services/repositories';
 import { getAuthDisplayName } from '../types/models';
 import {
   buildMobileAppAuthDeepLink,
+  buildMobileAppAuthIntentLink,
   isMobileAppOAuthState,
   parseTelegramAuthResultFromUrl,
   parseTelegramWidgetFromSearchParams,
@@ -49,15 +50,26 @@ export function AuthCallbackPage() {
     const isMobileOAuth = isMobileAppOAuthState(rawState);
 
     if (isMobileTelegram || isMobileOAuth) {
-      const deepLink = buildMobileAppAuthDeepLink({
+      const linkParams = {
         isTelegram: isMobileTelegram,
         search: window.location.search,
         hash: window.location.hash,
-      });
-      setMobileHandoffUrl(deepLink);
+      };
+      const deepLink = buildMobileAppAuthDeepLink(linkParams);
+      const intentLink = buildMobileAppAuthIntentLink(linkParams);
+      const isAndroid = /android/i.test(navigator.userAgent || '');
+
+      setMobileHandoffUrl(isAndroid ? intentLink : deepLink);
       setStatus('handoff');
       setMessage('Tap below if the Release Today app does not open automatically.');
       window.location.replace(deepLink);
+      if (isAndroid) {
+        window.setTimeout(() => {
+          if (document.visibilityState === 'visible') {
+            window.location.replace(intentLink);
+          }
+        }, 450);
+      }
       return;
     }
 

@@ -51,15 +51,52 @@ export function isMobileAppOAuthState(state?: string | null): boolean {
   );
 }
 
+function normalizeMobileCallbackQuery(params: {
+  isTelegram?: boolean;
+  search?: string;
+  hash?: string;
+}): string {
+  const rawSearch = params.search
+    ? params.search.startsWith('?')
+      ? params.search.slice(1)
+      : params.search
+    : '';
+  const query = new URLSearchParams(rawSearch);
+
+  // Promote Telegram's #tgAuthResult fragment into query params so Android
+  // custom-scheme intents and ASWebAuthenticationSession never drop it.
+  if (params.isTelegram && params.hash) {
+    const cleanHash = params.hash.startsWith('#')
+      ? params.hash.slice(1)
+      : params.hash;
+    const hashParams = new URLSearchParams(cleanHash);
+    const tgAuthResult = hashParams.get('tgAuthResult');
+    if (tgAuthResult && !query.has('tgAuthResult')) {
+      query.set('tgAuthResult', tgAuthResult);
+    }
+  }
+
+  return query.toString();
+}
+
 export function buildMobileAppAuthDeepLink(params: {
   isTelegram?: boolean;
   search?: string;
   hash?: string;
 }): string {
   const path = params.isTelegram ? 'auth/telegram/callback' : 'auth/callback';
-  const rawSearch = params.search ? (params.search.startsWith('?') ? params.search : `?${params.search}`) : '';
-  const rawHash = params.hash ? (params.hash.startsWith('#') ? params.hash : `#${params.hash}`) : '';
-  return `${MOBILE_APP_AUTH_SCHEME}://${path}${rawSearch}${rawHash}`;
+  const qs = normalizeMobileCallbackQuery(params);
+  return `${MOBILE_APP_AUTH_SCHEME}://${path}${qs ? `?${qs}` : ''}`;
+}
+
+export function buildMobileAppAuthIntentLink(params: {
+  isTelegram?: boolean;
+  search?: string;
+  hash?: string;
+}): string {
+  const path = params.isTelegram ? 'auth/telegram/callback' : 'auth/callback';
+  const qs = normalizeMobileCallbackQuery(params);
+  return `intent://${path}${qs ? `?${qs}` : ''}#Intent;scheme=${MOBILE_APP_AUTH_SCHEME};end`;
 }
 
 export function buildOAuthRedirectEndpointUrl(params: {
