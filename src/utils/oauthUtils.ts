@@ -302,10 +302,36 @@ export function parseTelegramAuthResultFromUrl(
   rawUrlOrHash: string,
 ): TelegramWidgetUser | null {
   if (!rawUrlOrHash || typeof rawUrlOrHash !== 'string') return null;
-  const match = /[#?&]tgAuthResult=([A-Za-z0-9\-_=]+)/.exec(rawUrlOrHash);
-  if (!match || !match[1]) return null;
+
+  let token: string | null = null;
   try {
-    const jsonText = decodeBase64UrlUtf8(match[1]);
+    const parsed = new URL(rawUrlOrHash, 'https://www.releasetoday.online');
+    token = parsed.searchParams.get('tgAuthResult');
+    if (!token && parsed.hash) {
+      const cleanHash = parsed.hash.startsWith('#')
+        ? parsed.hash.slice(1)
+        : parsed.hash;
+      token = new URLSearchParams(cleanHash).get('tgAuthResult');
+    }
+  } catch {
+    // Fall back to regex parsing below
+  }
+
+  if (!token) {
+    const match = /[#?&]tgAuthResult=([A-Za-z0-9\-_=%+/]+)/.exec(rawUrlOrHash);
+    if (match && match[1]) {
+      try {
+        token = decodeURIComponent(match[1]);
+      } catch {
+        token = match[1];
+      }
+    }
+  }
+
+  if (!token) return null;
+  try {
+    const normalized = token.replace(/\s+/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const jsonText = decodeBase64UrlUtf8(normalized);
     const parsed: unknown = JSON.parse(jsonText);
     return normalizeTelegramWidgetPayload(parsed);
   } catch {

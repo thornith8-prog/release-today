@@ -43,25 +43,52 @@ class AuthRepository {
     );
   }
 
+  static Map<String, dynamic> _ensureAuthEnvelopeOk(
+    Object? raw,
+    String fallbackError,
+  ) {
+    final map = asMap(raw);
+    if (map == null) {
+      throw ApiException(message: fallbackError);
+    }
+    final status = (toStr(map['status']) ?? '').trim().toLowerCase();
+    final codeNum = toInt(map['code']) ?? 0;
+    if (status == 'error' || codeNum >= 400) {
+      final msg = ApiClient.extractErrorMessage(
+        map,
+        statusCode: codeNum >= 400 ? codeNum : null,
+        fallback: fallbackError,
+      );
+      throw ApiException(
+        message: msg,
+        statusCode: codeNum >= 400 ? codeNum : null,
+        body: map,
+      );
+    }
+    return map;
+  }
+
   static Future<AuthActionResult> register({
     required String email,
     required String password,
-    required String confirmPassword,
+    String? confirmPassword,
   }) async {
     final res = await ApiClient.post(
       Env.registerPath,
       includeAuth: false,
       body: {
         'email': email.trim(),
-        'password': password,
-        'confirm_password': confirmPassword,
+        'password': password.trim(),
       },
     );
-    final map = asMap(res);
-    final data = asMap(map?['data']);
-    final userMap = asMap(data?['user'] ?? map?['user']);
+    final map = _ensureAuthEnvelopeOk(
+      res,
+      'Sign up failed. Please check your details and try again.',
+    );
+    final data = asMap(map['data']);
+    final userMap = asMap(data?['user'] ?? map['user'] ?? data);
     return AuthActionResult(
-      message: toStr(map?['message'] ?? data?['message']) ??
+      message: toStr(map['message'] ?? data?['message']) ??
           'Verification code sent to your email.',
       user: userMap != null ? AuthUserSummary.fromJson(userMap) : null,
     );
@@ -76,10 +103,14 @@ class AuthRepository {
       includeAuth: false,
       body: {
         'email': email.trim(),
-        'otp': otp.trim(),
+        'otp_code': otp.trim(),
       },
     );
-    final tokenResult = _parseTokenResponse(res);
+    final map = _ensureAuthEnvelopeOk(
+      res,
+      'Invalid or expired verification code. Please try again.',
+    );
+    final tokenResult = _parseTokenResponse(map);
     if (tokenResult.accessToken.isNotEmpty) {
       await AuthStorage.saveSession(
         accessToken: tokenResult.accessToken,
@@ -98,10 +129,19 @@ class AuthRepository {
       includeAuth: false,
       body: {'email': email.trim()},
     );
-    final map = asMap(res);
-    return AuthActionResult(
-      message: toStr(map?['message']) ?? 'Verification code resent.',
+    final map = _ensureAuthEnvelopeOk(
+      res,
+      'Could not resend verification code. Please try again.',
     );
+    final data = asMap(map['data']);
+    final dataMsg = toStr(data?['message'])?.trim() ?? '';
+    final topMsg = toStr(map['message'])?.trim() ?? '';
+    final msg = dataMsg.isNotEmpty
+        ? dataMsg
+        : (topMsg.isNotEmpty
+            ? topMsg
+            : 'A new 6-digit verification code has been sent to your email.');
+    return AuthActionResult(message: msg);
   }
 
   static Future<AuthTokenResult> login({
@@ -112,11 +152,12 @@ class AuthRepository {
       Env.loginPath,
       includeAuth: false,
       body: {
-        'email': email.trim(),
-        'password': password,
+        'username': email.trim(),
+        'password': password.trim(),
       },
     );
-    final tokenResult = _parseTokenResponse(res);
+    final map = _ensureAuthEnvelopeOk(res, 'Invalid email or password.');
+    final tokenResult = _parseTokenResponse(map);
     if (tokenResult.accessToken.isEmpty) {
       throw const ApiException(
         message: 'Login succeeded but no access token was returned.',
@@ -137,10 +178,10 @@ class AuthRepository {
       includeAuth: true,
       deduplicate: true,
     );
-    final root = asMap(res) ?? const <String, dynamic>{};
+    final root = _ensureAuthEnvelopeOk(res, 'Unable to verify current session.');
     final data = asMap(root['data']) ?? root;
     final userRaw = asMap(data['user']) ?? data;
-    final mustChange = extractMustChangePassword(res);
+    final mustChange = extractMustChangePassword(root);
     final user = AuthUserSummary.fromJson(userRaw)
         .copyWith(mustChangePassword: mustChange);
     await AuthStorage.updateUser(user, mustChangePassword: mustChange);
@@ -155,7 +196,11 @@ class AuthRepository {
       includeAuth: true,
       body: payload.toJson(),
     );
-    final tokenResult = _parseTokenResponse(res);
+    final map = _ensureAuthEnvelopeOk(
+      res,
+      'Could not update password. Please verify your temporary password and try again.',
+    );
+    final tokenResult = _parseTokenResponse(map);
     if (tokenResult.accessToken.isNotEmpty) {
       await AuthStorage.saveSession(
         accessToken: tokenResult.accessToken,
@@ -182,6 +227,8 @@ class AuthRepository {
     final loginPath = provider == OAuthProvider.linkedin
         ? Env.linkedinLoginPath
         : Env.googleLoginPath;
+    final providerLabel =
+        provider == OAuthProvider.linkedin ? 'LinkedIn' : 'Google';
     final res = await ApiClient.get(
       loginPath,
       includeAuth: false,
@@ -192,7 +239,10 @@ class AuthRepository {
         if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
       },
     );
-    final root = asMap(res) ?? const <String, dynamic>{};
+    final root = _ensureAuthEnvelopeOk(
+      res,
+      'Unable to start $providerLabel sign-in.',
+    );
     final data = asMap(root['data']) ?? root;
     final authUrl = toStr(data['auth_url'] ?? data['authUrl'])?.trim() ?? '';
     if (!isAllowedAuthRedirectUrl(authUrl)) {
@@ -224,6 +274,8 @@ class AuthRepository {
     final loginPath = provider == OAuthProvider.linkedin
         ? Env.linkedinLoginPath
         : Env.googleLoginPath;
+    final providerLabel =
+        provider == OAuthProvider.linkedin ? 'LinkedIn' : 'Google';
     final dedupeKey = '${provider.key}::$redirectUri::$code';
     final existing = _inFlightOAuthExchanges[dedupeKey];
     if (existing != null) return existing;
@@ -237,7 +289,11 @@ class AuthRepository {
           'redirect_uri': redirectUri,
         },
       );
-      final tokenResult = _parseTokenResponse(res);
+      final map = _ensureAuthEnvelopeOk(
+        res,
+        'Could not complete $providerLabel sign-in.',
+      );
+      final tokenResult = _parseTokenResponse(map);
       if (tokenResult.accessToken.isEmpty) {
         throw const ApiException(
           message: 'OAuth login succeeded but no access token was returned.',
@@ -338,7 +394,11 @@ class AuthRepository {
       includeAuth: false,
       body: payload.toJson(),
     );
-    final tokenResult = _parseTokenResponse(res);
+    final map = _ensureAuthEnvelopeOk(
+      res,
+      'Could not complete Telegram sign-in.',
+    );
+    final tokenResult = _parseTokenResponse(map);
     if (tokenResult.accessToken.isEmpty) {
       throw const ApiException(
         message: 'Telegram login succeeded but no access token was returned.',

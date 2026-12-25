@@ -317,5 +317,15 @@ test('mobile app handoff promotes Telegram tgAuthResult to query params and buil
     tgIntent,
     `intent://auth/telegram/callback?app=1&tgAuthResult=${encoded}#Intent;scheme=releasetoday;end`,
   );
+
+  // Verify URL-encoded base64 padding (%3D) decodes properly
+  const paddedPayload = { id: 7, auth_date: 1760000401, hash: 'a' };
+  const paddedB64 = Buffer.from(JSON.stringify(paddedPayload), 'utf8').toString('base64');
+  assert.deepEqual(
+    parseTelegramAuthResultFromUrl(
+      `releasetoday://auth/telegram/callback?app=1&tgAuthResult=${encodeURIComponent(paddedB64)}`,
+    ),
+    paddedPayload,
+  );
 });
 
