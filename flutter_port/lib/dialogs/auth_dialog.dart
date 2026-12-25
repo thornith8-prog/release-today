@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
@@ -105,6 +107,59 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
     });
   }
 
+  bool get _useNativeWebAuthSession =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  bool _isUserCanceledAuth(PlatformException e) {
+    final code = e.code.toUpperCase();
+    final msg = (e.message ?? '').toLowerCase();
+    return code == 'CANCELED' ||
+        code == 'CANCELLED' ||
+        code == 'USER_CANCELED' ||
+        msg.contains('cancel');
+  }
+
+  Future<void> _completeMobileAuthUri(
+    Uri resultUri,
+    OAuthProvider oauthProvider,
+  ) async {
+    final state = context.appStateRead;
+    if (oauthProvider == OAuthProvider.telegram) {
+      await AuthStorage.clearPendingOAuth();
+      final telegramUser = parseTelegramAuthResultFromUri(resultUri);
+      if (telegramUser == null) {
+        if (!mounted) return;
+        setState(() => _error = state.t('oauth_failed'));
+        return;
+      }
+      await state.loginWithTelegramWidget(telegramUser);
+      return;
+    }
+
+    final pending = AuthStorage.readPendingOAuth();
+    await AuthStorage.clearPendingOAuth();
+    final params = resultUri.queryParameters;
+    final validation = validateOAuthCallbackInput(
+      code: params['code'],
+      state: params['state'],
+      error: params['error'],
+      errorDescription: params['error_description'],
+      pending: pending,
+    );
+    if (!validation.ok) {
+      if (!mounted) return;
+      setState(() => _error = validation.error ?? state.t('oauth_failed'));
+      return;
+    }
+    await state.completeOAuthCodeLogin(
+      validation.provider!,
+      code: validation.code!,
+      redirectUri: validation.redirectUri!,
+    );
+  }
+
   Future<void> _handleSocialLogin(String provider) async {
     if (_submitting || _oauthLoading != null) return;
     final state = context.appStateRead;
@@ -168,6 +223,45 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
         );
         loginUri = Uri.parse(session.authUrl);
       }
+
+      if (_useNativeWebAuthSession) {
+        try {
+          final resultUrl = await FlutterWebAuth2.authenticate(
+            url: loginUri.toString(),
+            callbackUrlScheme: kMobileAppAuthScheme,
+            options: const FlutterWebAuth2Options(
+              useWebview: false,
+              preferEphemeral: false,
+            ),
+          );
+          final resultUri = Uri.tryParse(resultUrl);
+          if (resultUri == null) {
+            await AuthStorage.clearPendingOAuth();
+            if (!mounted) return;
+            setState(() => _error = state.t('oauth_failed'));
+            return;
+          }
+          await _completeMobileAuthUri(resultUri, oauthProvider);
+          return;
+        } on MissingPluginException {
+          // Plugin not compiled in current runner; fall back to external browser + app_links.
+        } on UnsupportedError {
+          // Platform does not support native web auth session; fall back below.
+        } on PlatformException catch (e) {
+          await AuthStorage.clearPendingOAuth();
+          if (!mounted) return;
+          if (_isUserCanceledAuth(e)) {
+            return;
+          }
+          setState(() {
+            _error = (e.message != null && e.message!.isNotEmpty)
+                ? e.message!
+                : state.t('oauth_failed');
+          });
+          return;
+        }
+      }
+
       final launched = await launchUrl(
         loginUri,
         mode: kIsWeb
