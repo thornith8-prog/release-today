@@ -9,7 +9,9 @@ import '../state/app_state.dart';
 import '../utils/oauth_utils.dart';
 
 class AuthCallbackScreen extends StatefulWidget {
-  const AuthCallbackScreen({super.key});
+  const AuthCallbackScreen({super.key, this.callbackUri});
+
+  final Uri? callbackUri;
 
   @override
   State<AuthCallbackScreen> createState() => _AuthCallbackScreenState();
@@ -32,13 +34,30 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant AuthCallbackScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.callbackUri != widget.callbackUri &&
+        widget.callbackUri != null) {
+      _handled = false;
+      setState(() {
+        _status = _CallbackStatus.processing;
+        _message = '';
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_processCallback());
+      });
+    }
+  }
+
   Future<void> _processCallback() async {
     if (_handled || !mounted) return;
     _handled = true;
 
     final state = context.appStateRead;
-    final params = Uri.base.queryParameters;
-    final telegramUser = parseTelegramAuthResultFromUri(Uri.base);
+    final incomingUri = widget.callbackUri ?? Uri.base;
+    final params = incomingUri.queryParameters;
+    final telegramUser = parseTelegramAuthResultFromUri(incomingUri);
     if (telegramUser != null) {
       try {
         await state.loginWithTelegramWidget(telegramUser);

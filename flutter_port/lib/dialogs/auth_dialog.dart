@@ -120,29 +120,39 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
           : Env.shareBaseUrl;
       late final Uri loginUri;
       if (oauthProvider == OAuthProvider.telegram) {
+        final telegramReturnTo = kIsWeb
+            ? '$redirectBase${Env.telegramCallbackPath}'
+            : '$redirectBase${Env.telegramCallbackPath}?app=1';
         loginUri = buildTelegramWidgetAuthUri(
           botId: Env.telegramBotId,
           origin: redirectBase,
-          returnTo: '$redirectBase${Env.telegramCallbackPath}',
+          returnTo: telegramReturnTo,
         );
       } else if (oauthProvider == OAuthProvider.linkedin) {
         final callbackUri = '$redirectBase/auth/callback';
-        final clientState = createClientOAuthState(OAuthProvider.linkedin);
-        await AuthStorage.savePendingOAuth(
-          PendingOAuthRequest(
-            provider: OAuthProvider.linkedin,
-            state: clientState,
-            redirectUri: callbackUri,
-            createdAtMs: DateTime.now().millisecondsSinceEpoch,
-          ),
+        final clientState = createClientOAuthState(
+          OAuthProvider.linkedin,
+          mobileApp: !kIsWeb,
         );
-        loginUri = AuthRepository.getLinkedInRedirectUri(
+        final session = await AuthRepository.getLinkedInAuthSession(
           redirectUri: callbackUri,
           state: clientState,
         );
+        await AuthStorage.savePendingOAuth(
+          PendingOAuthRequest(
+            provider: OAuthProvider.linkedin,
+            state: session.state,
+            redirectUri: session.redirectUri,
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+        loginUri = Uri.parse(session.authUrl);
       } else {
         final callbackUri = '$redirectBase/auth/callback';
-        final clientState = createClientOAuthState(OAuthProvider.google);
+        final clientState = createClientOAuthState(
+          OAuthProvider.google,
+          mobileApp: !kIsWeb,
+        );
         final session = await AuthRepository.getGoogleAuthSession(
           redirectUri: callbackUri,
           state: clientState,

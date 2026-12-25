@@ -185,7 +185,10 @@ class _RootRouter extends StatelessWidget {
         page = const TelegramSupportScreen();
         break;
       case AppRouteType.authCallback:
-        return const AuthCallbackScreen();
+        return AuthCallbackScreen(
+          key: ValueKey(route.routeId),
+          callbackUri: route.callbackUri,
+        );
       case AppRouteType.notFound:
         page = const NotFoundScreen();
         showBottomSearch = true;
