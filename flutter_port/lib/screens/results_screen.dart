@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/analytics.dart';
 import '../models/models.dart';
 import '../services/repositories.dart';
 import '../state/app_state.dart';
@@ -172,6 +173,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
   Future<void> _runSearch(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return;
+
+    AppAnalytics.trackSearch(trimmed);
 
     final turnId = 'search:${++_turnCounter}';
     setState(() {

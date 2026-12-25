@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'core/analytics.dart';
 import 'core/storage.dart';
 
 Future<void> main() async {
@@ -14,5 +15,6 @@ Future<void> main() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
   await AppStorage.init();
+  await AppAnalytics.init();
   runApp(const ReleaseTodayApp());
 }

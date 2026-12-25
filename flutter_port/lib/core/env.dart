@@ -116,6 +116,11 @@ class Env {
     ),
   );
 
+  static final String gaMeasurementId = _clean(
+    const String.fromEnvironment('GA_MEASUREMENT_ID', defaultValue: ''),
+    'G-TR6NPLTXQV',
+  );
+
   static final String telegramBotUrl = _normalizeTelegramBotUrl(
     const String.fromEnvironment(
       'TELEGRAM_BOT_API_URL',

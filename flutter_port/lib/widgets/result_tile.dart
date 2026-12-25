@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/analytics.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../services/repositories.dart';
@@ -54,6 +55,11 @@ class _ResultTileState extends State<ResultTile> {
               a.id,
               searchQuery: widget.searchQuery,
             ),
+          );
+          AppAnalytics.trackOutboundArticle(
+            articleId: a.id,
+            source: a.source,
+            url: a.url,
           );
           state.openArticle(a);
         },

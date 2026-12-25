@@ -46,11 +46,19 @@ flutter run \
   --dart-define=SHARE_BASE_URL=https://www.releasetoday.online \
   --dart-define=KHMER_TTS_URL=https://www.releasetoday.online/api/khmer-tts \
   --dart-define=MEETING_API_URL=https://www.releasetoday.online/api/meeting \
-  --dart-define=TELEGRAM_BOT_API_URL=https://bot.releasetoday.online
+  --dart-define=TELEGRAM_BOT_API_URL=https://bot.releasetoday.online \
+  --dart-define=GA_MEASUREMENT_ID=G-TR6NPLTXQV
 ```
 
 ### Native Microphone Permissions (Meeting Feature)
 - **Android** (`android/app/src/main/AndroidManifest.xml`): add `<uses-permission android:name="android.permission.RECORD_AUDIO" />`.
 - **iOS / macOS** (`ios/Runner/Info.plist`): add `NSMicrophoneUsageDescription` explaining live meeting voice recording.
 
+### Google Analytics 4 (Android & iOS)
+The app uses `firebase_core` and `firebase_analytics` (`lib/core/analytics.dart`) matching Web GA4 (`G-TR6NPLTXQV`) events (`screen_view`, `search`, `share`, `article_open`). Startup is crash-safe if native config files are not yet added.
 
+1. Link your Firebase project to your Google Analytics 4 property (`G-TR6NPLTXQV`) in **Firebase Console → Project Settings → Integrations → Google Analytics**.
+2. **Android**: Register your Android package name, download `google-services.json` into `android/app/google-services.json`, and apply the Google Services Gradle plugin (`com.google.gms.google-services`) in `android/settings.gradle` / `android/app/build.gradle`.
+3. **iOS**: Register your iOS bundle ID, download `GoogleService-Info.plist` into `ios/Runner/GoogleService-Info.plist`, and add it to the Xcode `Runner` target.
+4. *(Optional)* Run `flutterfire configure` if you prefer generated `firebase_options.dart`.
+5. **Verify live events** in **Firebase Console → Analytics → DebugView** (Android: `adb shell setprop debug.firebase.analytics.app <your.package.name>`; iOS: add Xcode launch argument `-FIRDebugEnabled`).
