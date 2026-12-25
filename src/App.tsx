@@ -13,6 +13,7 @@ import { AppProvider } from './context/AppContext';
 import { AnalyticsTracker } from './components/AnalyticsTracker';
 import { AppShell } from './components/AppShell';
 import { SeoManager } from './components/SeoManager';
+import { SplashScreen } from './components/SplashScreen';
 import { HomePage } from './pages/HomePage';
 
 const MorePage = lazy(() =>
@@ -216,6 +217,10 @@ function AppRoutes() {
 }
 
 export function App() {
+  const isAuthCallback =
+    typeof window !== 'undefined' &&
+    AUTH_CALLBACK_PATHS.has(window.location.pathname);
+
   return (
     <BrowserRouter>
       <AppProvider>
@@ -223,6 +228,7 @@ export function App() {
         <SeoManager />
         <AnalyticsTracker />
         {import.meta.env.PROD && <SpeedInsightsTracker />}
+        {!isAuthCallback && <SplashScreen />}
         <AppRoutes />
       </AppProvider>
     </BrowserRouter>

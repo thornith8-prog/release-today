@@ -62,3 +62,19 @@ The app uses `firebase_core` and `firebase_analytics` (`lib/core/analytics.dart`
 3. **iOS**: Register your iOS bundle ID, download `GoogleService-Info.plist` into `ios/Runner/GoogleService-Info.plist`, and add it to the Xcode `Runner` target.
 4. *(Optional)* Run `flutterfire configure` if you prefer generated `firebase_options.dart`.
 5. **Verify live events** in **Firebase Console → Analytics → DebugView** (Android: `adb shell setprop debug.firebase.analytics.app <your.package.name>`; iOS: add Xcode launch argument `-FIRDebugEnabled`).
+
+### Animated Splash Screen (Web, Android & iOS)
+`lib/widgets/splash_screen.dart` plays a 5-layer assembly animation built directly from the exact segmented logo PNGs in `assets/images/splash/` (hollow `R`, play triangle, left spine/flare, top-right orbital arc, and bottom-right orbital arc) plus a specular sheen and `RELEASE TODAY` wordmark. It runs across Android, iOS, macOS, Windows, Linux, and Web, adapts cleanly to light/dark themes, respects reduced-motion accessibility, and dismisses on tap.
+
+To make the OS cold-start frame seamlessly match the animated Flutter splash on **Android & iOS**, optionally add `flutter_native_splash` pointing to the bundled `assets/images/splash_logo.png`:
+```yaml
+flutter_native_splash:
+  color: "#FCFBF8"
+  color_dark: "#060A12"
+  image: assets/images/splash_logo.png
+  android_12:
+    color: "#FCFBF8"
+    color_dark: "#060A12"
+    image: assets/images/splash_logo.png
+```
+
