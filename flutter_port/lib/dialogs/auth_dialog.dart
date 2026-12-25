@@ -246,7 +246,11 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
         loginUri = Uri.parse(session.authUrl);
       }
 
-      if (_useNativeWebAuthSession) {
+      // Telegram login can switch to the external Telegram app or trigger an
+      // early resume event before the browser redirects back, which causes
+      // flutter_web_auth_2's resume observer to cancel with CANCELED and drop
+      // the callback. Use externalApplication + app_links for Telegram instead.
+      if (_useNativeWebAuthSession && oauthProvider != OAuthProvider.telegram) {
         try {
           if (kDebugMode) {
             debugPrint('[OAuth] Launching native session for ${oauthProvider.key}...');
