@@ -68,7 +68,7 @@ export function AuthCallbackPage() {
           if (document.visibilityState === 'visible') {
             window.location.replace(intentLink);
           }
-        }, 450);
+        }, 1200);
       }
       return;
     }

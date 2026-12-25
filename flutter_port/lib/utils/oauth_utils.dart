@@ -368,12 +368,35 @@ TelegramWidgetUser? parseTelegramAuthResultFromUri(Uri uri) {
   final fromQuery = parseTelegramWidgetFromQueryParams(uri.queryParameters);
   if (fromQuery != null) return fromQuery;
 
-  final full = uri.toString();
-  final match = RegExp(r'[#?&]tgAuthResult=([A-Za-z0-9\-_=]+)').firstMatch(full);
-  final token = match?.group(1);
+  String? token = uri.queryParameters['tgAuthResult'];
+  if ((token == null || token.isEmpty) && uri.fragment.isNotEmpty) {
+    try {
+      final fragParams = Uri.splitQueryString(uri.fragment);
+      token = fragParams['tgAuthResult'];
+    } catch (_) {
+      // Ignore malformed fragment and fall back to regex below.
+    }
+  }
+  if (token == null || token.isEmpty) {
+    final full = uri.toString();
+    final match =
+        RegExp(r'[#?&]tgAuthResult=([A-Za-z0-9\-_=%+/]+)').firstMatch(full);
+    final rawMatch = match?.group(1);
+    if (rawMatch != null && rawMatch.isNotEmpty) {
+      try {
+        token = Uri.decodeQueryComponent(rawMatch);
+      } catch (_) {
+        token = rawMatch;
+      }
+    }
+  }
   if (token == null || token.isEmpty) return null;
   try {
-    final padded = base64Url.normalize(token);
+    final normalized = token
+        .replaceAll(RegExp(r'\s+'), '')
+        .replaceAll('+', '-')
+        .replaceAll('/', '_');
+    final padded = base64Url.normalize(normalized);
     final jsonStr = utf8.decode(base64Url.decode(padded));
     final decoded = jsonDecode(jsonStr);
     return normalizeTelegramWidgetPayload(decoded);

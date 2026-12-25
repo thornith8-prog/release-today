@@ -105,7 +105,7 @@ export default function handler(
           if (document.visibilityState === 'visible') {
             try { window.location.replace(intentLink); } catch (e) {}
           }
-        }, 450);
+        }, 1200);
       }
     })();
   </script>

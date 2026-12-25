@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
@@ -126,15 +126,31 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
     OAuthProvider oauthProvider,
   ) async {
     final state = context.appStateRead;
+    if (kDebugMode) {
+      debugPrint(
+        '[OAuth] Completing ${oauthProvider.key} callback '
+        '(scheme=${resultUri.scheme}, host=${resultUri.host}, path=${resultUri.path}, '
+        'queryKeys=${resultUri.queryParameters.keys.toList()}, hasFragment=${resultUri.fragment.isNotEmpty}).',
+      );
+    }
     if (oauthProvider == OAuthProvider.telegram) {
       await AuthStorage.clearPendingOAuth();
       final telegramUser = parseTelegramAuthResultFromUri(resultUri);
       if (telegramUser == null) {
+        if (kDebugMode) {
+          debugPrint('[OAuth] Telegram payload could not be parsed from callback URI.');
+        }
         if (!mounted) return;
         setState(() => _error = state.t('oauth_failed'));
         return;
       }
+      if (kDebugMode) {
+        debugPrint('[OAuth] Telegram user parsed (id=${telegramUser.id}); exchanging token...');
+      }
       await state.loginWithTelegramWidget(telegramUser);
+      if (kDebugMode) {
+        debugPrint('[OAuth] Telegram sign-in succeeded.');
+      }
       return;
     }
 
@@ -149,6 +165,9 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
       pending: pending,
     );
     if (!validation.ok) {
+      if (kDebugMode) {
+        debugPrint('[OAuth] Callback validation failed: ${validation.error}');
+      }
       if (!mounted) return;
       setState(() => _error = validation.error ?? state.t('oauth_failed'));
       return;
@@ -158,6 +177,9 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
       code: validation.code!,
       redirectUri: validation.redirectUri!,
     );
+    if (kDebugMode) {
+      debugPrint('[OAuth] ${validation.provider!.key} sign-in succeeded.');
+    }
   }
 
   Future<void> _handleSocialLogin(String provider) async {
@@ -226,6 +248,9 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
 
       if (_useNativeWebAuthSession) {
         try {
+          if (kDebugMode) {
+            debugPrint('[OAuth] Launching native session for ${oauthProvider.key}...');
+          }
           final resultUrl = await FlutterWebAuth2.authenticate(
             url: loginUri.toString(),
             callbackUrlScheme: kMobileAppAuthScheme,
@@ -244,11 +269,17 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
           await _completeMobileAuthUri(resultUri, oauthProvider);
           return;
         } on MissingPluginException {
+          if (kDebugMode) {
+            debugPrint('[OAuth] flutter_web_auth_2 plugin missing; falling back to launchUrl.');
+          }
           // Plugin not compiled in current runner; fall back to external browser + app_links.
         } on UnsupportedError {
           // Platform does not support native web auth session; fall back below.
         } on PlatformException catch (e) {
           await AuthStorage.clearPendingOAuth();
+          if (kDebugMode) {
+            debugPrint('[OAuth] PlatformException code=${e.code} message=${e.message}');
+          }
           if (!mounted) return;
           if (_isUserCanceledAuth(e)) {
             return;
@@ -278,12 +309,18 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
       }
     } on ApiException catch (e) {
       await AuthStorage.clearPendingOAuth();
+      if (kDebugMode) {
+        debugPrint('[OAuth] ApiException status=${e.statusCode} message=${e.message}');
+      }
       if (!mounted) return;
       setState(() {
         _error = e.message.isNotEmpty ? e.message : state.t('oauth_failed');
       });
-    } catch (_) {
+    } catch (e) {
       await AuthStorage.clearPendingOAuth();
+      if (kDebugMode) {
+        debugPrint('[OAuth] Unexpected error: $e');
+      }
       if (!mounted) return;
       setState(() => _error = state.t('oauth_failed'));
     } finally {
@@ -294,7 +331,7 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
   Future<void> _handleSignIn() async {
     final state = context.appStateRead;
     final email = _emailCtrl.text.trim();
-    final password = _passwordCtrl.text;
+    final password = _passwordCtrl.text.trim();
 
     if (email.isEmpty) {
       setState(() => _error = state.t('please_enter_email'));
@@ -338,8 +375,8 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
   Future<void> _handleSignUp() async {
     final state = context.appStateRead;
     final email = _emailCtrl.text.trim();
-    final password = _passwordCtrl.text;
-    final confirm = _confirmCtrl.text;
+    final password = _passwordCtrl.text.trim();
+    final confirm = _confirmCtrl.text.trim();
 
     if (email.isEmpty) {
       setState(() => _error = state.t('please_enter_email'));
@@ -370,7 +407,6 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
       final res = await AuthRepository.register(
         email: email,
         password: password,
-        confirmPassword: confirm,
       );
       if (!mounted) return;
       _clearOtp();
@@ -808,6 +844,9 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                         TextField(
                           controller: _emailCtrl,
                           keyboardType: TextInputType.emailAddress,
+                          textCapitalization: TextCapitalization.none,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           autofillHints: const [AutofillHints.email],
                           decoration: InputDecoration(
                             hintText: state.t('hint_email'),
@@ -828,6 +867,11 @@ class _AuthDialogOverlayState extends State<AuthDialogOverlay> {
                           TextField(
                             controller: _passwordCtrl,
                             obscureText: !_showPassword,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            autofillHints: _mode == AuthDialogMode.signUp
+                                ? const [AutofillHints.newPassword]
+                                : const [AutofillHints.password],
                             onSubmitted: (_) {
                               if (_mode == AuthDialogMode.signIn) {
                                 _handleSignIn();
