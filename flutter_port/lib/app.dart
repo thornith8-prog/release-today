@@ -21,6 +21,7 @@ import 'screens/settings_screens.dart';
 import 'screens/telegram_support_screen.dart';
 import 'state/app_state.dart';
 import 'widgets/app_shell.dart';
+import 'widgets/splash_screen.dart';
 
 /// Enables smooth drag scrolling with touch, mouse, trackpad, and stylus
 /// across mobile, desktop (macOS/Windows/Linux), and web.
@@ -102,7 +103,10 @@ class _ReleaseTodayAppState extends State<ReleaseTodayApp> {
                 ),
               );
             },
-            home: const _RootRouter(),
+            home: BrandSplashOverlay(
+              enabled: _state.currentRoute.type != AppRouteType.authCallback,
+              child: const _RootRouter(),
+            ),
           );
         },
       ),

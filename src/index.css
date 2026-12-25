@@ -539,4 +539,260 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   contain-intrinsic-size: auto 130px;
 }
 
+/* ==========================================================================
+   Release Today — Signature 5-Layer Splash Screen Animation
+   Matches Flutter `lib/widgets/splash_screen.dart` timing & choreography
+   ========================================================================== */
 
+.rt-splash-overlay {
+  background: radial-gradient(
+      circle at 50% 44%,
+      color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)) 0%,
+      var(--color-surface) 64%
+    );
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .rt-splash-overlay {
+  background: radial-gradient(
+      circle at 50% 44%,
+      #0f1c33 0%,
+      #060a12 58%,
+      #020408 100%
+    );
+}
+
+.rt-splash-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rt-splash-exiting .rt-splash-stage {
+  transform: scale(1.06);
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rt-splash-aura {
+  width: min(76vw, 420px);
+  height: min(76vw, 420px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-ai-cyan) 28%, transparent) 0%,
+    color-mix(in srgb, var(--color-accent) 16%, transparent) 38%,
+    transparent 72%
+  );
+  filter: blur(28px);
+  opacity: 0;
+  transform: scale(0.55);
+  animation: rt-splash-aura-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rt-splash-emblem {
+  will-change: transform;
+  animation: rt-splash-emblem-lock 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.02s both;
+}
+
+.rt-splash-layer {
+  will-change: transform, opacity;
+  filter: brightness(0);
+}
+
+.dark .rt-splash-layer {
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.16));
+}
+
+.rt-splash-r {
+  animation: rt-splash-r-in 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.rt-splash-play {
+  animation: rt-splash-play-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+}
+
+.rt-splash-left {
+  animation: rt-splash-left-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.36s both;
+}
+
+.rt-splash-top {
+  animation: rt-splash-top-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.44s both;
+}
+
+.rt-splash-bottom {
+  animation: rt-splash-bottom-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.50s both;
+}
+
+.rt-splash-ring {
+  border: 1.5px solid color-mix(in srgb, var(--color-ai-cyan) 65%, var(--color-accent));
+  opacity: 0;
+  transform: scale(0.76);
+  animation: rt-splash-ring-pulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.98s forwards;
+}
+
+.rt-splash-sheen-bar {
+  background: linear-gradient(
+    112deg,
+    transparent 10%,
+    color-mix(in srgb, var(--color-ai-cyan) 72%, #ffffff) 48%,
+    rgba(255, 255, 255, 0.95) 54%,
+    transparent 88%
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  animation: rt-splash-sheen-sweep 0.86s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1.02s forwards;
+}
+
+.rt-splash-wordmark {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: rt-splash-wordmark-in 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.72s forwards;
+}
+
+.rt-splash-progress {
+  background: linear-gradient(90deg, var(--color-accent), var(--color-ai-cyan));
+  transform: scaleX(0);
+  animation: rt-splash-progress-fill 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.72s forwards;
+}
+
+@keyframes rt-splash-aura-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  55% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+}
+
+@keyframes rt-splash-r-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rt-splash-play-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-16px) scale(0.82);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes rt-splash-left-in {
+  0% {
+    opacity: 0;
+    transform: translate(-24px, 18px) rotate(-10deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes rt-splash-top-in {
+  0% {
+    opacity: 0;
+    transform: translate(20px, -24px) rotate(13deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes rt-splash-bottom-in {
+  0% {
+    opacity: 0;
+    transform: translate(-16px, 24px) rotate(-13deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes rt-splash-emblem-lock {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes rt-splash-ring-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  25% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.26);
+  }
+}
+
+@keyframes rt-splash-sheen-sweep {
+  0% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes rt-splash-wordmark-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rt-splash-progress-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-splash-aura,
+  .rt-splash-emblem,
+  .rt-splash-layer,
+  .rt-splash-ring,
+  .rt-splash-sheen-bar,
+  .rt-splash-wordmark,
+  .rt-splash-progress {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .rt-splash-ring,
+  .rt-splash-sheen-bar {
+    display: none;
+  }
+}
