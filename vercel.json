@@ -280,6 +280,28 @@
       "destination": "/api/markdown?__path=/$1"
     },
     {
+      "source": "/auth/telegram/callback/",
+      "has": [
+        {
+          "type": "query",
+          "key": "app",
+          "value": "1"
+        }
+      ],
+      "destination": "/api/auth-handoff?__flow=telegram"
+    },
+    {
+      "source": "/auth/telegram/callback",
+      "has": [
+        {
+          "type": "query",
+          "key": "app",
+          "value": "1"
+        }
+      ],
+      "destination": "/api/auth-handoff?__flow=telegram"
+    },
+    {
       "source": "/auth/callback/",
       "has": [
         {

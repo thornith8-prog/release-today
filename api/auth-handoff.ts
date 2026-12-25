@@ -47,6 +47,74 @@ export default function handler(
     return;
   }
 
+  const isTelegram =
+    parsed.searchParams.get('__flow') === 'telegram' ||
+    (parsed.pathname.includes('/telegram/callback') &&
+      parsed.searchParams.get('app') === '1');
+
+  const uaHeader = req.headers['user-agent'];
+  const userAgent = Array.isArray(uaHeader) ? uaHeader[0] || '' : uaHeader || '';
+  const isAndroid = isAndroidUserAgent(userAgent);
+
+  if (isTelegram) {
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Returning to Release Today...</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fcfbf8;color:#111827}
+    @media(prefers-color-scheme:dark){body{background:#060a12;color:#f3f4f6}.card{background:#0d1421;border-color:#1f2937}.btn{background:#f3f4f6;color:#060a12}}
+    .card{width:100%;max-width:380px;border:1px solid #e5e7eb;border-radius:20px;background:#fff;padding:28px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.08)}
+    h1{margin:0 0 8px;font-size:18px;font-weight:700}
+    p{margin:0 0 20px;font-size:14px;line-height:1.45;opacity:.72}
+    .btn{display:inline-flex;width:100%;box-sizing:border-box;align-items:center;justify-content:center;padding:12px 20px;border-radius:999px;background:#111827;color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Returning to Release Today</h1>
+    <p>Tap below if the app does not open automatically.</p>
+    <a id="open-app-btn" class="btn" href="${MOBILE_APP_AUTH_SCHEME}://auth/telegram/callback">Open Release Today App</a>
+  </div>
+  <script>
+    (function(){
+      var q = new URLSearchParams(window.location.search);
+      q.delete('__flow');
+      var h = window.location.hash ? window.location.hash.slice(1) : '';
+      if (h) {
+        var hp = new URLSearchParams(h);
+        var tg = hp.get('tgAuthResult');
+        if (tg && !q.has('tgAuthResult')) {
+          q.set('tgAuthResult', tg);
+        }
+      }
+      var qs = q.toString();
+      var deepLink = ${safeJsonString(`${MOBILE_APP_AUTH_SCHEME}://auth/telegram/callback`)} + (qs ? '?' + qs : '');
+      var intentLink = 'intent://auth/telegram/callback' + (qs ? '?' + qs : '') + '#Intent;scheme=' + ${safeJsonString(MOBILE_APP_AUTH_SCHEME)} + ';end';
+      var isAndroid = ${isAndroid ? 'true' : 'false'};
+      var btn = document.getElementById('open-app-btn');
+      if (btn) btn.href = isAndroid ? intentLink : deepLink;
+      try { window.location.replace(deepLink); } catch (e) {}
+      if (isAndroid) {
+        window.setTimeout(function(){
+          if (document.visibilityState === 'visible') {
+            try { window.location.replace(intentLink); } catch (e) {}
+          }
+        }, 800);
+      }
+    })();
+  </script>
+</body>
+</html>`;
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(html);
+    return;
+  }
+
   const state = (parsed.searchParams.get('state') || '').trim();
   if (!ALLOWED_MOBILE_STATE_RE.test(state)) {
     res.statusCode = 302;
@@ -66,10 +134,6 @@ export default function handler(
   const qs = outParams.toString();
   const deepLink = `${MOBILE_APP_AUTH_SCHEME}://auth/callback${qs ? `?${qs}` : ''}`;
   const intentLink = `intent://auth/callback${qs ? `?${qs}` : ''}#Intent;scheme=${MOBILE_APP_AUTH_SCHEME};end`;
-
-  const uaHeader = req.headers['user-agent'];
-  const userAgent = Array.isArray(uaHeader) ? uaHeader[0] || '' : uaHeader || '';
-  const isAndroid = isAndroidUserAgent(userAgent);
   const buttonHref = isAndroid ? intentLink : deepLink;
 
   const html = `<!doctype html>
