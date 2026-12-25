@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../core/analytics.dart';
 import '../core/storage.dart';
 import '../core/translations.dart';
 import '../models/models.dart';
@@ -62,6 +63,81 @@ class AppRoute {
         return 'article:${article?.id ?? articleId ?? article?.title ?? ''}:$navKey';
       default:
         return '${type.name}:$navKey';
+    }
+  }
+
+  String get analyticsPath {
+    switch (type) {
+      case AppRouteType.home:
+        return '/';
+      case AppRouteType.more:
+        return '/more';
+      case AppRouteType.results:
+        return topicId != null ? '/topics/$topicId/entries' : '/search';
+      case AppRouteType.articleDetail:
+        final resolvedId = article?.id ?? articleId;
+        return resolvedId != null ? '/article/$resolvedId' : '/article';
+      case AppRouteType.agent:
+        return '/agent';
+      case AppRouteType.forFun:
+        return '/for-fun';
+      case AppRouteType.meeting:
+        return '/meeting';
+      case AppRouteType.memory:
+        return '/memory';
+      case AppRouteType.settings:
+        return '/settings';
+      case AppRouteType.about:
+        return '/about';
+      case AppRouteType.whatWeDo:
+        return '/what-we-do';
+      case AppRouteType.terms:
+        return '/terms';
+      case AppRouteType.privacy:
+        return '/privacy';
+      case AppRouteType.telegram:
+        return '/telegram-support';
+      case AppRouteType.authCallback:
+        return '/auth/callback';
+      case AppRouteType.notFound:
+        return '/404';
+    }
+  }
+
+  String get analyticsClass {
+    switch (type) {
+      case AppRouteType.home:
+        return 'HomeScreen';
+      case AppRouteType.more:
+        return 'MoreScreen';
+      case AppRouteType.results:
+        return 'ResultsScreen';
+      case AppRouteType.articleDetail:
+        return 'ArticleDetailScreen';
+      case AppRouteType.agent:
+        return 'AgentScreen';
+      case AppRouteType.forFun:
+        return 'ForFunScreen';
+      case AppRouteType.meeting:
+        return 'MeetingScreen';
+      case AppRouteType.memory:
+        return 'MemoryScreen';
+      case AppRouteType.settings:
+        return 'SettingScreen';
+      case AppRouteType.about:
+        return 'AboutScreen';
+      case AppRouteType.whatWeDo:
+        return 'WhatWeDoScreen';
+      case AppRouteType.terms:
+        return 'TermsScreen';
+      case AppRouteType.privacy:
+        return 'PrivacyScreen';
+      case AppRouteType.telegram:
+        return 'TelegramSupportScreen';
+      case AppRouteType.authCallback:
+        return 'AuthCallbackScreen';
+      case AppRouteType.notFound:
+        return 'NotFoundScreen';
     }
   }
 }
@@ -306,6 +382,7 @@ class AppState extends ChangeNotifier {
       }
     }
     _safeNotify();
+    _trackCurrentScreen();
 
     // Start connectivity monitoring (connectivity_plus v6 List<ConnectivityResult>)
     _startConnectivityMonitoring();
@@ -657,6 +734,16 @@ class AppState extends ChangeNotifier {
       }
     }
     _safeNotify();
+    _trackCurrentScreen();
+  }
+
+  void _trackCurrentScreen() {
+    if (_routeStack.isEmpty) return;
+    final route = _routeStack.last;
+    AppAnalytics.trackScreenView(
+      route.analyticsPath,
+      screenClass: route.analyticsClass,
+    );
   }
 
   void goHome() {
@@ -666,6 +753,7 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..add(AppRoute(type: AppRouteType.home, navKey: _navCounter));
     _safeNotify();
+    _trackCurrentScreen();
   }
 
   void openPage(AppRouteType type) {
@@ -702,6 +790,7 @@ class AppState extends ChangeNotifier {
     if (_routeStack.length <= 1) return false;
     _routeStack.removeLast();
     _safeNotify();
+    _trackCurrentScreen();
     return true;
   }
 

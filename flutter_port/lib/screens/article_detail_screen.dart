@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/analytics.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../services/repositories.dart';
@@ -57,6 +58,11 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
     final safe = toSafeHttpUrl(widget.article.url);
     if (safe == null) return;
     unawaited(NewsRepository.trackClick(widget.article.id));
+    AppAnalytics.trackOutboundArticle(
+      articleId: widget.article.id,
+      source: widget.article.source,
+      url: safe,
+    );
     final ok = await launchUrl(
       Uri.parse(safe),
       mode: LaunchMode.externalApplication,

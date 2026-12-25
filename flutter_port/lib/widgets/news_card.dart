@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../core/analytics.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../services/repositories.dart';
@@ -47,6 +48,11 @@ class _NewsCardState extends State<NewsCard> {
       child: GestureDetector(
         onTap: () {
           unawaited(NewsRepository.trackClick(a.id));
+          AppAnalytics.trackOutboundArticle(
+            articleId: a.id,
+            source: a.source,
+            url: a.url,
+          );
           state.openArticle(a);
         },
         child: AnimatedContainer(

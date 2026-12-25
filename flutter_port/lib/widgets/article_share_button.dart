@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/analytics.dart';
 import '../core/app_theme.dart';
 import '../core/article_share.dart';
 import '../models/models.dart';
@@ -35,6 +36,11 @@ class ArticleShareButton extends StatelessWidget {
         await Clipboard.setData(ClipboardData(text: shareUrl));
         unawaited(
           NewsRepository.trackShare(article.id, platform: 'copy_link'),
+        );
+        AppAnalytics.trackArticleShare(
+          'copy_link',
+          articleId: article.id,
+          source: article.source,
         );
         state.showToast(state.t('link_copied'), type: ToastType.success);
       } catch (_) {
@@ -72,6 +78,11 @@ class ArticleShareButton extends StatelessWidget {
     if (uri == null) return;
     unawaited(
       NewsRepository.trackShare(article.id, platform: value),
+    );
+    AppAnalytics.trackArticleShare(
+      value,
+      articleId: article.id,
+      source: article.source,
     );
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok) {
