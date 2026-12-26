@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
+import '../core/foldable_utils.dart';
 import '../dialogs/auth_dialog.dart';
 import '../dialogs/contact_us_dialog.dart';
 import '../dialogs/force_password_change_dialog.dart';
@@ -11,6 +12,7 @@ import '../dialogs/profile_dialog.dart';
 import '../state/app_state.dart';
 import 'animations.dart';
 import 'christmas_decor.dart';
+import 'foldable_two_pane.dart';
 import 'prompt_search_bar.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
@@ -66,11 +68,16 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
-    final width = MediaQuery.sizeOf(context).width;
+    final mq = MediaQuery.of(context);
+    final width = mq.size.width;
+    final foldInfo = FoldableLayoutInfo.of(context);
+    final isCompactCover = foldInfo.isCompactCover;
     final isWide = width >= 960;
-    final isMediumTablet = width >= 600 && width < 960;
+    final isMediumTablet =
+        (width >= 600 && width < 960) || (foldInfo.hasVerticalHinge && !isWide);
     final showRail = isWide || isMediumTablet;
-    final drawerWidth = math.min(300.0, width * 0.85);
+    final railWidth = showRail ? (isWide && state.sidebarOpen ? 280.0 : 68.0) : 0.0;
+    final drawerWidth = math.min(300.0, width * (isCompactCover ? 0.90 : 0.85));
 
     // If desktop window expands across breakpoint while mobile drawer is open, close it cleanly.
     if (isWide && state.mobileDrawerOpen) {
@@ -183,9 +190,13 @@ class AppShell extends StatelessWidget {
                                 top: false,
                                 left: !showRail,
                                 bottom: !effectiveBottomSearch,
-                                child: PageEnterTransition(
-                                  routeKey: state.currentRoute.routeId,
-                                  child: child,
+                                child: FoldableChromeScope(
+                                  leadingInset: railWidth,
+                                  topInset: 58.0 + mq.padding.top,
+                                  child: PageEnterTransition(
+                                    routeKey: state.currentRoute.routeId,
+                                    child: child,
+                                  ),
                                 ),
                               ),
                             ),
@@ -196,9 +207,17 @@ class AppShell extends StatelessWidget {
                                 child: Container(
                                   width: double.infinity,
                                   padding: EdgeInsets.fromLTRB(
-                                    isWide ? 20 : 12,
+                                    isWide
+                                        ? 20
+                                        : isCompactCover
+                                            ? 8
+                                            : 12,
                                     8,
-                                    isWide ? 20 : 12,
+                                    isWide
+                                        ? 20
+                                        : isCompactCover
+                                            ? 8
+                                            : 12,
                                     isWide ? 12 : 10,
                                   ),
                                   decoration: BoxDecoration(
@@ -238,19 +257,35 @@ class AppShell extends StatelessWidget {
                       child: const AppSidebar(isDrawer: true),
                     ),
 
-                  // Modal overlays
+                  // Hinge-safe modal overlays (shift cleanly into right pane when a physical fold divides the screen)
                   if (state.authDialogOpen && !state.forcePasswordDialogOpen)
-                    const AuthDialogOverlay(),
+                    const Positioned.fill(
+                      child: FoldableSafeOverlay(
+                        child: Stack(children: [AuthDialogOverlay()]),
+                      ),
+                    ),
                   if (state.profileDialogOpen && !state.forcePasswordDialogOpen)
-                    const ProfileDialogOverlay(),
+                    const Positioned.fill(
+                      child: FoldableSafeOverlay(
+                        child: Stack(children: [ProfileDialogOverlay()]),
+                      ),
+                    ),
                   if (state.contactDialogOpen && !state.forcePasswordDialogOpen)
-                    const ContactUsDialogOverlay(),
+                    const Positioned.fill(
+                      child: FoldableSafeOverlay(
+                        child: Stack(children: [ContactUsDialogOverlay()]),
+                      ),
+                    ),
 
                   // Non-dismissible forced password change gate takes highest priority
                   if (state.forcePasswordDialogOpen)
-                    const ForcePasswordChangeOverlay(),
+                    const Positioned.fill(
+                      child: FoldableSafeOverlay(
+                        child: Stack(children: [ForcePasswordChangeOverlay()]),
+                      ),
+                    ),
 
-                  // Floating toast overlay positioned cleanly above bottom composer
+                  // Floating toast overlay positioned cleanly above bottom composer and clear of hinges
                   _ToastStackOverlay(
                     bottomOffset: effectiveBottomSearch ? 96 : 20,
                   ),
@@ -352,10 +387,16 @@ class _ToastStackOverlay extends StatelessWidget {
     final c = context.colors;
     if (state.toasts.isEmpty) return const SizedBox.shrink();
 
+    final foldInfo = FoldableLayoutInfo.of(context);
+    final hinge = foldInfo.hingeBounds;
+    final leftInset = (foldInfo.hasVerticalHinge && hinge != null)
+        ? (hinge.right + 16).clamp(16.0, foldInfo.size.width * 0.58)
+        : 16.0;
+
     return Positioned(
       right: 16,
       bottom: bottomOffset,
-      left: 16,
+      left: leftInset,
       child: SafeArea(
         child: Align(
           alignment: Alignment.bottomRight,

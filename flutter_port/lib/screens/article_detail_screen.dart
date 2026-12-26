@@ -20,9 +20,11 @@ class ArticleDetailScreen extends StatefulWidget {
   const ArticleDetailScreen({
     super.key,
     required this.article,
+    this.embeddedInSplitPane = false,
   });
 
   final ArticleData article;
+  final bool embeddedInSplitPane;
 
   @override
   State<ArticleDetailScreen> createState() => _ArticleDetailScreenState();
@@ -36,6 +38,18 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
   void initState() {
     super.initState();
     _scrollCtrl.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant ArticleDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.article.id != widget.article.id ||
+        oldWidget.article.url != widget.article.url) {
+      _readProgress = 0.0;
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.jumpTo(0);
+      }
+    }
   }
 
   @override
@@ -107,7 +121,12 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
         Expanded(
           child: ListView(
             controller: _scrollCtrl,
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
+            padding: EdgeInsets.fromLTRB(
+              widget.embeddedInSplitPane ? 16 : 18,
+              16,
+              widget.embeddedInSplitPane ? 16 : 18,
+              40,
+            ),
             children: [
               Center(
                 child: ConstrainedBox(
@@ -115,21 +134,24 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Top action row: Back, Reader font size, Share
+                      // Top action row: Back (omitted in split pane), Reader font size, Share
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
+                        alignment: widget.embeddedInSplitPane
+                            ? WrapAlignment.end
+                            : WrapAlignment.spaceBetween,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          PillButton(
-                            label: state.t('back'),
-                            icon: Icons.arrow_back_rounded,
-                            variant: PillButtonVariant.outlined,
-                            compact: true,
-                            onPressed:
-                                state.canGoBack ? state.goBack : state.goHome,
-                          ),
+                          if (!widget.embeddedInSplitPane)
+                            PillButton(
+                              label: state.t('back'),
+                              icon: Icons.arrow_back_rounded,
+                              variant: PillButtonVariant.outlined,
+                              compact: true,
+                              onPressed:
+                                  state.canGoBack ? state.goBack : state.goHome,
+                            ),
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [

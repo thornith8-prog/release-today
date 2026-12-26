@@ -9,11 +9,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
 import '../core/env.dart';
+import '../core/foldable_utils.dart';
 import '../services/khmer_tts_service.dart';
 import '../state/app_state.dart';
 import '../utils/audio_file_saver.dart';
 import '../utils/khmer_tts_utils.dart';
 import '../widgets/editorial_icons.dart';
+import '../widgets/foldable_two_pane.dart';
 
 class ForFunScreen extends StatefulWidget {
   const ForFunScreen({super.key});
@@ -484,7 +486,10 @@ class _ForFunScreenState extends State<ForFunScreen>
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
-    final isWide = MediaQuery.sizeOf(context).width >= 640;
+    final foldInfo = FoldableLayoutInfo.of(context);
+    final isWide = foldInfo.size.width >= 640;
+    final useTwoPane =
+        foldInfo.shouldUseTwoPane(minWidth: 920) || foldInfo.isTabletopPosture;
 
     final currentText = _textCtrl.text;
     final charCount = countUnicodeChars(currentText);
@@ -500,21 +505,9 @@ class _ForFunScreenState extends State<ForFunScreen>
         effectiveDur > 0 ? (_currentSeconds / effectiveDur).clamp(0.0, 1.0) : 0.0;
     final clip = _clip;
 
-    return ListView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(
-        isWide ? 24 : 16,
-        isWide ? 28 : 20,
-        isWide ? 24 : 16,
-        40,
-      ),
+    final studioBody = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 768),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
                 // Obsidian AI Acoustic Studio Banner
                 Container(
                   clipBehavior: Clip.antiAlias,
@@ -639,16 +632,17 @@ class _ForFunScreenState extends State<ForFunScreen>
                 const SizedBox(height: 20),
 
                 // Khmer Text Composer Card
-                Container(
-                  padding: EdgeInsets.all(isWide ? 20 : 16),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: c.line),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                Builder(builder: (context) {
+                  final composerCard = Container(
+                    padding: EdgeInsets.all(isWide ? 20 : 16),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: c.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                       // Starter Presets
                       Text(
                         state.t('fun_presets_label'),
@@ -1092,31 +1086,161 @@ class _ForFunScreenState extends State<ForFunScreen>
                       ),
                     ],
                   ),
+                );
+
+                  final playerCard = Container(
+                    padding: EdgeInsets.all(isWide ? 20 : 16),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: c.line),
+                    ),
+                    child: clip == null
+                        ? _buildEmptyPlayerState(context, state, c)
+                        : _buildActivePlayer(
+                            context,
+                            state,
+                            c,
+                            clip,
+                            effectiveDur,
+                            progressRatio,
+                          ),
+                  );
+
+                  if (useTwoPane && !foldInfo.isTabletopPosture) {
+                    return FoldableTwoPane(
+                      twoPaneMinWidth: 920,
+                      firstPaneRatio: 0.56,
+                      flatGap: 20,
+                      firstPane: composerCard,
+                      secondPane: playerCard,
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      composerCard,
+                      const SizedBox(height: 20),
+                      playerCard,
+                    ],
+                  );
+                }),
+              ],
+            );
+
+    if (foldInfo.isTabletopPosture) {
+      final composerOnly = Container(
+        padding: EdgeInsets.all(isWide ? 20 : 16),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: c.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              state.t('fun_input_label'),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: c.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _textCtrl,
+              focusNode: _textFocus,
+              enabled: !_generating,
+              minLines: 4,
+              maxLines: 8,
+              keyboardType: TextInputType.multiline,
+              onChanged: _handleTextChanged,
+              style: TextStyle(fontSize: 15.5, height: 1.75, color: c.ink),
+              decoration: InputDecoration(
+                hintText: state.t('fun_input_placeholder'),
+                hintStyle: TextStyle(
+                  fontSize: 14.5,
+                  color: c.muted.withAlpha(190),
                 ),
-
-                const SizedBox(height: 20),
-
-                // Interactive Voice Studio Player Card
-                Container(
-                  padding: EdgeInsets.all(isWide ? 20 : 16),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: c.line),
+                filled: true,
+                fillColor: c.field,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: c.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: c.line),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                FilledButton.icon(
+                  onPressed:
+                      (_generating || charCount == 0) ? null : _handleGenerate,
+                  icon: const Icon(Icons.volume_up_rounded, size: 17),
+                  label: Text(
+                    _generating
+                        ? state.t('fun_generating_btn')
+                        : state.t('fun_generate_btn'),
                   ),
-                  child: clip == null
-                      ? _buildEmptyPlayerState(context, state, c)
-                      : _buildActivePlayer(
-                          context,
-                          state,
-                          c,
-                          clip,
-                          effectiveDur,
-                          progressRatio,
-                        ),
                 ),
               ],
             ),
+          ],
+        ),
+      );
+
+      final deckOnly = Container(
+        padding: EdgeInsets.all(isWide ? 20 : 16),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: c.line),
+        ),
+        child: clip == null
+            ? _buildEmptyPlayerState(context, state, c)
+            : _buildActivePlayer(
+                context,
+                state,
+                c,
+                clip,
+                effectiveDur,
+                progressRatio,
+              ),
+      );
+
+      return FoldableTwoPane(
+        firstPaneTopAlign: false,
+        firstPane: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: composerOnly,
+        ),
+        secondPane: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: deckOnly,
+        ),
+      );
+    }
+
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsets.fromLTRB(
+        isWide ? 24 : foldInfo.isCompactCover ? 10 : 16,
+        isWide ? 28 : 20,
+        isWide ? 24 : foldInfo.isCompactCover ? 10 : 16,
+        40,
+      ),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: useTwoPane ? 1160 : 768),
+            child: studioBody,
           ),
         ),
       ],

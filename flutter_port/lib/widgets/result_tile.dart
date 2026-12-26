@@ -18,12 +18,16 @@ class ResultTile extends StatefulWidget {
     required this.streamKey,
     this.animateStream = true,
     this.searchQuery,
+    this.selected = false,
+    this.onTapOverride,
   });
 
   final ArticleData article;
   final String streamKey;
   final bool animateStream;
   final String? searchQuery;
+  final bool selected;
+  final VoidCallback? onTapOverride;
 
   @override
   State<ResultTile> createState() => _ResultTileState();
@@ -61,16 +65,29 @@ class _ResultTileState extends State<ResultTile> {
             source: a.source,
             url: a.url,
           );
-          state.openArticle(a);
+          if (widget.onTapOverride != null) {
+            widget.onTapOverride!();
+          } else {
+            state.openArticle(a);
+          }
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: _hovered ? c.field : c.card,
+            color: widget.selected
+                ? c.accentSoft.withAlpha(115)
+                : _hovered
+                    ? c.field
+                    : c.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _hovered ? c.accent.withAlpha(115) : c.line,
+              color: widget.selected
+                  ? c.accent
+                  : _hovered
+                      ? c.accent.withAlpha(115)
+                      : c.line,
+              width: widget.selected ? 1.4 : 1.0,
             ),
           ),
           child: Row(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../core/foldable_utils.dart';
 import '../core/storage.dart';
 import '../core/translations.dart';
 import '../models/models.dart';
@@ -13,8 +14,10 @@ import '../utils/ads_utils.dart';
 import '../utils/article_feed_utils.dart';
 import '../widgets/ai_assistant_icon.dart';
 import '../widgets/display_ad_slot.dart';
+import '../widgets/foldable_two_pane.dart';
 import '../widgets/result_tile.dart';
 import '../widgets/status_views.dart';
+import 'article_detail_screen.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -42,6 +45,7 @@ class _MoreScreenState extends State<MoreScreen> {
   String? _lastUserId;
   LanguageCode? _lastLanguage;
   bool _bootstrapped = false;
+  ArticleData? _selectedArticle;
 
   @override
   void initState() {
@@ -97,6 +101,7 @@ class _MoreScreenState extends State<MoreScreen> {
       _lastLanguage = currentLang;
       setState(() {
         _articles = const [];
+        _selectedArticle = null;
         _loadedPages = 0;
         _isLoading = true;
         _error = null;
@@ -348,12 +353,26 @@ class _MoreScreenState extends State<MoreScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
-    final isWide = MediaQuery.sizeOf(context).width >= 768;
-
-    final hPad = isWide ? 24.0 : 14.0;
+    final foldInfo = FoldableLayoutInfo.of(context);
+    final isWide = foldInfo.size.width >= 768;
+    final useTwoPane = foldInfo.shouldUseTwoPane(minWidth: 920);
+    final hPad = isWide
+        ? 24.0
+        : foldInfo.isCompactCover
+            ? 10.0
+            : 14.0;
     final showTrailingShortAd = _articles.isNotEmpty && _articles.length < 3;
+    final activeArticle = _selectedArticle ??
+        (_articles.isNotEmpty ? _articles.first : null);
 
-    return RefreshIndicator(
+    bool isSameArticle(ArticleData a, ArticleData? b) {
+      if (b == null) return false;
+      if (a.id != null && b.id != null) return a.id == b.id;
+      if (a.url != null && b.url != null) return a.url == b.url;
+      return identical(a, b);
+    }
+
+    final feedScroll = RefreshIndicator(
       color: c.accent,
       onRefresh: () async {
         ApiClient.clearGetCache();
@@ -506,6 +525,12 @@ class _MoreScreenState extends State<MoreScreen> {
                               streamKey:
                                   'more:${article.id ?? article.url ?? idx}',
                               animateStream: false,
+                              selected: useTwoPane &&
+                                  isSameArticle(article, activeArticle),
+                              onTapOverride: useTwoPane
+                                  ? () =>
+                                      setState(() => _selectedArticle = article)
+                                  : null,
                             ),
                           ),
                           if (showInlineAd)
@@ -592,6 +617,32 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
         ],
       ),
+    );
+
+    if (!useTwoPane) {
+      return feedScroll;
+    }
+
+    return FoldableTwoPane(
+      firstPaneRatio: 0.44,
+      flatGap: 16,
+      firstPaneTopAlign: false,
+      supportTabletop: false,
+      firstPane: feedScroll,
+      secondPane: activeArticle != null
+          ? ArticleDetailScreen(
+              article: activeArticle,
+              embeddedInSplitPane: true,
+            )
+          : Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  state.t('no_articles_available'),
+                  style: TextStyle(fontSize: 14, color: c.muted),
+                ),
+              ),
+            ),
     );
   }
 }

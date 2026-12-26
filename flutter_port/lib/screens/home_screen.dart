@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../core/foldable_utils.dart';
 import '../dialogs/partner_detail_dialog.dart';
 import '../state/app_state.dart';
 import '../utils/ads_utils.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/christmas_decor.dart';
 import '../widgets/display_ad_slot.dart';
+import '../widgets/foldable_two_pane.dart';
 import '../widgets/news_card.dart';
 import '../widgets/partner_circle.dart';
 import '../widgets/status_views.dart';
@@ -42,9 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.appState;
-    final width = MediaQuery.sizeOf(context).width;
+    final foldInfo = FoldableLayoutInfo.of(context);
+    final width = foldInfo.size.width;
+    final isCompactCover = foldInfo.isCompactCover;
     final isWide = width >= 768;
-    final isTwoColPrompts = width >= 560;
+    final isTwoColPrompts = width >= 560 && !foldInfo.hasVerticalHinge;
 
     final starters = [
       state.t('starter_prompt_1'),
@@ -52,6 +56,372 @@ class _HomeScreenState extends State<HomeScreen> {
       state.t('starter_prompt_3'),
       state.t('starter_prompt_4'),
     ];
+
+    final hPad = isWide
+        ? 32.0
+        : isCompactCover
+            ? 10.0
+            : 14.0;
+    final cardW = isWide
+        ? 286.0
+        : isCompactCover
+            ? 196.0
+            : 228.0;
+    final cardH = isWide
+        ? 210.0
+        : isCompactCover
+            ? 162.0
+            : 180.0;
+
+    final latestSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const DisplayAdSlot(placement: AdPlacementArea.homeBanner),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                state.t('the_latest_news'),
+                style: TextStyle(
+                  fontSize: isWide
+                      ? 22
+                      : isCompactCover
+                          ? 16.5
+                          : 18,
+                  fontWeight: FontWeight.w600,
+                  color: c.ink,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+            if (isWide && state.homeArticles.length > 3) ...[
+              _CarouselNavButton(
+                icon: Icons.chevron_left_rounded,
+                onTap: () => _scrollCarousel(-320),
+              ),
+              const SizedBox(width: 6),
+              _CarouselNavButton(
+                icon: Icons.chevron_right_rounded,
+                onTap: () => _scrollCarousel(320),
+              ),
+              const SizedBox(width: 8),
+            ],
+            TextButton(
+              onPressed: () => state.openPage(AppRouteType.more),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    state.t('more'),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.badge,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: c.badge,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (state.homeLoading && state.homeArticles.isEmpty)
+          const ShimmerCarousel()
+        else if (state.homeError != null && state.homeArticles.isEmpty)
+          ErrorView(
+            message: state.homeError!,
+            onRetry: () => state.refreshHomeData(silent: false),
+          )
+        else if (state.homeArticles.isEmpty)
+          ErrorView(
+            message: state.t('no_articles_available'),
+            onRetry: () => state.refreshHomeData(silent: false),
+          )
+        else
+          Builder(
+            builder: (context) {
+              final hasExactSidebarKey = hasRenderableAdSlot(
+                state.adsConfig,
+                placement: AdPlacementArea.sidebar,
+                slotKey: 'sidebar',
+              );
+              final showSidebarAds = hasExactSidebarKey ||
+                  hasRenderableAdSlot(
+                    state.adsConfig,
+                    placement: AdPlacementArea.sidebar,
+                  );
+              final articles = state.homeArticles;
+              final totalCount = showSidebarAds
+                  ? articles.length + (articles.length ~/ 2)
+                  : articles.length;
+
+              return SizedBox(
+                height: cardH + 6,
+                child: ListView.separated(
+                  controller: _carouselCtrl,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(bottom: 6),
+                  itemCount: totalCount,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    if (showSidebarAds && index % 3 == 2) {
+                      return DisplayAdSlot(
+                        placement: AdPlacementArea.sidebar,
+                        slotKey: hasExactSidebarKey ? 'sidebar' : null,
+                        occurrenceIndex: index ~/ 3,
+                        compact: true,
+                        width: cardW,
+                        height: cardH,
+                      );
+                    }
+                    final articleIndex =
+                        showSidebarAds ? index - (index ~/ 3) : index;
+                    return NewsCard(
+                      article: articles[articleIndex],
+                      width: cardW,
+                      height: cardH,
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        const SizedBox(height: 16),
+        Divider(color: c.line.withAlpha(200), height: 1),
+        const SizedBox(height: 16),
+        Text(
+          state.t('truth_by_partner'),
+          style: TextStyle(
+            fontSize: isWide
+                ? 22
+                : isCompactCover
+                    ? 16.5
+                    : 18,
+            fontWeight: FontWeight.w600,
+            color: c.ink,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (state.partnersLoading && state.partners.isEmpty)
+          const ShimmerPartnerRow()
+        else if (state.partnersError != null && state.partners.isEmpty)
+          ErrorView(
+            message: state.partnersError!,
+            onRetry: () => state.refreshPartners(silent: false),
+          )
+        else if (state.partners.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final activePartners = state.partners
+                  .where((p) =>
+                      p.isActive != false &&
+                      ((p.name ?? '').trim().isNotEmpty ||
+                          (p.logoUrl ?? '').trim().isNotEmpty))
+                  .toList();
+              if (activePartners.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              final cols = constraints.maxWidth >= 860
+                  ? 3
+                  : constraints.maxWidth >= 520
+                      ? 2
+                      : 1;
+              const spacing = 12.0;
+              final partnerCardWidth =
+                  (constraints.maxWidth - spacing * (cols - 1)) / cols;
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final partner in activePartners)
+                    SizedBox(
+                      width: partnerCardWidth,
+                      child: PartnerCard(
+                        partner: partner,
+                        onTap: () => showPartnerDetailDialog(context, partner),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        const SizedBox(height: 16),
+        const InFeedAdUnit(),
+      ],
+    );
+
+    final heroPromptSection = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: c.line),
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.accent.withAlpha(46),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: const BrandLogo(size: 28),
+                ),
+                if (state.christmasTheme)
+                  const Positioned(
+                    top: -6,
+                    right: -6,
+                    child: IgnorePointer(
+                      child: ChristmasHollyMark(size: 16),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              state.t('find_latest_news'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: isWide
+                    ? 28
+                    : isCompactCover
+                        ? 20
+                        : 22,
+                fontWeight: FontWeight.w700,
+                color: c.ink,
+                letterSpacing: -0.4,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Text(
+                state.t('ai_news_subtitle'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: isWide ? 14 : 13,
+                  color: c.muted,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (isTwoColPrompts)
+              Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StarterPromptCard(
+                          text: starters[0],
+                          onTap: () => state.openResults(query: starters[0]),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StarterPromptCard(
+                          text: starters[1],
+                          onTap: () => state.openResults(query: starters[1]),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StarterPromptCard(
+                          text: starters[2],
+                          onTap: () => state.openResults(query: starters[2]),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StarterPromptCard(
+                          text: starters[3],
+                          onTap: () => state.openResults(query: starters[3]),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < starters.length; i++) ...[
+                    _StarterPromptCard(
+                      text: starters[i],
+                      onTap: () => state.openResults(query: starters[i]),
+                    ),
+                    if (i < starters.length - 1) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (foldInfo.hasVerticalHinge && foldInfo.size.width >= 580) {
+      return FoldableTwoPane(
+        firstPaneTopAlign: false,
+        supportTabletop: false,
+        firstPane: RefreshIndicator(
+          color: c.accent,
+          onRefresh: () async {
+            await Future.wait([
+              state.refreshHomeData(silent: false),
+              state.refreshPartners(silent: false),
+              state.refreshAds(silent: true),
+            ]);
+          },
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 28),
+            child: latestSection,
+          ),
+        ),
+        secondPane: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 28, 16, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heroPromptSection,
+              const SizedBox(height: 20),
+              const DisplayAdSlot(placement: AdPlacementArea.articleBottom),
+            ],
+          ),
+        ),
+      );
+    }
 
     return RefreshIndicator(
       color: c.accent,
@@ -65,9 +435,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
-          isWide ? 32 : 14,
+          hPad,
           isWide ? 18 : 14,
-          isWide ? 32 : 14,
+          hPad,
           28,
         ),
         children: [
@@ -77,332 +447,9 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const DisplayAdSlot(placement: AdPlacementArea.homeBanner),
-                  const SizedBox(height: 10),
-
-                  // Latest News Section Header
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          state.t('the_latest_news'),
-                          style: TextStyle(
-                            fontSize: isWide ? 22 : 18,
-                            fontWeight: FontWeight.w600,
-                            color: c.ink,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ),
-                      if (isWide && state.homeArticles.length > 3) ...[
-                        _CarouselNavButton(
-                          icon: Icons.chevron_left_rounded,
-                          onTap: () => _scrollCarousel(-320),
-                        ),
-                        const SizedBox(width: 6),
-                        _CarouselNavButton(
-                          icon: Icons.chevron_right_rounded,
-                          onTap: () => _scrollCarousel(320),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      TextButton(
-                        onPressed: () => state.openPage(AppRouteType.more),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              state.t('more'),
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.badge,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: c.badge,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  if (state.homeLoading && state.homeArticles.isEmpty)
-                    const ShimmerCarousel()
-                  else if (state.homeError != null &&
-                      state.homeArticles.isEmpty)
-                    ErrorView(
-                      message: state.homeError!,
-                      onRetry: () => state.refreshHomeData(silent: false),
-                    )
-                  else if (state.homeArticles.isEmpty)
-                    ErrorView(
-                      message: state.t('no_articles_available'),
-                      onRetry: () => state.refreshHomeData(silent: false),
-                    )
-                  else
-                    Builder(
-                      builder: (context) {
-                        final hasExactSidebarKey = hasRenderableAdSlot(
-                          state.adsConfig,
-                          placement: AdPlacementArea.sidebar,
-                          slotKey: 'sidebar',
-                        );
-                        final showSidebarAds = hasExactSidebarKey ||
-                            hasRenderableAdSlot(
-                              state.adsConfig,
-                              placement: AdPlacementArea.sidebar,
-                            );
-                        final articles = state.homeArticles;
-                        final totalCount = showSidebarAds
-                            ? articles.length + (articles.length ~/ 2)
-                            : articles.length;
-                        final cardWidth = isWide ? 286.0 : 228.0;
-                        final cardHeight = isWide ? 210.0 : 180.0;
-
-                        return SizedBox(
-                          height: isWide ? 216 : 186,
-                          child: ListView.separated(
-                            controller: _carouselCtrl,
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.only(bottom: 6),
-                            itemCount: totalCount,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 14),
-                            itemBuilder: (context, index) {
-                              if (showSidebarAds && index % 3 == 2) {
-                                return DisplayAdSlot(
-                                  placement: AdPlacementArea.sidebar,
-                                  slotKey:
-                                      hasExactSidebarKey ? 'sidebar' : null,
-                                  occurrenceIndex: index ~/ 3,
-                                  compact: true,
-                                  width: cardWidth,
-                                  height: cardHeight,
-                                );
-                              }
-                              final articleIndex = showSidebarAds
-                                  ? index - (index ~/ 3)
-                                  : index;
-                              return NewsCard(
-                                article: articles[articleIndex],
-                                width: cardWidth,
-                                height: cardHeight,
-                              );
-                            },
-                          ),
-                        );
-                      },
-                    ),
-
+                  latestSection,
                   const SizedBox(height: 16),
-                  Divider(color: c.line.withAlpha(200), height: 1),
-                  const SizedBox(height: 16),
-
-                  // Corporate Research by Section
-                  Text(
-                    state.t('truth_by_partner'),
-                    style: TextStyle(
-                      fontSize: isWide ? 22 : 18,
-                      fontWeight: FontWeight.w600,
-                      color: c.ink,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  if (state.partnersLoading && state.partners.isEmpty)
-                    const ShimmerPartnerRow()
-                  else if (state.partnersError != null &&
-                      state.partners.isEmpty)
-                    ErrorView(
-                      message: state.partnersError!,
-                      onRetry: () => state.refreshPartners(silent: false),
-                    )
-                  else if (state.partners.isNotEmpty)
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final activePartners = state.partners
-                            .where((p) =>
-                                p.isActive != false &&
-                                ((p.name ?? '').trim().isNotEmpty ||
-                                    (p.logoUrl ?? '').trim().isNotEmpty))
-                            .toList();
-                        if (activePartners.isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-                        final cols = constraints.maxWidth >= 860
-                            ? 3
-                            : constraints.maxWidth >= 560
-                                ? 2
-                                : 1;
-                        const spacing = 12.0;
-                        final cardWidth =
-                            (constraints.maxWidth - spacing * (cols - 1)) /
-                                cols;
-                        return Wrap(
-                          spacing: spacing,
-                          runSpacing: spacing,
-                          children: [
-                            for (final partner in activePartners)
-                              SizedBox(
-                                width: cardWidth,
-                                child: PartnerCard(
-                                  partner: partner,
-                                  onTap: () =>
-                                      showPartnerDetailDialog(context, partner),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-
-                  const SizedBox(height: 16),
-                  const InFeedAdUnit(),
-                  const SizedBox(height: 16),
-
-                  // Centered Editorial Prompt Starter Section (previous layout with Cobalt Neural styling)
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 720),
-                      child: Column(
-                        children: [
-                          Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: c.card,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: c.line),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: c.accent.withAlpha(46),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                alignment: Alignment.center,
-                                child: const BrandLogo(size: 28),
-                              ),
-                              if (state.christmasTheme)
-                                const Positioned(
-                                  top: -6,
-                                  right: -6,
-                                  child: IgnorePointer(
-                                    child: ChristmasHollyMark(size: 16),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            state.t('find_latest_news'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: isWide ? 28 : 22,
-                              fontWeight: FontWeight.w700,
-                              color: c.ink,
-                              letterSpacing: -0.4,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 520),
-                            child: Text(
-                              state.t('ai_news_subtitle'),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: isWide ? 14 : 13,
-                                color: c.muted,
-                                height: 1.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          if (isTwoColPrompts)
-                            Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _StarterPromptCard(
-                                        text: starters[0],
-                                        onTap: () => state.openResults(
-                                            query: starters[0]),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: _StarterPromptCard(
-                                        text: starters[1],
-                                        onTap: () => state.openResults(
-                                            query: starters[1]),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _StarterPromptCard(
-                                        text: starters[2],
-                                        onTap: () => state.openResults(
-                                            query: starters[2]),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: _StarterPromptCard(
-                                        text: starters[3],
-                                        onTap: () => state.openResults(
-                                            query: starters[3]),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            )
-                          else
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (var i = 0; i < starters.length; i++) ...[
-                                  _StarterPromptCard(
-                                    text: starters[i],
-                                    onTap: () =>
-                                        state.openResults(query: starters[i]),
-                                  ),
-                                  if (i < starters.length - 1)
-                                    const SizedBox(height: 8),
-                                ],
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-
+                  heroPromptSection,
                   const SizedBox(height: 20),
                   const DisplayAdSlot(placement: AdPlacementArea.articleBottom),
                 ],

@@ -22,11 +22,21 @@ class TopBar extends StatelessWidget {
     final state = context.appState;
     final user = state.user;
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompactCover = screenWidth < 380;
+    final hGap = isCompactCover ? 6.0 : 8.0;
+
     return Stack(
       children: [
         Container(
           height: 58,
-          padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: isWide
+                ? 20
+                : isCompactCover
+                    ? 8
+                    : 12,
+          ),
           decoration: BoxDecoration(
             color: c.surface,
             border: Border(bottom: BorderSide(color: c.line)),
@@ -41,12 +51,12 @@ class TopBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 onTap: () => state.setMobileDrawerOpen(!state.mobileDrawerOpen),
                 child: Container(
-                  width: 38,
-                  height: 38,
+                  width: isCompactCover ? 34 : 38,
+                  height: isCompactCover ? 34 : 38,
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.menu_rounded,
-                    size: 21,
+                    size: isCompactCover ? 20 : 21,
                     color: c.ink,
                   ),
                 ),
@@ -80,7 +90,7 @@ class TopBar extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(width: 8),
+          SizedBox(width: hGap),
 
           // Contact Us quick button
           if (isWide)
@@ -98,20 +108,20 @@ class TopBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 onTap: state.openContactDialog,
                 child: Container(
-                  width: 34,
-                  height: 34,
+                  width: isCompactCover ? 32 : 34,
+                  height: isCompactCover ? 32 : 34,
                   decoration: BoxDecoration(
                     color: c.field,
                     shape: BoxShape.circle,
                     border: Border.all(color: c.line),
                   ),
                   alignment: Alignment.center,
-                  child: ContactDispatchIcon(size: 17, color: c.ink),
+                  child: ContactDispatchIcon(size: 16, color: c.ink),
                 ),
               ),
             ),
 
-          const SizedBox(width: 8),
+          SizedBox(width: hGap),
 
           // Auth actions or Profile Chip
           if (user == null) ...[

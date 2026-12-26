@@ -17,6 +17,8 @@
             <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
             <!-- Default Android XR launch mode: resizable Home Space multitasking panel -->
             <property android:name="android.window.PROPERTY_XR_ACTIVITY_START_MODE" android:value="XR_ACTIVITY_START_MODE_HOME_SPACE_MANAGED"/>
+            <!-- Keep app active alongside split-screen panes on Android foldables & tablets -->
+            <meta-data android:name="android.allow_multiple_resumed_activities" android:value="true"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

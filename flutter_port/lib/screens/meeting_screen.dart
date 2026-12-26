@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart' as perm;
 import 'package:record/record.dart';
 
 import '../core/app_theme.dart';
+import '../core/foldable_utils.dart';
 import '../core/storage.dart';
 import '../dialogs/mic_permission_dialog.dart';
 import '../services/meeting_service.dart';
@@ -21,6 +22,7 @@ import '../utils/file_bytes_reader.dart';
 import '../utils/meeting_recording_path.dart';
 import '../utils/meeting_utils.dart';
 import '../widgets/ai_assistant_icon.dart';
+import '../widgets/foldable_two_pane.dart';
 import '../widgets/meeting_recorder_visualizer.dart';
 
 class _CapturedAudioClip {
@@ -1136,7 +1138,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final c = context.colors;
     final state = context.appState;
     final isSignedIn = state.isAuthenticated && !state.mustChangePassword;
-    final size = MediaQuery.sizeOf(context);
+    final foldInfo = FoldableLayoutInfo.of(context);
+    final size = foldInfo.size;
     final isWide = size.width >= 960;
 
     if (!isSignedIn) {
@@ -1297,11 +1300,39 @@ class _MeetingScreenState extends State<MeetingScreen> {
         ? _buildTranscriptPanel(context: context, c: c, state: state)
         : null;
 
+    // Physical Book/Tabletop hinge layout keeps the 3D sphere and transcript on separate halves.
+    if ((foldInfo.hasVerticalHinge || foldInfo.isTabletopPosture) &&
+        _hasExtractedTranscript) {
+      return FoldableTwoPane(
+        firstPaneRatio: 0.46,
+        flatGap: 20,
+        firstPaneTopAlign: false,
+        firstPane: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            isWide ? 24 : 16,
+            18,
+            12,
+            28,
+          ),
+          child: recorderColumn,
+        ),
+        secondPane: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            12,
+            18,
+            isWide ? 24 : 16,
+            28,
+          ),
+          child: transcriptColumn!,
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-        isWide ? 32 : 16,
+        isWide ? 32 : foldInfo.isCompactCover ? 10 : 16,
         isWide ? 28 : 20,
-        isWide ? 32 : 16,
+        isWide ? 32 : foldInfo.isCompactCover ? 10 : 16,
         36,
       ),
       child: Center(
@@ -1377,29 +1408,12 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
               // Centered big recorder before extraction -> Responsive two-column studio after text is extracted
               if (_hasExtractedTranscript)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (constraints.maxWidth >= 820) {
-                      final recorderWidth =
-                          math.min(460.0, constraints.maxWidth * 0.44);
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(width: recorderWidth, child: recorderColumn),
-                          const SizedBox(width: 24),
-                          Expanded(child: transcriptColumn!),
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        recorderColumn,
-                        const SizedBox(height: 20),
-                        transcriptColumn!,
-                      ],
-                    );
-                  },
+                FoldableTwoPane(
+                  twoPaneMinWidth: 820,
+                  firstPaneRatio: 0.44,
+                  flatGap: 24,
+                  firstPane: recorderColumn,
+                  secondPane: transcriptColumn!,
                 )
               else
                 Center(
