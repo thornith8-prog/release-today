@@ -17,10 +17,12 @@ class AppSidebar extends StatefulWidget {
     super.key,
     this.isDrawer = false,
     this.collapsed = false,
+    this.onExpandRail,
   });
 
   final bool isDrawer;
   final bool collapsed;
+  final VoidCallback? onExpandRail;
 
   @override
   State<AppSidebar> createState() => _AppSidebarState();
@@ -126,7 +128,7 @@ class _AppSidebarState extends State<AppSidebar> {
                     ? Center(
                         child: _CollapsedLogoToggle(
                           tooltip: state.t('toggle_sidebar'),
-                          onTap: state.toggleSidebar,
+                          onTap: widget.onExpandRail ?? state.toggleSidebar,
                         ),
                       )
                     : Row(

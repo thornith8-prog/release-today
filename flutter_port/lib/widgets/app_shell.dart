@@ -68,6 +68,8 @@ class AppShell extends StatelessWidget {
     final state = context.appState;
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 960;
+    final isMediumTablet = width >= 600 && width < 960;
+    final showRail = isWide || isMediumTablet;
     final drawerWidth = math.min(300.0, width * 0.85);
 
     // If desktop window expands across breakpoint while mobile drawer is open, close it cleanly.
@@ -139,12 +141,14 @@ class AppShell extends StatelessWidget {
                     const Positioned.fill(child: ChristmasCanvasBackdrop()),
                   Row(
                     children: [
-                      // Gemini-style collapsible desktop sidebar (280 <-> 68 icon rail)
-                      if (isWide)
+                      // Adaptive navigation:
+                      // - Expanded Tablet / Desktop / XR (>= 960): collapsible 280 <-> 68 sidebar
+                      // - Portrait Tablet / Split-Screen (600..959): persistent 68px icon rail
+                      if (showRail)
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 280),
                           curve: const Cubic(0.2, 0, 0, 1),
-                          width: state.sidebarOpen ? 280 : 68,
+                          width: isWide && state.sidebarOpen ? 280 : 68,
                           decoration: BoxDecoration(
                             color: c.sidebar,
                             border: Border(right: BorderSide(color: c.line)),
@@ -152,10 +156,13 @@ class AppShell extends StatelessWidget {
                           child: ClipRect(
                             child: OverflowBox(
                               alignment: Alignment.topLeft,
-                              minWidth: state.sidebarOpen ? 280 : 68,
-                              maxWidth: state.sidebarOpen ? 280 : 68,
+                              minWidth: isWide && state.sidebarOpen ? 280 : 68,
+                              maxWidth: isWide && state.sidebarOpen ? 280 : 68,
                               child: AppSidebar(
-                                collapsed: !state.sidebarOpen,
+                                collapsed: !isWide || !state.sidebarOpen,
+                                onExpandRail: isMediumTablet
+                                    ? () => state.setMobileDrawerOpen(true)
+                                    : null,
                               ),
                             ),
                           ),
@@ -166,19 +173,26 @@ class AppShell extends StatelessWidget {
                         child: Column(
                           children: [
                             SafeArea(
+                              left: !showRail,
                               bottom: false,
                               child: TopBar(isWide: isWide),
                             ),
                             const _ConnectionStatusBanner(),
                             Expanded(
-                              child: PageEnterTransition(
-                                routeKey: state.currentRoute.routeId,
-                                child: child,
+                              child: SafeArea(
+                                top: false,
+                                left: !showRail,
+                                bottom: !effectiveBottomSearch,
+                                child: PageEnterTransition(
+                                  routeKey: state.currentRoute.routeId,
+                                  child: child,
+                                ),
                               ),
                             ),
                             if (effectiveBottomSearch)
                               SafeArea(
                                 top: false,
+                                left: !showRail,
                                 child: Container(
                                   width: double.infinity,
                                   padding: EdgeInsets.fromLTRB(
