@@ -230,14 +230,12 @@ class _OptionChipButton extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
-    this.icon,
     this.iconWidget,
   });
 
   final String label;
   final bool active;
   final VoidCallback onTap;
-  final IconData? icon;
   final Widget? iconWidget;
 
   @override
@@ -259,13 +257,6 @@ class _OptionChipButton extends StatelessWidget {
           children: [
             if (iconWidget != null) ...[
               iconWidget!,
-              const SizedBox(width: 7),
-            ] else if (icon != null) ...[
-              Icon(
-                icon,
-                size: 16,
-                color: active ? c.badge : c.muted,
-              ),
               const SizedBox(width: 7),
             ],
             Text(
