@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -314,6 +314,7 @@ class ApiClient {
     bool deduplicate = true,
     bool useCache = true,
     Map<String, String>? headers,
+    Duration? timeout,
   }) {
     final uri = buildUri(path, query);
     final activeLang = headers?['Accept-Language'] ?? _languageCode;
@@ -342,6 +343,7 @@ class ApiClient {
       uri: uri,
       includeAuth: includeAuth,
       headers: headers,
+      timeout: timeout,
     ).then((result) {
       if (cacheable) {
         _putGetCache(dedupKey, result);
@@ -454,6 +456,7 @@ class ApiClient {
     Object? body,
     required bool includeAuth,
     Map<String, String>? headers,
+    Duration? timeout,
     bool isRetry = false,
     bool silentNetworkError = false,
   }) async {
@@ -463,6 +466,7 @@ class ApiClient {
       extra: headers,
     );
     final encodedBody = body != null ? jsonEncode(body) : null;
+    final effectiveTimeout = timeout ?? Env.timeout;
 
     http.Response response;
     try {
@@ -470,27 +474,38 @@ class ApiClient {
         case 'GET':
           response = await _http
               .get(uri, headers: reqHeaders)
-              .timeout(Env.timeout);
+              .timeout(effectiveTimeout);
           break;
         case 'POST':
           response = await _http
               .post(uri, headers: reqHeaders, body: encodedBody)
-              .timeout(Env.timeout);
+              .timeout(effectiveTimeout);
           break;
         case 'PUT':
           response = await _http
               .put(uri, headers: reqHeaders, body: encodedBody)
-              .timeout(Env.timeout);
+              .timeout(effectiveTimeout);
           break;
         case 'DELETE':
           response = await _http
               .delete(uri, headers: reqHeaders, body: encodedBody)
-              .timeout(Env.timeout);
+              .timeout(effectiveTimeout);
           break;
         default:
           throw UnsupportedError('Unsupported HTTP method: $method');
       }
+    } on TimeoutException catch (err) {
+      if (kDebugMode) {
+        debugPrint('[ApiClient] $method $uri timed out after ${effectiveTimeout.inSeconds}s: $err');
+      }
+      throw const ApiException(
+        message: 'Request timed out. Please try again.',
+        isNetworkError: false,
+      );
     } catch (err) {
+      if (kDebugMode) {
+        debugPrint('[ApiClient] $method $uri failed: $err');
+      }
       final networkErr = isLikelyNetworkError(err);
       if (networkErr && !silentNetworkError) {
         onNetworkStatus?.call(false);
@@ -557,6 +572,7 @@ class ApiClient {
             body: body,
             includeAuth: includeAuth,
             headers: headers,
+            timeout: timeout,
             isRetry: true,
             silentNetworkError: silentNetworkError,
           );

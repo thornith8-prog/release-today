@@ -476,16 +476,19 @@ class NewsRepository {
 
   static Future<ArticlesResponse> search({
     required String query,
+    int limit = 20,
     int? topicId,
   }) async {
     final res = await ApiClient.get(
       Env.searchPath,
       query: {
         Env.searchParam: query.trim(),
-        if (topicId != null) 'topic_id': topicId,
+        'limit': limit,
+        if (topicId != null) 'topicId': topicId,
       },
       includeAuth: true,
       deduplicate: false,
+      timeout: const Duration(seconds: 60),
     );
     return ArticlesResponse.fromJson(res);
   }

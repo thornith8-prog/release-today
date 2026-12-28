@@ -99,7 +99,9 @@ class Env {
       return _defaultDirectApiUrl;
     }
 
-    return _defaultEdgeProxyApiUrl;
+    // Native iOS/Android have no browser CORS restriction; call the API directly
+    // to avoid the Vercel edge proxy's 30s maxDuration cap (HTTP 504 on AI search).
+    return _defaultDirectApiUrl;
   }
 
   static final String apiUrl = _stripTrailingSlash(

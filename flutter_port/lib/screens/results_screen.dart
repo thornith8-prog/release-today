@@ -190,17 +190,24 @@ class _ResultsScreenState extends State<ResultsScreen> {
       );
     });
 
+    final isSignedIn = context.appStateRead.isAuthenticated;
+    final requestTopicId = isSignedIn ? _activeTopicId : 0;
+
     try {
       final res = await NewsRepository.search(
         query: trimmed,
-        topicId: _activeTopicId,
+        limit: 20,
+        topicId: requestTopicId,
       );
       if (!mounted) return;
-      final nextTopicId = res.topicId ?? _activeTopicId;
-      final isNewTopic = _activeTopicId == null && nextTopicId != null;
+      final nextTopicId =
+          isSignedIn ? (res.topicId ?? _activeTopicId) : _activeTopicId;
+      final isNewTopic = isSignedIn && _activeTopicId == null && nextTopicId != null;
 
       setState(() {
-        _activeTopicId = nextTopicId;
+        if (isSignedIn) {
+          _activeTopicId = nextTopicId;
+        }
         _activeTopicName ??= trimmed;
         final idx = _turns.indexWhere((t) => t.id == turnId);
         if (idx != -1) {
@@ -212,7 +219,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         }
       });
 
-      if (isNewTopic && context.appStateRead.isAuthenticated) {
+      if (isNewTopic) {
         context.appStateRead.loadTopics(reset: true);
       }
     } catch (e) {
