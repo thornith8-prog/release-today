@@ -12,10 +12,19 @@ plugins {
 
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
-val hasReleaseKeystore = keystorePropertiesFile.exists()
-if (hasReleaseKeystore) {
+val hasKeystoreProperties = keystorePropertiesFile.exists()
+if (hasKeystoreProperties) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
+val configuredStorePath = keystoreProperties.getProperty("storeFile")?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "upload_key/upload-keystore.jks"
+val resolvedStoreFile = listOf(
+    file(configuredStorePath),
+    rootProject.file(configuredStorePath),
+    rootProject.file("../$configuredStorePath"),
+).firstOrNull { it.exists() }
+val hasReleaseKeystore = hasKeystoreProperties && resolvedStoreFile != null
 
 android {
     namespace = "com.khllmlab.releasetoday"
@@ -43,7 +52,7 @@ android {
             create("release") {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+                storeFile = resolvedStoreFile
                 storePassword = keystoreProperties.getProperty("storePassword")
             }
         }

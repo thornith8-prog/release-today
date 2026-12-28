@@ -7,14 +7,16 @@ Future<String?> saveAudioFileToDevice({
   required String filename,
   required String mimeType,
 }) async {
-  await Share.shareXFiles(
-    [
-      XFile.fromData(
-        bytes,
-        mimeType: mimeType,
-        name: filename,
-      ),
-    ],
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [
+        XFile.fromData(
+          bytes,
+          mimeType: mimeType,
+          name: filename,
+        ),
+      ],
+    ),
   );
   return filename;
 }

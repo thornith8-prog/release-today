@@ -426,16 +426,18 @@ class _ForFunScreenState extends State<ForFunScreen>
     final filename = buildVoiceDownloadFilename(clip.mimeType);
 
     try {
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            clip.bytes,
-            mimeType: clip.mimeType,
-            name: filename,
-          ),
-        ],
-        subject: state.t('fun_title'),
-        text: clip.sourceText,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              clip.bytes,
+              mimeType: clip.mimeType,
+              name: filename,
+            ),
+          ],
+          subject: state.t('fun_title'),
+          text: clip.sourceText,
+        ),
       );
       return;
     } catch (_) {

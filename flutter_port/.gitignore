@@ -44,3 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /test/
+
+# Android release signing secrets — never commit
+/upload_key/
+*.jks
+*.keystore
+/android/key.properties
