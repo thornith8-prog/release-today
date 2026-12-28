@@ -149,16 +149,35 @@ class InFeedAdUnit extends StatelessWidget {
 String? _extractRenderableHtml(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return null;
-  // Strip script and AdSense ins tags for safe native HTML rendering
+  // Strip active/unsafe HTML elements and inline handlers before rendering
   final stripped = trimmed
       .replaceAll(
-        RegExp(r'<script\b[^<]*(?:(?!</script>)<[^<]*)*</script>',
-            caseSensitive: false),
+        RegExp(
+          r'<(script|style|iframe|object|embed|form|svg)\b[^<]*(?:(?!</\1>)<[^<]*)*</\1>',
+          caseSensitive: false,
+        ),
         '',
       )
       .replaceAll(
         RegExp(r'<ins\b[^<]*(?:(?!</ins>)<[^<]*)*</ins>',
             caseSensitive: false),
+        '',
+      )
+      .replaceAll(
+        RegExp(r'<(iframe|object|embed|link|meta|base|input|button)\b[^>]*>',
+            caseSensitive: false),
+        '',
+      )
+      .replaceAll(
+        RegExp(r'''\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)''',
+            caseSensitive: false),
+        '',
+      )
+      .replaceAll(
+        RegExp(
+          r'''(href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*')''',
+          caseSensitive: false,
+        ),
         '',
       )
       .trim();

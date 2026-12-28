@@ -1436,7 +1436,7 @@ class _MyAssistantPanelState extends State<MyAssistantPanel>
                       '${state.t(meta.labelKey)} — ${state.t('assistant_toggle_label')}',
                   child: Switch.adaptive(
                     value: draftActive,
-                    activeColor: c.accent,
+                    activeTrackColor: c.accent,
                     onChanged: isPromptBusy
                         ? null
                         : (_) => _handleToggleSlotActive(meta),

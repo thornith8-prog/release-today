@@ -26,8 +26,9 @@ String? toSafeHttpUrl(String? raw) {
   if (trimmed.isEmpty) return null;
   final parsed = Uri.tryParse(trimmed);
   if (parsed == null) return null;
-  if (parsed.scheme != 'https' && parsed.scheme != 'http') return null;
-  if (parsed.host.isEmpty) return null;
+  final scheme = parsed.scheme.toLowerCase();
+  if (scheme != 'https' && scheme != 'http') return null;
+  if (parsed.host.isEmpty || parsed.userInfo.isNotEmpty) return null;
   return parsed.toString();
 }
 

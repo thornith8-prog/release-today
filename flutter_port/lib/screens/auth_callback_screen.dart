@@ -119,9 +119,14 @@ class _AuthCallbackScreenState extends State<AuthCallbackScreen> {
 
     final provider = validation.provider!;
     final authCode = validation.code!;
-    if (!_processedOAuthCodes.add('${provider.key}::$authCode')) {
+    final dedupeKey = '${provider.key}::$authCode';
+    if (_processedOAuthCodes.contains(dedupeKey)) {
       return;
     }
+    if (_processedOAuthCodes.length >= 50) {
+      _processedOAuthCodes.remove(_processedOAuthCodes.first);
+    }
+    _processedOAuthCodes.add(dedupeKey);
 
     try {
       await state.completeOAuthCodeLogin(

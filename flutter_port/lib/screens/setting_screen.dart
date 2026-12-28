@@ -406,7 +406,7 @@ class _AppearanceCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Switch.adaptive(
                   value: state.christmasTheme,
-                  activeColor: c.accent,
+                  activeTrackColor: c.accent,
                   onChanged: (value) => state.setChristmasTheme(value),
                 ),
               ],

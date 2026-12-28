@@ -640,7 +640,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       const SizedBox(width: 12),
                       Switch.adaptive(
                         value: _settings.memoryEnabled,
-                        activeColor: c.accent,
+                        activeTrackColor: c.accent,
                         onChanged: _saving
                             ? null
                             : (val) => setState(() {
@@ -900,7 +900,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       const SizedBox(width: 12),
                       Switch.adaptive(
                         value: _settings.allowCrossSession,
-                        activeColor: c.accent,
+                        activeTrackColor: c.accent,
                         onChanged: _saving
                             ? null
                             : (val) => setState(() {

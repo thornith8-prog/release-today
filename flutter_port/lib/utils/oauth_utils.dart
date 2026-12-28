@@ -172,14 +172,28 @@ bool isAllowedAuthRedirectUrl(String rawUrl) {
   if (parsed == null || parsed.scheme.toLowerCase() != 'https') {
     return false;
   }
+  if (parsed.userInfo.isNotEmpty) return false;
   final host = parsed.host.toLowerCase();
   if (host.isEmpty ||
       host == 'localhost' ||
       host == '127.0.0.1' ||
+      host == '0.0.0.0' ||
+      host == '::1' ||
+      host == '[::1]' ||
       host.startsWith('10.') ||
       host.startsWith('192.168.') ||
-      host.startsWith('169.254.')) {
+      host.startsWith('169.254.') ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      host.startsWith('fe80:')) {
     return false;
+  }
+  final rfc172 = RegExp(r'^172\.(\d{1,3})\.').firstMatch(host);
+  if (rfc172 != null) {
+    final octet = int.tryParse(rfc172.group(1) ?? '');
+    if (octet != null && octet >= 16 && octet <= 31) {
+      return false;
+    }
   }
   return true;
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
@@ -42,6 +43,7 @@ class AppStorage {
 
   static Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
+    await AuthStorage.init();
   }
 
   static SharedPreferences get prefs {
@@ -63,15 +65,78 @@ class AuthStorage {
   static const _kProvider = 'auth_provider';
   static const _kPendingOAuth = 'auth_oauth_pending';
 
-  static String? get accessToken {
-    final val = AppStorage.prefs.getString(_kAccessToken)?.trim();
-    return (val != null && val.isNotEmpty) ? val : null;
+  static const FlutterSecureStorage _secure = FlutterSecureStorage(
+    aOptions: AndroidOptions(),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+  );
+
+  static String? _accessToken;
+  static String? _refreshToken;
+  static bool _initialized = false;
+
+  static Future<void> init() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    String? secureAccess;
+    String? secureRefresh;
+    try {
+      secureAccess = (await _secure.read(key: _kAccessToken))?.trim();
+      secureRefresh = (await _secure.read(key: _kRefreshToken))?.trim();
+    } catch (_) {
+      // If keystore state is unreadable (e.g. after device restore), reset cleanly.
+      try {
+        await _secure.delete(key: _kAccessToken);
+        await _secure.delete(key: _kRefreshToken);
+      } catch (_) {}
+    }
+
+    // One-time migration from legacy plaintext SharedPreferences storage.
+    final p = AppStorage.prefs;
+    final legacyAccess = p.getString(_kAccessToken)?.trim();
+    final legacyRefresh = p.getString(_kRefreshToken)?.trim();
+
+    if ((secureAccess == null || secureAccess.isEmpty) &&
+        legacyAccess != null &&
+        legacyAccess.isNotEmpty) {
+      secureAccess = legacyAccess;
+      await _writeSecure(_kAccessToken, legacyAccess);
+    }
+    if ((secureRefresh == null || secureRefresh.isEmpty) &&
+        legacyRefresh != null &&
+        legacyRefresh.isNotEmpty) {
+      secureRefresh = legacyRefresh;
+      await _writeSecure(_kRefreshToken, legacyRefresh);
+    }
+
+    // Always purge any legacy plaintext tokens from SharedPreferences.
+    if (p.containsKey(_kAccessToken)) await p.remove(_kAccessToken);
+    if (p.containsKey(_kRefreshToken)) await p.remove(_kRefreshToken);
+
+    _accessToken =
+        (secureAccess != null && secureAccess.isNotEmpty) ? secureAccess : null;
+    _refreshToken = (secureRefresh != null && secureRefresh.isNotEmpty)
+        ? secureRefresh
+        : null;
   }
 
-  static String? get refreshToken {
-    final val = AppStorage.prefs.getString(_kRefreshToken)?.trim();
-    return (val != null && val.isNotEmpty) ? val : null;
+  static Future<void> _writeSecure(String key, String value) async {
+    try {
+      await _secure.write(key: key, value: value);
+    } catch (_) {
+      // Avoid crashing the app if secure storage is unavailable in this environment.
+    }
   }
+
+  static Future<void> _deleteSecure(String key) async {
+    try {
+      await _secure.delete(key: key);
+    } catch (_) {}
+  }
+
+  static String? get accessToken => _accessToken;
+
+  static String? get refreshToken => _refreshToken;
 
   static bool get mustChangePassword =>
       AppStorage.prefs.getBool(_kMustChangePassword) ?? false;
@@ -120,11 +185,19 @@ class AuthStorage {
     required bool mustChangePassword,
     String provider = 'email',
   }) async {
-    final p = AppStorage.prefs;
-    await p.setString(_kAccessToken, accessToken.trim());
+    final cleanAccess = accessToken.trim();
+    _accessToken = cleanAccess.isNotEmpty ? cleanAccess : null;
+    await _writeSecure(_kAccessToken, cleanAccess);
+
     if (refreshToken != null && refreshToken.trim().isNotEmpty) {
-      await p.setString(_kRefreshToken, refreshToken.trim());
+      final cleanRefresh = refreshToken.trim();
+      _refreshToken = cleanRefresh;
+      await _writeSecure(_kRefreshToken, cleanRefresh);
     }
+
+    final p = AppStorage.prefs;
+    await p.remove(_kAccessToken);
+    await p.remove(_kRefreshToken);
     await p.setBool(_kMustChangePassword, mustChangePassword);
     await p.setString(_kProvider, provider);
     await p.setString(
@@ -137,10 +210,14 @@ class AuthStorage {
     required String accessToken,
     String? refreshToken,
   }) async {
-    final p = AppStorage.prefs;
-    await p.setString(_kAccessToken, accessToken.trim());
+    final cleanAccess = accessToken.trim();
+    _accessToken = cleanAccess.isNotEmpty ? cleanAccess : null;
+    await _writeSecure(_kAccessToken, cleanAccess);
+
     if (refreshToken != null && refreshToken.trim().isNotEmpty) {
-      await p.setString(_kRefreshToken, refreshToken.trim());
+      final cleanRefresh = refreshToken.trim();
+      _refreshToken = cleanRefresh;
+      await _writeSecure(_kRefreshToken, cleanRefresh);
     }
   }
 
@@ -188,6 +265,10 @@ class AuthStorage {
   }
 
   static Future<void> clear() async {
+    _accessToken = null;
+    _refreshToken = null;
+    await _deleteSecure(_kAccessToken);
+    await _deleteSecure(_kRefreshToken);
     final p = AppStorage.prefs;
     await p.remove(_kAccessToken);
     await p.remove(_kRefreshToken);
