@@ -36,11 +36,15 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
   bool _loading = false;
   bool _refreshing = false;
   bool _saving = false;
+  bool _deleting = false;
+  bool _confirmingDelete = false;
   bool _updatingAds = false;
   String? _loadError;
   String? _error;
   String? _photoError;
   ProfilePhotoSelection? _selectedPhoto;
+
+  bool get _busy => _saving || _deleting;
 
   @override
   void initState() {
@@ -197,7 +201,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
   }
 
   Future<void> _pickProfilePhoto() async {
-    if (_saving || _loading || _loadError != null) return;
+    if (_busy || _loading || _loadError != null) return;
     final state = context.appStateRead;
     try {
       final picked = await FilePicker.platform.pickFiles(
@@ -340,7 +344,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
   }
 
   Future<void> _toggleAds(bool nextValue) async {
-    if (_updatingAds) return;
+    if (_busy || _updatingAds) return;
     setState(() => _updatingAds = true);
     final updated = await context.appStateRead.updateAdPreference(nextValue);
     if (!mounted) return;
@@ -348,6 +352,32 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
       if (updated != null) _adPref = updated;
       _updatingAds = false;
     });
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_busy) return;
+    final state = context.appStateRead;
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    try {
+      await state.deleteAccount();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message.isNotEmpty
+            ? e.message
+            : state.t('profile_delete_account_failed');
+        _deleting = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = state.t('profile_delete_account_failed');
+        _deleting = false;
+      });
+    }
   }
 
   @override
@@ -381,7 +411,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
       child: Material(
         color: Colors.black.withAlpha(135),
         child: GestureDetector(
-          onTap: _saving ? null : state.closeProfileDialog,
+          onTap: _busy ? null : state.closeProfileDialog,
           behavior: HitTestBehavior.opaque,
           child: Center(
             child: GestureDetector(
@@ -444,7 +474,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                             ),
                           ),
                           IconButton(
-                            onPressed: _saving ? null : state.closeProfileDialog,
+                            onPressed: _busy ? null : state.closeProfileDialog,
                             tooltip: state.t('close'),
                             icon: Icon(Icons.close_rounded, color: c.muted),
                           ),
@@ -492,7 +522,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                             url: safeAvatar,
                                             previewBytes: _selectedPhoto?.bytes,
                                             name: displayName,
-                                            onTap: (_saving || _loadError != null)
+                                            onTap: (_busy || _loadError != null)
                                                 ? null
                                                 : _pickProfilePhoto,
                                           ),
@@ -615,39 +645,42 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                     Row(
                                       children: [
                                         Expanded(
-                                          child: _LabeledField(
-                                            label: state.t('profile_first_name'),
-                                            hint: state.t(
-                                              'profile_first_name_hint',
+                                            child: _LabeledField(
+                                              label: state.t('profile_first_name'),
+                                              hint: state.t(
+                                                'profile_first_name_hint',
+                                              ),
+                                              controller: _firstNameCtrl,
+                                              maxLength: 100,
+                                              enabled: !_busy,
+                                              onChanged: (_) => setState(() {}),
                                             ),
-                                            controller: _firstNameCtrl,
-                                            maxLength: 100,
-                                            onChanged: (_) => setState(() {}),
                                           ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: _LabeledField(
-                                            label: state.t('profile_last_name'),
-                                            hint: state.t(
-                                              'profile_last_name_hint',
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: _LabeledField(
+                                              label: state.t('profile_last_name'),
+                                              hint: state.t(
+                                                'profile_last_name_hint',
+                                              ),
+                                              controller: _lastNameCtrl,
+                                              maxLength: 100,
+                                              enabled: !_busy,
+                                              onChanged: (_) => setState(() {}),
                                             ),
-                                            controller: _lastNameCtrl,
-                                            maxLength: 100,
-                                            onChanged: (_) => setState(() {}),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _LabeledField(
-                                      label: state.t('profile_phone'),
-                                      hint: state.t('profile_phone_hint'),
-                                      controller: _phoneCtrl,
-                                      keyboardType: TextInputType.phone,
-                                      maxLength: 50,
-                                      onChanged: (_) => setState(() {}),
-                                    ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _LabeledField(
+                                        label: state.t('profile_phone'),
+                                        hint: state.t('profile_phone_hint'),
+                                        controller: _phoneCtrl,
+                                        keyboardType: TextInputType.phone,
+                                        maxLength: 50,
+                                        enabled: !_busy,
+                                        onChanged: (_) => setState(() {}),
+                                      ),
                                     const SizedBox(height: 12),
                                     // Profile photo upload (multipart/form-data)
                                     Column(
@@ -689,7 +722,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                             children: [
                                               OutlinedButton.icon(
                                                 onPressed:
-                                                    _saving ? null : _pickProfilePhoto,
+                                                    _busy ? null : _pickProfilePhoto,
                                                 style: OutlinedButton.styleFrom(
                                                   foregroundColor: c.ink,
                                                   side: BorderSide(color: c.line),
@@ -739,7 +772,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                               if (_selectedPhoto != null)
                                                 IconButton(
                                                   onPressed:
-                                                      _saving ? null : _clearSelectedPhoto,
+                                                      _busy ? null : _clearSelectedPhoto,
                                                   tooltip: state.t('profile_photo_remove'),
                                                   icon: Icon(
                                                     Icons.delete_outline_rounded,
@@ -763,46 +796,48 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                       ],
                                     ),
                                     const SizedBox(height: 12),
-                                    _LabeledField(
-                                      label: state.t('profile_avatar_url'),
-                                      hint: state.t('profile_avatar_hint'),
-                                      controller: _avatarCtrl,
-                                      keyboardType: TextInputType.url,
-                                      maxLength: 500,
-                                      suffixIcon: _avatarCtrl.text.isNotEmpty
-                                          ? IconButton(
-                                              tooltip: state.t('close'),
-                                              onPressed: _saving
-                                                  ? null
-                                                  : () {
-                                                      _avatarCtrl.clear();
-                                                      setState(() => _error = null);
-                                                    },
-                                              icon: Icon(
-                                                Icons.close_rounded,
-                                                size: 16,
-                                                color: c.muted,
-                                              ),
-                                            )
-                                          : null,
-                                      onChanged: (_) {
-                                        if (_selectedPhoto != null) {
-                                          _selectedPhoto = null;
-                                          _photoError = null;
-                                        }
-                                        setState(() => _error = null);
-                                      },
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _LabeledField(
-                                      label: state.t('profile_bio'),
-                                      trailingLabel: '${_bioCtrl.text.length}/1000',
-                                      hint: state.t('profile_bio_hint'),
-                                      controller: _bioCtrl,
-                                      maxLines: 3,
-                                      maxLength: 1000,
-                                      onChanged: (_) => setState(() {}),
-                                    ),
+                                      _LabeledField(
+                                        label: state.t('profile_avatar_url'),
+                                        hint: state.t('profile_avatar_hint'),
+                                        controller: _avatarCtrl,
+                                        keyboardType: TextInputType.url,
+                                        maxLength: 500,
+                                        enabled: !_busy,
+                                        suffixIcon: _avatarCtrl.text.isNotEmpty
+                                            ? IconButton(
+                                                tooltip: state.t('close'),
+                                                onPressed: _busy
+                                                    ? null
+                                                    : () {
+                                                        _avatarCtrl.clear();
+                                                        setState(() => _error = null);
+                                                      },
+                                                icon: Icon(
+                                                  Icons.close_rounded,
+                                                  size: 16,
+                                                  color: c.muted,
+                                                ),
+                                              )
+                                            : null,
+                                        onChanged: (_) {
+                                          if (_selectedPhoto != null) {
+                                            _selectedPhoto = null;
+                                            _photoError = null;
+                                          }
+                                          setState(() => _error = null);
+                                        },
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _LabeledField(
+                                        label: state.t('profile_bio'),
+                                        trailingLabel: '${_bioCtrl.text.length}/1000',
+                                        hint: state.t('profile_bio_hint'),
+                                        controller: _bioCtrl,
+                                        maxLines: 3,
+                                        maxLength: 1000,
+                                        enabled: !_busy,
+                                        onChanged: (_) => setState(() {}),
+                                      ),
                                     const SizedBox(height: 16),
 
                                     // Display Ads Preference Toggle (PUT /ads/preference)
@@ -854,7 +889,8 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                           const SizedBox(width: 8),
                                           Switch.adaptive(
                                             value: adsUserEnabled,
-                                            onChanged: (adsAdminDisabled ||
+                                            onChanged: (_busy ||
+                                                    adsAdminDisabled ||
                                                     adsGlobalDisabled ||
                                                     _updatingAds)
                                                 ? null
@@ -863,6 +899,219 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                                         ],
                                       ),
                                     ),
+                                    const SizedBox(height: 14),
+                                    // Delete account (DELETE /auth/account)
+                                    if (!_confirmingDelete)
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: c.field.withAlpha(180),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: c.line),
+                                        ),
+                                        child: Wrap(
+                                          alignment: WrapAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 10,
+                                          runSpacing: 10,
+                                          children: [
+                                            ConstrainedBox(
+                                              constraints:
+                                                  const BoxConstraints(maxWidth: 280),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    state.t(
+                                                      'profile_delete_account',
+                                                    ),
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: c.danger,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    state.t(
+                                                      'profile_delete_account_desc',
+                                                    ),
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      color: c.muted,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            OutlinedButton.icon(
+                                              onPressed: _busy
+                                                  ? null
+                                                  : () {
+                                                      setState(() {
+                                                        _error = null;
+                                                        _confirmingDelete = true;
+                                                      });
+                                                    },
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: c.danger,
+                                                side: BorderSide(
+                                                  color: c.danger.withAlpha(120),
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                  vertical: 8,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                              ),
+                                              icon: const Icon(
+                                                Icons.delete_outline_rounded,
+                                                size: 16,
+                                              ),
+                                              label: Text(
+                                                state.t('profile_delete_account'),
+                                                style: const TextStyle(
+                                                  fontSize: 12.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    else
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: c.danger.withAlpha(20),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: c.danger.withAlpha(95),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Icon(
+                                                  Icons.warning_amber_rounded,
+                                                  size: 18,
+                                                  color: c.danger,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        state.t(
+                                                          'profile_delete_account_confirm_title',
+                                                        ),
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: c.danger,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        state.t(
+                                                          'profile_delete_account_confirm_desc',
+                                                        ),
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          color: c.muted,
+                                                          height: 1.4,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Wrap(
+                                              alignment: WrapAlignment.end,
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                OutlinedButton(
+                                                  onPressed: _deleting
+                                                      ? null
+                                                      : () => setState(
+                                                            () =>
+                                                                _confirmingDelete =
+                                                                    false,
+                                                          ),
+                                                  style: OutlinedButton.styleFrom(
+                                                    foregroundColor: c.ink,
+                                                    side: BorderSide(
+                                                      color: c.line,
+                                                    ),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        20,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  child: Text(state.t('cancel')),
+                                                ),
+                                                FilledButton.icon(
+                                                  onPressed: _deleting
+                                                      ? null
+                                                      : _deleteAccount,
+                                                  style: FilledButton.styleFrom(
+                                                    backgroundColor: c.danger,
+                                                    foregroundColor: Colors.white,
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        20,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  icon: _deleting
+                                                      ? const SizedBox(
+                                                          width: 14,
+                                                          height: 14,
+                                                          child:
+                                                              CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color: Colors.white,
+                                                          ),
+                                                        )
+                                                      : const Icon(
+                                                          Icons
+                                                              .delete_forever_rounded,
+                                                          size: 16,
+                                                        ),
+                                                  label: Text(
+                                                    _deleting
+                                                        ? state.t(
+                                                            'profile_deleting_account',
+                                                          )
+                                                        : state.t(
+                                                            'profile_delete_account_confirm_btn',
+                                                          ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -876,7 +1125,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                         runSpacing: 10,
                         children: [
                           OutlinedButton.icon(
-                            onPressed: _saving ? null : state.signOut,
+                            onPressed: _busy ? null : state.signOut,
                             style: OutlinedButton.styleFrom(
                               foregroundColor: c.danger,
                               side: BorderSide(color: c.danger.withAlpha(110)),
@@ -889,7 +1138,7 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                           ),
                           if (_loadError != null)
                             FilledButton.icon(
-                              onPressed: _loading ? null : _loadProfile,
+                              onPressed: (_loading || _busy) ? null : _loadProfile,
                               style: FilledButton.styleFrom(
                                 backgroundColor: c.accent,
                                 foregroundColor: c.onAccent,
@@ -908,12 +1157,12 @@ class _ProfileDialogOverlayState extends State<ProfileDialogOverlay> {
                               children: [
                                 TextButton(
                                   onPressed:
-                                      _saving ? null : state.closeProfileDialog,
+                                      _busy ? null : state.closeProfileDialog,
                                   child: Text(state.t('cancel')),
                                 ),
                                 FilledButton(
                                   onPressed:
-                                      (_saving || _loading || !dirty)
+                                      (_busy || _loading || !dirty)
                                           ? null
                                           : _saveProfile,
                                   style: FilledButton.styleFrom(
@@ -955,6 +1204,7 @@ class _LabeledField extends StatelessWidget {
     this.maxLength,
     this.keyboardType,
     this.suffixIcon,
+    this.enabled = true,
     this.onChanged,
   });
 
@@ -966,6 +1216,7 @@ class _LabeledField extends StatelessWidget {
   final int? maxLength;
   final TextInputType? keyboardType;
   final Widget? suffixIcon;
+  final bool enabled;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -999,6 +1250,7 @@ class _LabeledField extends StatelessWidget {
         const SizedBox(height: 5),
         TextField(
           controller: controller,
+          enabled: enabled,
           maxLines: maxLines,
           maxLength: maxLength,
           keyboardType: keyboardType,

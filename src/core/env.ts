@@ -64,6 +64,10 @@ export const Env = {
   loginPath: cleanEnv(import.meta.env.VITE_NEWS_API_LOGIN_PATH, '/auth/login'),
   refreshPath: cleanEnv(import.meta.env.VITE_NEWS_API_REFRESH_PATH, '/auth/refresh'),
   authMePath: cleanEnv(import.meta.env.VITE_NEWS_API_AUTH_ME_PATH, '/auth/me'),
+  deleteAccountPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_AUTH_ACCOUNT_PATH,
+    '/auth/account',
+  ),
   setNewPasswordPath: cleanEnv(
     import.meta.env.VITE_NEWS_API_SET_NEW_PASSWORD_PATH,
     '/auth/set-new-password',

@@ -96,6 +96,7 @@ class ApiClient {
   private isStrictAuthEndpoint(path: string): boolean {
     return (
       path === Env.authMePath ||
+      path === Env.deleteAccountPath ||
       path === Env.setNewPasswordPath ||
       path === Env.profilePath ||
       path.startsWith(`${Env.profilePath}/`) ||

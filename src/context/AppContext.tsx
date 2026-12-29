@@ -164,6 +164,7 @@ interface AppContextValue {
     expectedUserId?: string;
   }) => Promise<UserProfile | null>;
   logout: () => void;
+  deleteAccount: () => Promise<void>;
 
   // Topics
   topics: TopicItem[];
@@ -1559,6 +1560,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [activatePasswordChangeGate, logout, openAuthDialog, showToast, t]);
 
+  const deleteAccount = useCallback(async () => {
+    await AuthRepository.deleteAccount();
+    const targetUserId = AuthStorage.user?.userId;
+    if (targetUserId) {
+      ProfileStorage.clear(targetUserId);
+    }
+    logout();
+    if (location.pathname !== '/') {
+      navigate('/', { replace: true });
+    }
+    showToast(t('profile_account_deleted'));
+  }, [location.pathname, logout, navigate, showToast, t]);
+
   const value = useMemo<AppContextValue>(
     () => ({
       language,
@@ -1597,6 +1611,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       profileError,
       refreshUserProfile,
       logout,
+      deleteAccount,
       topics,
       topicsLoadingMore,
       topicsError,
@@ -1672,6 +1687,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       profileError,
       refreshUserProfile,
       logout,
+      deleteAccount,
       topics,
       topicsLoadingMore,
       topicsError,

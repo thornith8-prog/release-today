@@ -1038,6 +1038,16 @@ class AppState extends ChangeNotifier {
     _safeNotify();
   }
 
+  Future<void> deleteAccount() async {
+    final targetUserId = _user?.userId ?? AuthStorage.userSummary?.userId;
+    await AuthRepository.deleteAccount();
+    if (targetUserId != null && targetUserId.isNotEmpty) {
+      await ProfileStorage.clear(userId: targetUserId);
+    }
+    await signOut();
+    showToast(t('profile_account_deleted'), type: ToastType.success);
+  }
+
   // Feeds
   Future<void> refreshHomeData({
     bool silent = false,

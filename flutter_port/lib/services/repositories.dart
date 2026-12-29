@@ -413,6 +413,23 @@ class AuthRepository {
     );
     return tokenResult;
   }
+
+  static Future<String> deleteAccount() async {
+    final res = await ApiClient.delete(
+      Env.deleteAccountPath,
+      includeAuth: true,
+    );
+    if (res == null || (res is String && res.trim().isEmpty)) {
+      return 'Your account has been deleted.';
+    }
+    final map = _ensureAuthEnvelopeOk(
+      res,
+      'Failed to delete account. Please try again.',
+    );
+    final data = asMap(map['data']);
+    final msg = toStr(map['message'] ?? data?['message']) ?? '';
+    return msg.isNotEmpty ? msg : 'Your account has been deleted.';
+  }
 }
 
 class NewsRepository {

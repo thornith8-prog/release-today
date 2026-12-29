@@ -689,6 +689,17 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'profile_manage_memory': 'Memory & Personalization',
     'profile_manage_memory_desc':
         'Interests, blocked topics, and learned profile',
+    'profile_delete_account': 'Delete account',
+    'profile_delete_account_desc':
+        'Permanently delete your account and personal data. This cannot be undone.',
+    'profile_delete_account_confirm_title': 'Delete your account?',
+    'profile_delete_account_confirm_desc':
+        'This permanently deletes your profile, saved topics, memory settings, and scheduled briefings. This action cannot be undone.',
+    'profile_delete_account_confirm_btn': 'Permanently delete',
+    'profile_deleting_account': 'Deleting…',
+    'profile_account_deleted': 'Your account has been deleted.',
+    'profile_delete_account_failed':
+        'Failed to delete account. Please try again.',
     'adsense_verify_copy_failed': 'Could not copy to clipboard',
     'editorial_brief_title': 'Editorial Coverage & Source Verification',
     'editorial_brief_subtitle':
@@ -1382,6 +1393,17 @@ const Map<LanguageCode, Map<String, String>> _translations = {
     'profile_manage_memory': 'ការចងចាំ និងការកំណត់ផ្ទាល់ខ្លួន',
     'profile_manage_memory_desc':
         'ចំណាប់អារម្មណ៍ ប្រធានបទទប់ស្កាត់ និងទម្រង់ដែលបានរៀន',
+    'profile_delete_account': 'លុបគណនី',
+    'profile_delete_account_desc':
+        'លុបគណនី និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកជាអចិន្ត្រៃយ៍។ សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។',
+    'profile_delete_account_confirm_title': 'លុបគណនីរបស់អ្នក?',
+    'profile_delete_account_confirm_desc':
+        'ការលុបនេះនឹងលុបទម្រង់ ប្រធានបទដែលបានរក្សាទុក ការកំណត់ការចងចាំ និងការសង្ខេបព័ត៌មានជាអចិន្ត្រៃយ៍។ សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។',
+    'profile_delete_account_confirm_btn': 'លុបជាអចិន្ត្រៃយ៍',
+    'profile_deleting_account': 'កំពុងលុប…',
+    'profile_account_deleted': 'គណនីរបស់អ្នកត្រូវបានលុបរួចរាល់។',
+    'profile_delete_account_failed':
+        'មិនអាចលុបគណនីបានទេ។ សូមព្យាយាមម្ដងទៀត។',
     'adsense_verify_copy_failed': 'មិនអាចចម្លងបានទេ',
     'editorial_brief_title': 'ការផ្ទៀងផ្ទាត់ប្រភព និងការសង្ខេបព័ត៌មាន',
     'editorial_brief_subtitle':
