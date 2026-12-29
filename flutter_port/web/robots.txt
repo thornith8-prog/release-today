@@ -19,6 +19,7 @@ Allow: /s/
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /ads.txt
+Allow: /app-ads.txt
 Disallow: /api/
 Disallow: /topics/
 Disallow: /telegram-support

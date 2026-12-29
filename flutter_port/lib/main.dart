@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'core/ads.dart';
 import 'core/analytics.dart';
 import 'core/storage.dart';
 
@@ -16,5 +17,6 @@ Future<void> main() async {
   }
   await AppStorage.init();
   await AppAnalytics.init();
+  await AppAds.init();
   runApp(const ReleaseTodayApp());
 }
