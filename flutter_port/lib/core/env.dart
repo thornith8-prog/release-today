@@ -201,6 +201,14 @@ class Env {
     '/auth/me',
   );
 
+  static final String deleteAccountPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_AUTH_ACCOUNT_PATH',
+      defaultValue: '',
+    ),
+    '/auth/account',
+  );
+
   static final String setNewPasswordPath = _clean(
     const String.fromEnvironment(
       'NEWS_API_SET_NEW_PASSWORD_PATH',

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   Calendar,
   Camera,
   CheckCircle2,
@@ -54,6 +55,7 @@ export function ProfileDialog() {
     closeProfileDialog,
     syncUserProfile,
     logout,
+    deleteAccount,
     showToast,
     onlineRecoveryCount,
     adsConfig,
@@ -72,6 +74,8 @@ export function ProfileDialog() {
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ avatarUrl?: string; photo?: string }>({});
   const [updatingAdsPref, setUpdatingAdsPref] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -142,6 +146,8 @@ export function ProfileDialog() {
     } else if (!profileDialogOpen && wasOpenRef.current) {
       wasOpenRef.current = false;
       setSaving(false);
+      setDeleting(false);
+      setConfirmingDelete(false);
       setSubmitError(null);
       setFieldErrors({});
       clearSelectedPhoto();
@@ -196,16 +202,17 @@ export function ProfileDialog() {
   useEffect(() => {
     if (!profileDialogOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) {
+      if (e.key === 'Escape' && !saving && !deleting) {
         closeProfileDialog();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [profileDialogOpen, saving, closeProfileDialog]);
+  }, [profileDialogOpen, saving, deleting, closeProfileDialog]);
 
   if (!profileDialogOpen || !user) return null;
 
+  const busy = saving || deleting;
   const loading = profileLoading && !profile && !profileMissing;
   const loadError = !profile && !profileMissing ? profileError : null;
   const isRefreshing = profileLoading && (Boolean(profile) || profileMissing);
@@ -250,7 +257,7 @@ export function ProfileDialog() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving || loading) return;
+    if (busy || loading) return;
 
     const trimmedAvatar = form.avatarUrl.trim();
     if (!selectedPhoto && trimmedAvatar.length > 0 && !toSafeHttpUrl(trimmedAvatar)) {
@@ -311,12 +318,32 @@ export function ProfileDialog() {
   };
 
   const handleSignOut = () => {
+    if (busy) return;
     closeProfileDialog();
     logout();
   };
 
+  const handleDeleteAccount = async () => {
+    if (busy) return;
+    setSubmitError(null);
+    setDeleting(true);
+    try {
+      await deleteAccount();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.trim() : '';
+      setSubmitError(msg || t('profile_delete_account_failed'));
+      setDeleting(false);
+    }
+  };
+
   const handleToggleAdsPreference = async () => {
-    if (!adsConfig || updatingAdsPref || adsConfig.adminAdsDisabled || !adsConfig.globalAdsEnabled) {
+    if (
+      busy ||
+      !adsConfig ||
+      updatingAdsPref ||
+      adsConfig.adminAdsDisabled ||
+      !adsConfig.globalAdsEnabled
+    ) {
       return;
     }
     const nextEnabled = !adsConfig.userAdsEnabled;
@@ -336,7 +363,7 @@ export function ProfileDialog() {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !saving) {
+        if (e.target === e.currentTarget && !busy) {
           closeProfileDialog();
         }
       }}
@@ -369,7 +396,7 @@ export function ProfileDialog() {
             type="button"
             title={t('close')}
             aria-label={t('close')}
-            disabled={saving}
+            disabled={busy}
             onClick={closeProfileDialog}
             className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
           >
@@ -381,7 +408,7 @@ export function ProfileDialog() {
         <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/70 p-3.5">
           <button
             type="button"
-            disabled={loading || saving || Boolean(loadError)}
+            disabled={loading || busy || Boolean(loadError)}
             onClick={() => fileInputRef.current?.click()}
             title={selectedPhoto ? t('profile_photo_change') : t('profile_photo_upload')}
             aria-label={selectedPhoto ? t('profile_photo_change') : t('profile_photo_upload')}
@@ -513,6 +540,7 @@ export function ProfileDialog() {
                       id="profile-first-name"
                       type="text"
                       maxLength={100}
+                      disabled={busy}
                       value={form.firstName}
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, firstName: e.target.value }))
@@ -536,6 +564,7 @@ export function ProfileDialog() {
                       id="profile-last-name"
                       type="text"
                       maxLength={100}
+                      disabled={busy}
                       value={form.lastName}
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, lastName: e.target.value }))
@@ -560,6 +589,7 @@ export function ProfileDialog() {
                     id="profile-phone"
                     type="tel"
                     maxLength={50}
+                    disabled={busy}
                     value={form.phoneNumber}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, phoneNumber: e.target.value }))
@@ -584,14 +614,14 @@ export function ProfileDialog() {
                   id="profile-photo-input"
                   type="file"
                   accept={PROFILE_PHOTO_ACCEPT}
-                  disabled={saving}
+                  disabled={busy}
                   onChange={handlePhotoFileChange}
                   className="hidden"
                 />
                 <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-field)] px-3 py-2">
                   <button
                     type="button"
-                    disabled={saving}
+                    disabled={busy}
                     onClick={() => fileInputRef.current?.click()}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
                   >
@@ -611,7 +641,7 @@ export function ProfileDialog() {
                       </span>
                       <button
                         type="button"
-                        disabled={saving}
+                        disabled={busy}
                         onClick={clearSelectedPhoto}
                         aria-label={t('profile_photo_remove')}
                         title={t('profile_photo_remove')}
@@ -648,6 +678,7 @@ export function ProfileDialog() {
                     type="text"
                     inputMode="url"
                     maxLength={500}
+                    disabled={busy}
                     value={form.avatarUrl}
                     onChange={(e) => {
                       if (selectedPhoto) {
@@ -663,6 +694,7 @@ export function ProfileDialog() {
                   {form.avatarUrl.length > 0 && (
                     <button
                       type="button"
+                      disabled={busy}
                       aria-label={t('close')}
                       onClick={() => {
                         setAvatarError(false);
@@ -698,6 +730,7 @@ export function ProfileDialog() {
                   id="profile-bio"
                   rows={3}
                   maxLength={1000}
+                  disabled={busy}
                   value={form.bio}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, bio: e.target.value }))
@@ -726,7 +759,12 @@ export function ProfileDialog() {
                     role="switch"
                     aria-checked={adsConfig.userAdsEnabled && !adsConfig.adminAdsDisabled && adsConfig.globalAdsEnabled}
                     aria-label={t('ads_preference_label')}
-                    disabled={updatingAdsPref || adsConfig.adminAdsDisabled || !adsConfig.globalAdsEnabled}
+                    disabled={
+                      busy ||
+                      updatingAdsPref ||
+                      adsConfig.adminAdsDisabled ||
+                      !adsConfig.globalAdsEnabled
+                    }
                     onClick={() => void handleToggleAdsPreference()}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                       adsConfig.userAdsEnabled && !adsConfig.adminAdsDisabled && adsConfig.globalAdsEnabled
@@ -749,7 +787,7 @@ export function ProfileDialog() {
                 <button
                   type="button"
                   data-testid="profile-open-memory-btn"
-                  disabled={saving}
+                  disabled={busy}
                   onClick={() => {
                     closeProfileDialog();
                     navigate('/memory');
@@ -770,12 +808,100 @@ export function ProfileDialog() {
                   <ChevronRight className="h-4 w-4 shrink-0 text-[var(--color-muted)]" />
                 </button>
               </div>
+
+              {/* Delete account (DELETE /auth/account) */}
+              <div className="border-t border-[var(--color-line)] pt-3.5">
+                {!confirmingDelete ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-field)]/50 px-3.5 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs font-semibold text-[var(--color-danger)]">
+                        {t('profile_delete_account')}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-[var(--color-muted)]">
+                        {t('profile_delete_account_desc')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="profile-delete-account-btn"
+                      disabled={busy}
+                      onClick={() => {
+                        setSubmitError(null);
+                        setConfirmingDelete(true);
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-danger)]/40 px-3 py-1.5 text-xs font-semibold text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/10 cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{t('profile_delete_account')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    role="alertdialog"
+                    aria-labelledby="profile-delete-confirm-title"
+                    className="rounded-xl border p-3.5"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--color-danger) 7%, transparent)',
+                      borderColor: 'color-mix(in srgb, var(--color-danger) 38%, transparent)',
+                    }}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        style={{ color: 'var(--color-danger)' }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          id="profile-delete-confirm-title"
+                          className="text-xs font-semibold"
+                          style={{ color: 'var(--color-danger)' }}
+                        >
+                          {t('profile_delete_account_confirm_title')}
+                        </h3>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-muted)]">
+                          {t('profile_delete_account_confirm_desc')}
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={deleting}
+                            onClick={() => setConfirmingDelete(false)}
+                            className="rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
+                          >
+                            {t('cancel')}
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="profile-delete-account-confirm-btn"
+                            disabled={deleting}
+                            onClick={() => void handleDeleteAccount()}
+                            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-60"
+                            style={{ backgroundColor: 'var(--color-danger)' }}
+                          >
+                            {deleting ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <span>{t('profile_deleting_account')}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>{t('profile_delete_account_confirm_btn')}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">
               <button
                 type="button"
-                disabled={saving}
+                disabled={busy}
                 onClick={handleSignOut}
                 className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 cursor-pointer disabled:opacity-50"
               >
@@ -786,7 +912,7 @@ export function ProfileDialog() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={busy}
                   onClick={closeProfileDialog}
                   className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-field)] cursor-pointer disabled:opacity-50"
                 >
@@ -794,7 +920,7 @@ export function ProfileDialog() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving || !isDirty}
+                  disabled={busy || !isDirty}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-sm font-semibold text-[var(--color-surface)] transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {saving ? (

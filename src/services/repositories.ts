@@ -462,6 +462,30 @@ export const AuthRepository = {
     );
     return parseTokenEnvelope(body, 'Unexpected Telegram authentication response from server.');
   },
+
+  async deleteAccount(): Promise<string> {
+    const res = await apiClient.delete(Env.deleteAccountPath);
+    if (!res.ok) {
+      throw new AuthApiException(
+        extractAuthError(res, 'Failed to delete account. Please try again.'),
+        res.status,
+        extractAuthErrorCode(res),
+      );
+    }
+    if (res.body === null || res.body === undefined || res.body === '') {
+      return 'Your account has been deleted.';
+    }
+    const body = unwrapAuthResponse(
+      res,
+      'Failed to delete account. Please try again.',
+    );
+    const dataMap = asMap(body.data);
+    const msg =
+      (typeof body.message === 'string' && body.message.trim()) ||
+      (dataMap && typeof dataMap.message === 'string' && dataMap.message.trim()) ||
+      'Your account has been deleted.';
+    return msg;
+  },
 };
 
 export interface ArticleClickOptions {

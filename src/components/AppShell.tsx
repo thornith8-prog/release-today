@@ -1,26 +1,15 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { AuthDialog } from './AuthDialog';
+import { ContactUsDialog } from './ContactUsDialog';
+import { ForcePasswordChangeDialog } from './ForcePasswordChangeDialog';
+import { ProfileDialog } from './ProfileDialog';
 import { PromptSearchBar } from './PromptSearchBar';
 import { ChristmasSnowOverlay } from './ChristmasDecor';
 import { AppSidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-
-const AuthDialog = lazy(() =>
-  import('./AuthDialog').then((m) => ({ default: m.AuthDialog })),
-);
-const ContactUsDialog = lazy(() =>
-  import('./ContactUsDialog').then((m) => ({ default: m.ContactUsDialog })),
-);
-const ForcePasswordChangeDialog = lazy(() =>
-  import('./ForcePasswordChangeDialog').then((m) => ({
-    default: m.ForcePasswordChangeDialog,
-  })),
-);
-const ProfileDialog = lazy(() =>
-  import('./ProfileDialog').then((m) => ({ default: m.ProfileDialog })),
-);
 
 const HIDE_SEARCH_BAR_PATHS = new Set([
   '/agent',
@@ -220,13 +209,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {!hideBottomSearch && <PromptSearchBar />}
       </div>
 
-      {/* Global dialogs (code-split and mounted on demand) */}
-      <Suspense fallback={null}>
-        {authDialogOpen && <AuthDialog />}
-        {contactDialogOpen && <ContactUsDialog />}
-        {profileDialogOpen && <ProfileDialog />}
-        {mustChangePassword && user !== null && <ForcePasswordChangeDialog />}
-      </Suspense>
+      {/* Global dialogs (mounted on demand) */}
+      {authDialogOpen && <AuthDialog />}
+      {contactDialogOpen && <ContactUsDialog />}
+      {profileDialogOpen && <ProfileDialog />}
+      {mustChangePassword && user !== null && <ForcePasswordChangeDialog />}
 
       {/* Floating toast container */}
       {toasts.length > 0 && (
