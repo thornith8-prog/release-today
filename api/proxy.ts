@@ -37,6 +37,9 @@ const DEFAULT_ALLOWED_PREFIXES = [
   '/ads',
   '/memory',
   '/user-prompts',
+  '/gold',
+  '/crypto',
+  '/exchange-rates',
 ];
 
 const PATH_ENV_KEYS = [
@@ -78,6 +81,12 @@ const PATH_ENV_KEYS = [
   'VITE_NEWS_API_ARTICLES_PATH',
   'NEWS_API_USER_PROMPTS_PATH',
   'VITE_NEWS_API_USER_PROMPTS_PATH',
+  'NEWS_API_GOLD_PATH',
+  'VITE_NEWS_API_GOLD_PATH',
+  'NEWS_API_CRYPTO_PATH',
+  'VITE_NEWS_API_CRYPTO_PATH',
+  'NEWS_API_EXCHANGE_RATES_PATH',
+  'VITE_NEWS_API_EXCHANGE_RATES_PATH',
 ];
 
 type VercelRequest = IncomingMessage & {

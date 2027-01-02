@@ -12,6 +12,7 @@ import { AppSidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
 const HIDE_SEARCH_BAR_PATHS = new Set([
+  '/markets',
   '/agent',
   '/for-fun',
   '/meeting',

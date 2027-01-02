@@ -11,6 +11,7 @@ import 'screens/article_detail_screen.dart';
 import 'screens/auth_callback_screen.dart';
 import 'screens/for_fun_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/markets_screen.dart';
 import 'screens/meeting_screen.dart';
 import 'screens/memory_screen.dart';
 import 'screens/more_screen.dart';
@@ -129,6 +130,9 @@ class _RootRouter extends StatelessWidget {
       case AppRouteType.home:
         page = const HomeScreen();
         showBottomSearch = true;
+        break;
+      case AppRouteType.markets:
+        page = const MarketsScreen();
         break;
       case AppRouteType.more:
         page = const MoreScreen();

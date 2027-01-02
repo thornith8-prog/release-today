@@ -1118,3 +1118,204 @@ class BotRepository {
     return BotLeaveData.fromJson(ok);
   }
 }
+
+class MarketsRepository {
+  MarketsRepository._();
+
+  static Future<List<GoldPriceItem>> goldLatest({
+    GoldMarketScope? market,
+    String? sourceName,
+    String? purity,
+  }) async {
+    final query = <String, Object?>{};
+    if (market != null && market != GoldMarketScope.all) {
+      query['market'] = market.key;
+    }
+    if (sourceName != null && sourceName.trim().isNotEmpty) {
+      query['source_name'] = sourceName.trim();
+    }
+    if (purity != null && purity.trim().isNotEmpty) {
+      query['purity'] = purity.trim();
+    }
+    final res = await ApiClient.get(
+      '${Env.goldPath}/latest',
+      query: query.isEmpty ? null : query,
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseGoldPriceList(res);
+  }
+
+  static Future<List<GoldPriceItem>> goldHistory({
+    GoldMarketScope? market,
+    String? sourceName,
+    String? purity,
+    String? unit,
+    int hours = 72,
+    int limit = 200,
+  }) async {
+    final query = <String, Object?>{
+      'hours': hours,
+      'limit': limit,
+    };
+    if (market != null && market != GoldMarketScope.all) {
+      query['market'] = market.key;
+    }
+    if (sourceName != null && sourceName.trim().isNotEmpty) {
+      query['source_name'] = sourceName.trim();
+    }
+    if (purity != null && purity.trim().isNotEmpty) {
+      query['purity'] = purity.trim();
+    }
+    if (unit != null && unit.trim().isNotEmpty) {
+      query['unit'] = unit.trim();
+    }
+    final res = await ApiClient.get(
+      '${Env.goldPath}/history',
+      query: query,
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseGoldPriceList(res);
+  }
+
+  static Future<List<MarketNewsArticle>> goldNews({
+    int hours = 72,
+    int limit = 20,
+  }) async {
+    final res = await ApiClient.get(
+      '${Env.goldPath}/news',
+      query: {'hours': hours, 'limit': limit},
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseMarketNewsList(res, MarketKind.gold);
+  }
+
+  static Future<List<CryptoPriceItem>> cryptoLatest({
+    String? sourceName,
+    String? symbol,
+  }) async {
+    final query = <String, Object?>{};
+    if (sourceName != null && sourceName.trim().isNotEmpty) {
+      query['source_name'] = sourceName.trim();
+    }
+    if (symbol != null && symbol.trim().isNotEmpty) {
+      query['symbol'] = symbol.trim().toUpperCase();
+    }
+    final res = await ApiClient.get(
+      '${Env.cryptoPath}/latest',
+      query: query.isEmpty ? null : query,
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseCryptoPriceList(res);
+  }
+
+  static Future<List<CryptoPriceItem>> cryptoHistory({
+    String? sourceName,
+    String? symbol,
+    int hours = 72,
+    int limit = 200,
+  }) async {
+    final query = <String, Object?>{
+      'hours': hours,
+      'limit': limit,
+    };
+    if (sourceName != null && sourceName.trim().isNotEmpty) {
+      query['source_name'] = sourceName.trim();
+    }
+    if (symbol != null && symbol.trim().isNotEmpty) {
+      query['symbol'] = symbol.trim().toUpperCase();
+    }
+    final res = await ApiClient.get(
+      '${Env.cryptoPath}/history',
+      query: query,
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseCryptoPriceList(res);
+  }
+
+  static Future<List<MarketNewsArticle>> cryptoNews({
+    MarketNewsLang lang = MarketNewsLang.all,
+    int hours = 72,
+    int limit = 20,
+  }) async {
+    final res = await ApiClient.get(
+      '${Env.cryptoPath}/news',
+      query: {'lang': lang.key, 'hours': hours, 'limit': limit},
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseMarketNewsList(res, MarketKind.crypto);
+  }
+
+  static Future<List<ExchangeRateItem>> exchangeRatesLatest({
+    String? sourceName,
+    String? baseCurrency,
+    String? targetCurrency,
+  }) async {
+    final query = <String, Object?>{};
+    if (sourceName != null && sourceName.trim().isNotEmpty) {
+      query['source_name'] = sourceName.trim();
+    }
+    if (baseCurrency != null && baseCurrency.trim().isNotEmpty) {
+      query['base_currency'] = baseCurrency.trim().toUpperCase();
+    }
+    if (targetCurrency != null && targetCurrency.trim().isNotEmpty) {
+      query['target_currency'] = targetCurrency.trim().toUpperCase();
+    }
+    final res = await ApiClient.get(
+      '${Env.exchangeRatesPath}/latest',
+      query: query.isEmpty ? null : query,
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseExchangeRateList(res);
+  }
+
+  static Future<List<ExchangeRateItem>> exchangeRatesHistory({
+    String? sourceName,
+    String? baseCurrency,
+    String? targetCurrency,
+    int hours = 72,
+    int limit = 200,
+  }) async {
+    final query = <String, Object?>{
+      'hours': hours,
+      'limit': limit,
+    };
+    if (sourceName != null && sourceName.trim().isNotEmpty) {
+      query['source_name'] = sourceName.trim();
+    }
+    if (baseCurrency != null && baseCurrency.trim().isNotEmpty) {
+      query['base_currency'] = baseCurrency.trim().toUpperCase();
+    }
+    if (targetCurrency != null && targetCurrency.trim().isNotEmpty) {
+      query['target_currency'] = targetCurrency.trim().toUpperCase();
+    }
+    final res = await ApiClient.get(
+      '${Env.exchangeRatesPath}/history',
+      query: query,
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseExchangeRateList(res);
+  }
+
+  static Future<List<MarketNewsArticle>> exchangeRatesNews({
+    MarketNewsLang lang = MarketNewsLang.all,
+    int hours = 72,
+    int limit = 20,
+  }) async {
+    final res = await ApiClient.get(
+      '${Env.exchangeRatesPath}/news',
+      query: {'lang': lang.key, 'hours': hours, 'limit': limit},
+      includeAuth: false,
+      deduplicate: true,
+    );
+    return parseMarketNewsList(res, MarketKind.fx);
+  }
+}
+

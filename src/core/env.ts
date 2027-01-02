@@ -104,6 +104,12 @@ export const Env = {
   memoryPath: cleanEnv(import.meta.env.VITE_NEWS_API_MEMORY_PATH, '/memory'),
   articlesPath: cleanEnv(import.meta.env.VITE_NEWS_API_ARTICLES_PATH, '/articles'),
   userPromptsPath: cleanEnv(import.meta.env.VITE_NEWS_API_USER_PROMPTS_PATH, '/user-prompts'),
+  goldPath: cleanEnv(import.meta.env.VITE_NEWS_API_GOLD_PATH, '/gold'),
+  cryptoPath: cleanEnv(import.meta.env.VITE_NEWS_API_CRYPTO_PATH, '/crypto'),
+  exchangeRatesPath: cleanEnv(
+    import.meta.env.VITE_NEWS_API_EXCHANGE_RATES_PATH,
+    '/exchange-rates',
+  ),
 
   telegramBotUrl: normalizeTelegramBotUrl(import.meta.env.VITE_TELEGRAM_BOT_URL),
   botStatusPath: normalizeBotPath(import.meta.env.VITE_TELEGRAM_BOT_STATUS_PATH, 'status'),

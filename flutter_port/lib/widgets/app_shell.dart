@@ -18,6 +18,7 @@ import 'sidebar.dart';
 import 'top_bar.dart';
 
 const Set<AppRouteType> _hiddenBottomSearchRoutes = {
+  AppRouteType.markets,
   AppRouteType.agent,
   AppRouteType.forFun,
   AppRouteType.meeting,

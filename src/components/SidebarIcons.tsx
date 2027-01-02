@@ -69,6 +69,27 @@ export function HomeFeedIcon({ active, className }: SidebarIconProps) {
   );
 }
 
+/** Editorial market chart — Gold, Crypto & Exchange Rates */
+export function MarketsPulseIcon({ active, className }: SidebarIconProps) {
+  return (
+    <svg {...baseProps(className)}>
+      <rect
+        x="3.5"
+        y="4.5"
+        width="17"
+        height="15"
+        rx="3.5"
+        fill="currentColor"
+        fillOpacity={fillOpacity(active)}
+        stroke="none"
+      />
+      <path d="M4.5 18.5h15" />
+      <path d="M6.5 14.5l3.5-4 3 2.5 4.5-6" />
+      <circle cx="17.5" cy="7" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** Sweeping editorial orbital node — AI Research Agent */
 export function AgentOrbitIcon({ active, className }: SidebarIconProps) {
   return (

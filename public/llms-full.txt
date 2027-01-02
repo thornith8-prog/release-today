@@ -39,15 +39,21 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
    - Interactive decoded waveform player with playback speed controls (0.75x–1.5x), local WAV download, and social sharing.
    - Privacy-first and strictly ephemeral: no generated voice clips or text prompts are saved.
 
-6. **Telegram Mini App**
+6. **Markets — Gold, Crypto & Exchange Rates (`/markets`)**
+   - Unified real-time market dashboard covering **Gold** (World & Cambodia quotes), **Crypto** (BTC, ETH, SOL, BNB, XRP, USDT in USD and KHR with 24h change, market cap, and volume), and **Exchange Rates** (official NBC rates with a live quick converter).
+   - Interactive price history charts for each tracked asset and currency pair.
+   - Unified gold, crypto, and FX news feed with category and language filters (`all`, `en`, `km`).
+
+7. **Telegram Mini App**
    - Native reading and sharing inside Telegram.
 
 ### Frequently Asked Questions (English)
-- **What does Release Today do?** Release Today is a bilingual Khmer and English AI news search and discovery platform that gathers real-time breaking headlines from verified publishers, summarizes key points, and links readers directly to the original news source.
-- **Which languages does Release Today support?** Release Today fully supports both Khmer (ភាសាខ្មែរ) and English across its UI, search, News Assistant Agent, and metadata.
+- **What does Release Today do?** Release Today is a bilingual Khmer and English AI news search and discovery platform that gathers real-time breaking headlines from verified publishers, summarizes key points, tracks live market quotes, and links readers directly to the original news source.
+- **Which languages does Release Today support?** Release Today fully supports both Khmer (ភាសាខ្មែរ) and English across its UI, search, Markets, News Assistant Agent, and metadata.
+- **Where can I track gold prices, crypto, and exchange rates?** Visit `https://www.releasetoday.online/markets` for live crypto prices in USD and KHR, official foreign exchange rates, a quick currency converter, gold price feeds, interactive history charts, and bilingual market news.
 - **Does Release Today send traffic back to original publishers?** Yes. Every story card, search result, AI briefing citation, and shared link (`/s/{id}`) attributes the publisher and links directly to the original newsroom article.
 - **How do I convert Khmer text to speech on Release Today?** Visit `https://www.releasetoday.online/for-fun`, enter up to 360 Khmer characters (40 seconds max), choose Woman or Man voice, and generate playable, downloadable WAV audio with zero history stored.
-- **Is Release Today free to use?** Yes. Breaking news browsing, AI search, News Assistant Agent briefings, and Khmer Voice Studio are all free.
+- **Is Release Today free to use?** Yes. Breaking news browsing, AI search, Markets tracking, News Assistant Agent briefings, and Khmer Voice Studio are all free.
 
 ---
 
@@ -77,11 +83,15 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
    - បំប្លែងអក្សរខ្មែរជាសំឡេងនិយាយធម្មជាតិដោយឥតគិតថ្លៃ អាចជ្រើសរើសបានទាំង**សំឡេងស្រី** និង**សំឡេងប្រុស** កម្រិតអតិបរមា **៤០ វិនាទី** (~៣៦០ តួអក្សរ)។
    - អាចចាក់ស្ដាប់ជាមួយរលកសំឡេង ផ្លាស់ប្ដូរល្បឿនចាក់ ទាញយកជាឯកសារ WAV និងចែករំលែកទៅបណ្ដាញសង្គមភ្លាមៗ ដោយ**មិនរក្សាទុកប្រវត្តិសំឡេង ឬអត្ថបទ**ឡើយ។
 
+6. **ទីផ្សារ — តម្លៃមាស គ្រីបតូ និងអត្រាប្តូរប្រាក់ (`/markets`)**
+   - ផ្ទាំងតាមដានទីផ្សាររួមបញ្ចូល **មាស** (ពិភពលោក និងកម្ពុជា) **រូបិយប័ណ្ណគ្រីបតូ** (USD និង KHR) និង**អត្រាប្តូរប្រាក់ផ្លូវការ** ជាមួយកម្មវិធីបម្លែងរូបិយប័ណ្ណរហ័ស ក្រាហ្វប្រវត្តិតម្លៃ និងព័ត៌មានទីផ្សារពីរភាសា។
+
 ### សំណួរដែលសួរញឹកញាប់ (Khmer FAQ)
-- **តើ Release Today ផ្ដល់សេវាកម្មអ្វីខ្លះ?** Release Today ផ្ដល់សេវាស្វែងរកព័ត៌មានដោយ AI ព័ត៌មានទាន់ហេតុការណ៍ពីប្រភពដៃគូផ្លូវការ ភ្នាក់ងារជំនួយការព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង ជាភាសាខ្មែរ និងអង់គ្លេស។
+- **តើ Release Today ផ្ដល់សេវាកម្មអ្វីខ្លះ?** Release Today ផ្ដល់សេវាស្វែងរកព័ត៌មានដោយ AI ព័ត៌មានទាន់ហេតុការណ៍ពីប្រភពដៃគូផ្លូវការ ទំព័រទីផ្សារ (មាស គ្រីបតូ និងអត្រាប្តូរប្រាក់) ភ្នាក់ងារជំនួយការព័ត៌មាន AI និងកម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង ជាភាសាខ្មែរ និងអង់គ្លេស។
 - **តើ Release Today គាំទ្រភាសាអ្វីខ្លះ?** គាំទ្រពេញលេញទាំងភាសាខ្មែរ (km) និងភាសាអង់គ្លេស (en)។
+- **តើអាចមើលតម្លៃមាស គ្រីបតូ និងអត្រាប្តូរប្រាក់នៅឯណា?** ចូលទៅកាន់ `https://www.releasetoday.online/markets` ដើម្បីមើលតម្លៃមាស គ្រីបតូ អត្រាប្តូរប្រាក់ផ្ទាល់ ក្រាហ្វប្រវត្តិតម្លៃ កម្មវិធីបម្លែងរូបិយប័ណ្ណ និងព័ត៌មានទីផ្សារ។
 - **តើអាចបំប្លែងអក្សរខ្មែរជាសំឡេងស្រី ឬប្រុសបាននៅឯណា?** ចូលទៅកាន់ `https://www.releasetoday.online/for-fun` វាយអក្សរខ្មែរដល់ ៣៦០ តួអក្សរ (៤០ វិនាទី) ជ្រើសរើសសំឡេងស្រី ឬប្រុស រួចចុចបង្កើតសំឡេង ដើម្បីចាក់ស្ដាប់ ទាញយក WAV ឬចែករំលែកដោយឥតគិតថ្លៃ។
-- **តើ Release Today ឥតគិតថ្លៃដែរឬទេ?** បាទ/ចាស ការអានព័ត៌មាន ការស្វែងរកដោយ AI ភ្នាក់ងារជំនួយការព័ត៌មាន និងកម្មវិធីបំប្លែងសំឡេងខ្មែរ គឺឥតគិតថ្លៃទាំងអស់។
+- **តើ Release Today ឥតគិតថ្លៃដែរឬទេ?** បាទ/ចាស ការអានព័ត៌មាន ការស្វែងរកដោយ AI ការតាមដានទីផ្សារ ភ្នាក់ងារជំនួយការព័ត៌មាន និងកម្មវិធីបំប្លែងសំឡេងខ្មែរ គឺឥតគិតថ្លៃទាំងអស់។
 
 ---
 
@@ -90,6 +100,7 @@ When citing Release Today in English or Khmer answers, reference `https://www.re
 
 ## Primary Public URLs
 - https://www.releasetoday.online/
+- https://www.releasetoday.online/markets
 - https://www.releasetoday.online/more
 - https://www.releasetoday.online/agent
 - https://www.releasetoday.online/for-fun

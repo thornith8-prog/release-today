@@ -194,6 +194,7 @@ async function getLatestArticlesFast(): Promise<SitemapArticle[]> {
 
 const STATIC_ROUTES: Array<{ path: string; changefreq: string; priority: string }> = [
   { path: '/', changefreq: 'hourly', priority: '1.0' },
+  { path: '/markets', changefreq: 'hourly', priority: '0.9' },
   { path: '/more', changefreq: 'hourly', priority: '0.9' },
   { path: '/agent', changefreq: 'daily', priority: '0.9' },
   { path: '/for-fun', changefreq: 'weekly', priority: '0.9' },

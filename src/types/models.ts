@@ -1098,4 +1098,179 @@ export function parseBotLeave(raw: unknown): BotLeaveData {
   };
 }
 
+export type MarketKind = 'gold' | 'crypto' | 'exchange-rates';
+export type GoldMarketScope = 'world' | 'cambodia';
+export type MarketNewsLang = 'all' | 'km' | 'en';
+
+export interface GoldPriceItem {
+  id: number;
+  sourceName: string;
+  market: string;
+  purity: string;
+  unit: string;
+  currency: string;
+  buyPrice: number | null;
+  sellPrice: number | null;
+  spotPrice: number | null;
+  pricePerGramUsd: number | null;
+  quotedAt?: string;
+  scrapedAt: string;
+}
+
+export interface CryptoPriceItem {
+  id: number;
+  sourceName: string;
+  symbol: string;
+  name: string;
+  priceUsd: number | null;
+  priceKhr: number | null;
+  change24hPct: number | null;
+  marketCapUsd: number | null;
+  volume24hUsd: number | null;
+  quotedAt?: string;
+  scrapedAt: string;
+}
+
+export interface ExchangeRateItem {
+  id: number;
+  sourceName: string;
+  baseCurrency: string;
+  targetCurrency: string;
+  buyRate: number | null;
+  sellRate: number | null;
+  midRate: number | null;
+  quotedAt?: string;
+  scrapedAt: string;
+}
+
+export interface MarketNewsArticle extends ArticleData {
+  marketKind: MarketKind;
+  slug?: string;
+  language?: string;
+  scrapedAt?: string;
+}
+
+function toNullableDecimal(val: unknown): number | null {
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? val : null;
+  }
+  if (typeof val === 'string') {
+    const cleaned = val.trim().replace(/,/g, '');
+    if (!cleaned) return null;
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function extractMarketArray(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw;
+  const top = asRecord(raw);
+  if (!top) return [];
+  if (Array.isArray(top.data)) return top.data;
+  const dataRec = asRecord(top.data);
+  if (dataRec && Array.isArray(dataRec.items)) return dataRec.items;
+  return [];
+}
+
+export function parseGoldPriceList(raw: unknown): GoldPriceItem[] {
+  const out: GoldPriceItem[] = [];
+  for (const entry of extractMarketArray(raw)) {
+    const json = asRecord(entry);
+    if (!json) continue;
+    out.push({
+      id: toInt(json.id) ?? out.length + 1,
+      sourceName: toStr(json.source_name ?? json.sourceName) ?? '',
+      market: toStr(json.market) ?? 'world',
+      purity: toStr(json.purity) ?? '',
+      unit: toStr(json.unit) ?? '',
+      currency: toStr(json.currency) ?? 'USD',
+      buyPrice: toNullableDecimal(json.buy_price ?? json.buyPrice),
+      sellPrice: toNullableDecimal(json.sell_price ?? json.sellPrice),
+      spotPrice: toNullableDecimal(json.spot_price ?? json.spotPrice),
+      pricePerGramUsd: toNullableDecimal(json.price_per_gram_usd ?? json.pricePerGramUsd),
+      quotedAt: toStr(json.quoted_at ?? json.quotedAt),
+      scrapedAt: toStr(json.scraped_at ?? json.scrapedAt) ?? '',
+    });
+  }
+  return out;
+}
+
+export function parseCryptoPriceList(raw: unknown): CryptoPriceItem[] {
+  const out: CryptoPriceItem[] = [];
+  for (const entry of extractMarketArray(raw)) {
+    const json = asRecord(entry);
+    if (!json) continue;
+    const symbol = (toStr(json.symbol) ?? '').toUpperCase();
+    if (!symbol) continue;
+    out.push({
+      id: toInt(json.id) ?? out.length + 1,
+      sourceName: toStr(json.source_name ?? json.sourceName) ?? '',
+      symbol,
+      name: toStr(json.name) ?? symbol,
+      priceUsd: toNullableDecimal(json.price_usd ?? json.priceUsd),
+      priceKhr: toNullableDecimal(json.price_khr ?? json.priceKhr),
+      change24hPct: toNullableDecimal(json.change_24h_pct ?? json.change24hPct),
+      marketCapUsd: toNullableDecimal(json.market_cap_usd ?? json.marketCapUsd),
+      volume24hUsd: toNullableDecimal(json.volume_24h_usd ?? json.volume24hUsd),
+      quotedAt: toStr(json.quoted_at ?? json.quotedAt),
+      scrapedAt: toStr(json.scraped_at ?? json.scrapedAt) ?? '',
+    });
+  }
+  return out;
+}
+
+export function parseExchangeRateList(raw: unknown): ExchangeRateItem[] {
+  const out: ExchangeRateItem[] = [];
+  for (const entry of extractMarketArray(raw)) {
+    const json = asRecord(entry);
+    if (!json) continue;
+    const base = (toStr(json.base_currency ?? json.baseCurrency) ?? '').toUpperCase();
+    const target = (toStr(json.target_currency ?? json.targetCurrency) ?? '').toUpperCase();
+    if (!base || !target) continue;
+    out.push({
+      id: toInt(json.id) ?? out.length + 1,
+      sourceName: toStr(json.source_name ?? json.sourceName) ?? '',
+      baseCurrency: base,
+      targetCurrency: target,
+      buyRate: toNullableDecimal(json.buy_rate ?? json.buyRate),
+      sellRate: toNullableDecimal(json.sell_rate ?? json.sellRate),
+      midRate: toNullableDecimal(json.mid_rate ?? json.midRate),
+      quotedAt: toStr(json.quoted_at ?? json.quotedAt),
+      scrapedAt: toStr(json.scraped_at ?? json.scrapedAt) ?? '',
+    });
+  }
+  return out;
+}
+
+export function parseMarketNewsList(
+  raw: unknown,
+  marketKind: MarketKind,
+): MarketNewsArticle[] {
+  const out: MarketNewsArticle[] = [];
+  for (const entry of extractMarketArray(raw)) {
+    const json = asRecord(entry);
+    if (!json) continue;
+    const title = toStr(json.title) ?? '';
+    const url = toSafeHttpUrl(toStr(json.url)) ?? undefined;
+    if (!title && !url) continue;
+    out.push({
+      marketKind,
+      id: toInt(json.id),
+      source: toStr(json.source),
+      url,
+      title,
+      slug: toStr(json.slug),
+      summary: toStr(json.summary),
+      imageUrl: toSafeHttpUrl(toStr(json.image_url ?? json.imageUrl)) ?? '',
+      logoUrl: toSafeHttpUrl(toStr(json.logo_url ?? json.logoUrl)) ?? undefined,
+      category: toStr(json.category),
+      language: toStr(json.language),
+      publishedAt: toStr(json.published_at ?? json.publishedAt),
+      scrapedAt: toStr(json.scraped_at ?? json.scrapedAt),
+    });
+  }
+  return out;
+}
+
 

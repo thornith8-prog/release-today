@@ -324,6 +324,24 @@ class Env {
     '/user-prompts',
   );
 
+  static final String goldPath = _clean(
+    const String.fromEnvironment('NEWS_API_GOLD_PATH', defaultValue: ''),
+    '/gold',
+  );
+
+  static final String cryptoPath = _clean(
+    const String.fromEnvironment('NEWS_API_CRYPTO_PATH', defaultValue: ''),
+    '/crypto',
+  );
+
+  static final String exchangeRatesPath = _clean(
+    const String.fromEnvironment(
+      'NEWS_API_EXCHANGE_RATES_PATH',
+      defaultValue: '',
+    ),
+    '/exchange-rates',
+  );
+
   static final String telegramUrl = _clean(
     const String.fromEnvironment('CONTACT_TELEGRAM_URL', defaultValue: ''),
     'https://t.me/releasetodays',

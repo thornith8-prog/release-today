@@ -11,6 +11,7 @@ import {
   ContactDispatchIcon,
   ForFunVoiceIcon,
   HomeFeedIcon,
+  MarketsPulseIcon,
   MeetingWaveIcon,
   NewChatIcon,
   PrivacyShieldIcon,
@@ -158,6 +159,7 @@ export const AppSidebar = memo(function AppSidebar({
     ) : null;
 
   const isHome = currentPath === '/';
+  const isMarkets = currentPath === '/markets';
   const isAgent = currentPath === '/agent';
   const isForFun = currentPath === '/for-fun';
   const isMeeting = currentPath === '/meeting';
@@ -280,6 +282,24 @@ export const AppSidebar = memo(function AppSidebar({
           <HomeFeedIcon active={isHome} className={iconTone(isHome)} />
           {!collapsed && (
             <span className="truncate whitespace-nowrap text-[14px]">{t('home')}</span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          data-testid="sidebar-markets-btn"
+          title={collapsed ? t('markets') : undefined}
+          aria-label={t('markets')}
+          onClick={(e) => {
+            spawnSidebarRipple(e);
+            go('/markets');
+          }}
+          className={navItemClass(isMarkets, true)}
+        >
+          {activeIndicator(isMarkets)}
+          <MarketsPulseIcon active={isMarkets} className={iconTone(isMarkets)} />
+          {!collapsed && (
+            <span className="truncate whitespace-nowrap text-[14px]">{t('markets')}</span>
           )}
         </button>
 

@@ -423,6 +423,113 @@ export function SeoManager() {
         pageType: 'WebPage',
         breadcrumbName: isKm ? 'ការចងចាំ' : 'Memory',
       };
+    } else if (pathname === '/markets') {
+      const marketsUrl = `${origin}/markets`;
+      const marketsImage = `${origin}/assets/aistudio/Gemini_Generated_Image_9cedc9d94c0e4166_aa687ae6.jpeg`;
+      meta = {
+        title: isKm
+          ? 'ទីផ្សារ៖ មាស គ្រីបតូ និងអត្រាប្តូរប្រាក់ | Release Today'
+          : 'Markets – Gold, Crypto & Exchange Rates | Release Today',
+        description: isKm
+          ? 'តាមដានតម្លៃមាស គ្រីបតូ អត្រាប្តូរប្រាក់ USD/KHR ក្រាហ្វប្រវត្តិ កម្មវិធីបម្លែងរូបិយប័ណ្ណ និងព័ត៌មានទីផ្សារថ្មីៗលើ Release Today។'
+          : 'Track live gold prices, cryptocurrency quotes, NBC exchange rates, history charts, an FX converter, and market news on Release Today.',
+        keywords: isKm
+          ? 'តម្លៃមាស, តម្លៃមាសថ្ងៃនេះ, តម្លៃគ្រីបតូ, Bitcoin, អត្រាប្តូរប្រាក់, អត្រាប្តូរប្រាក់ NBC, USD ទៅ KHR, ទីផ្សារកម្ពុជា, ព័ត៌មានសេដ្ឋកិច្ច, Release Today'
+          : 'gold prices, live gold price Cambodia, crypto prices, bitcoin price USD KHR, exchange rates, NBC exchange rates, USD to KHR converter, market news, Release Today',
+        imageAlt: isKm
+          ? 'Release Today Markets – តម្លៃមាស រូបិយប័ណ្ណគ្រីបតូ និងអត្រាប្តូរប្រាក់ផ្ទាល់'
+          : 'Release Today Markets – Live Gold Prices, Crypto Quotes, and Exchange Rates',
+        robots: fullIndexRobots,
+        ogType: 'website',
+        canonicalPath: '/markets',
+        pageType: 'WebPage',
+        breadcrumbName: isKm ? 'ទីផ្សារ' : 'Markets',
+        extraGraph: [
+          {
+            '@type': 'WebApplication',
+            '@id': `${marketsUrl}#app`,
+            name: isKm
+              ? 'ទីផ្សារ និងអត្រាប្តូរប្រាក់ – Release Today'
+              : 'Release Today Markets',
+            alternateName: [
+              'Markets & Exchange Rates',
+              'Gold, Crypto & FX Tracker',
+              'ទីផ្សារ និងអត្រាប្តូរប្រាក់',
+            ],
+            url: marketsUrl,
+            description: isKm
+              ? 'ផ្ទាំងតាមដានតម្លៃមាស រូបិយប័ណ្ណគ្រីបតូ អត្រាប្តូរប្រាក់ផ្លូវការ ក្រាហ្វប្រវត្តិតម្លៃ កម្មវិធីបម្លែងរូបិយប័ណ្ណ និងព័ត៌មានសេដ្ឋកិច្ចថ្មីៗ។'
+              : 'Unified market dashboard tracking live gold quotes, cryptocurrency prices in USD and KHR, official foreign exchange rates, interactive price history charts, a live FX converter, and bilingual market news.',
+            applicationCategory: 'FinanceApplication',
+            operatingSystem: 'All',
+            inLanguage: ['en', 'km'],
+            isAccessibleForFree: true,
+            image: marketsImage,
+            publisher: { '@id': `${origin}/#organization` },
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+              availability: 'https://schema.org/InStock',
+            },
+            featureList: isKm
+              ? [
+                  'តម្លៃគ្រីបតូផ្ទាល់ (BTC, ETH, SOL, BNB, XRP, USDT) ជា USD និង KHR',
+                  'អត្រាប្តូរប្រាក់ផ្លូវការ និងកម្មវិធីបម្លែងរូបិយប័ណ្ណរហ័ស',
+                  'តម្លៃមាសពិភពលោក និងកម្ពុជា ជាមួយក្រាហ្វប្រវត្តិតម្លៃ',
+                  'ព័ត៌មានមាស គ្រីបតូ និងអត្រាប្តូរប្រាក់ជាភាសាខ្មែរ និងអង់គ្លេស',
+                ]
+              : [
+                  'Live cryptocurrency quotes (BTC, ETH, SOL, BNB, XRP, USDT) in USD and KHR',
+                  'Official foreign exchange rates and live currency quick converter',
+                  'World and Cambodia gold price tracking with interactive history charts',
+                  'Unified bilingual Khmer and English gold, crypto, and FX news feed',
+                ],
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': `${marketsUrl}#faq`,
+            inLanguage: language,
+            mainEntity: isKm
+              ? [
+                  {
+                    '@type': 'Question',
+                    name: 'តើទំព័រទីផ្សាររបស់ Release Today បង្ហាញទិន្នន័យអ្វីខ្លះ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'ទំព័រទីផ្សារ (/markets) បង្ហាញតម្លៃមាសពិភពលោក និងកម្ពុជា តម្លៃរូបិយប័ណ្ណគ្រីបតូជា USD និង KHR អត្រាប្តូរប្រាក់ផ្លូវការ ក្រាហ្វប្រវត្តិតម្លៃ កម្មវិធីបម្លែងរូបិយប័ណ្ណ និងព័ត៌មានទីផ្សារថ្មីៗ។',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'តើអាចបម្លែងរូបិយប័ណ្ណតាមអត្រាផ្ទាល់នៅលើ Release Today បានដែរឬទេ?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'បាន។ នៅលើផ្ទាំង Exchange Rates នៃទំព័រទីផ្សារ អ្នកអាចប្រើកម្មវិធីបម្លែងរហ័សដោយផ្អែកលើអត្រាប្តូរប្រាក់ផ្ទាល់ពីប្រភពផ្លូវការ។',
+                    },
+                  },
+                ]
+              : [
+                  {
+                    '@type': 'Question',
+                    name: 'What market data does Release Today track on /markets?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Release Today Markets tracks live cryptocurrency prices in USD and KHR, official foreign exchange rates, world and Cambodia gold quotes, interactive price history charts, and related Khmer and English market news.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Does Release Today include a live currency converter?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Yes. The Exchange Rates tab on /markets provides an instant converter powered directly by live upstream exchange rate pairs without hardcoded mock rates.',
+                    },
+                  },
+                ],
+          },
+        ],
+      };
     } else if (pathname === '/settings') {
       meta = {
         title: isKm ? 'ការកំណត់ | Release Today' : 'Setting | Release Today',

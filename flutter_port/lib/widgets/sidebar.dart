@@ -263,6 +263,17 @@ class _AppSidebarState extends State<AppSidebar> {
                       ),
                       const SizedBox(height: 4),
                       _RailIconButton(
+                        iconWidget: MarketsPulseIcon(
+                          size: 20,
+                          active: route.type == AppRouteType.markets,
+                          color: route.type == AppRouteType.markets ? c.accent : c.muted,
+                        ),
+                        tooltip: state.t('markets'),
+                        isActive: route.type == AppRouteType.markets,
+                        onTap: () => state.openPage(AppRouteType.markets),
+                      ),
+                      const SizedBox(height: 4),
+                      _RailIconButton(
                         iconWidget: AgentOrbitIcon(
                           size: 20,
                           active: route.type == AppRouteType.agent,
@@ -314,6 +325,17 @@ class _AppSidebarState extends State<AppSidebar> {
                     ),
                     isActive: route.type == AppRouteType.home,
                     onTap: state.goHome,
+                  ),
+                  const SizedBox(height: 2),
+                  AnimatedSidebarTile(
+                    label: state.t('markets'),
+                    iconWidget: MarketsPulseIcon(
+                      size: 19,
+                      active: route.type == AppRouteType.markets,
+                      color: route.type == AppRouteType.markets ? c.accent : c.muted,
+                    ),
+                    isActive: route.type == AppRouteType.markets,
+                    onTap: () => state.openPage(AppRouteType.markets),
                   ),
                   const SizedBox(height: 2),
                   AnimatedSidebarTile(

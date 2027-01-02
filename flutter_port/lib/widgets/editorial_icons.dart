@@ -1008,3 +1008,48 @@ class TelegramBadgeIcon extends StatelessWidget {
     );
   }
 }
+
+/// Editorial duotone trend-line frame — Markets (Gold, Crypto & FX)
+class MarketsPulseIcon extends _EditorialIconBase {
+  const MarketsPulseIcon({super.key, super.size, super.color, super.active});
+
+  @override
+  CustomPainter buildPainter(Color resolvedColor, bool isActive) =>
+      _MarketsPulsePainter(color: resolvedColor, active: isActive);
+}
+
+class _MarketsPulsePainter extends _DuotonePainter {
+  const _MarketsPulsePainter({required super.color, required super.active});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24.0;
+    final st = strokePaint(s);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(3.5 * s, 4.5 * s, 17 * s, 15 * s),
+        Radius.circular(3.5 * s),
+      ),
+      fillPaint(baseFillOpacity),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(3.5 * s, 4.5 * s, 17 * s, 15 * s),
+        Radius.circular(3.5 * s),
+      ),
+      st,
+    );
+    final pulse = Path()
+      ..moveTo(6.8 * s, 14.2 * s)
+      ..lineTo(10.0 * s, 11.0 * s)
+      ..lineTo(12.8 * s, 13.4 * s)
+      ..lineTo(17.0 * s, 8.8 * s);
+    canvas.drawPath(pulse, st);
+    final arrow = Path()
+      ..moveTo(14.5 * s, 8.8 * s)
+      ..lineTo(17.0 * s, 8.8 * s)
+      ..lineTo(17.0 * s, 11.3 * s);
+    canvas.drawPath(arrow, st);
+  }
+}
+

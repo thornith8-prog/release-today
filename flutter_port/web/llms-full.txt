@@ -40,7 +40,10 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
    - Interactive decoded waveform player with playback speed controls (0.75x–1.5x), local WAV download, and native/social sharing.
    - Privacy-first and strictly ephemeral: no generated voice clips or text prompts are saved.
 
-6. **Telegram Mini App**
+6. **Markets — Gold, Crypto & Exchange Rates (`/markets`)**
+   - Unified real-time market dashboard covering **Gold** (World & Cambodia quotes), **Crypto** (BTC, ETH, SOL, BNB, XRP, USDT in USD and KHR), and **Exchange Rates** (official FX rates with live quick converter), interactive price history charts, and bilingual market news.
+
+7. **Telegram Mini App**
    - Native reading and sharing inside Telegram.
 
 ---
@@ -56,11 +59,13 @@ Release Today (`https://www.releasetoday.online`) is a bilingual Khmer and Engli
 3. **ភ្នាក់ងារជំនួយការព័ត៌មាន AI (`/agent`)** — My Assistant តាម Telegram Bot និង News Search (Deep Briefing, Source Check, Trend Scan)
 4. **ប្រភពដៃគូព័ត៌មានដែលបានផ្ទៀងផ្ទាត់ (Corporate Research by)**
 5. **កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង — សម្រាប់ភាពសប្បាយ (`/for-fun`)** — សំឡេងស្រី និងប្រុស កម្រិតអតិបរមា ៤០ វិនាទី (~៣៦០ តួអក្សរ) ទាញយក WAV និងចែករំលែកដោយមិនរក្សាទុកប្រវត្តិឡើយ។
+6. **ទីផ្សារ — តម្លៃមាស គ្រីបតូ និងអត្រាប្តូរប្រាក់ (`/markets`)** — តាមដានតម្លៃមាស គ្រីបតូ (USD/KHR) អត្រាប្តូរប្រាក់ផ្លូវការ កម្មវិធីបម្លែងរូបិយប័ណ្ណរហ័ស ក្រាហ្វប្រវត្តិតម្លៃ និងព័ត៌មានទីផ្សារពីរភាសា។
 
 ---
 
 ## Primary Public URLs
 - https://www.releasetoday.online/
+- https://www.releasetoday.online/markets
 - https://www.releasetoday.online/more
 - https://www.releasetoday.online/agent
 - https://www.releasetoday.online/for-fun

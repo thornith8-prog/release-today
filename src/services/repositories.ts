@@ -11,7 +11,13 @@ import {
   type BotStatusData,
   type ContactMessageCreatePayload,
   type ContactMessageResult,
+  type CryptoPriceItem,
   type CurrentUserPromptData,
+  type ExchangeRateItem,
+  type GoldMarketScope,
+  type GoldPriceItem,
+  type MarketNewsArticle,
+  type MarketNewsLang,
   type MemoryProfile,
   type MemorySettings,
   type MemoryStats,
@@ -36,7 +42,11 @@ import {
   parseBotLeave,
   parseBotStatus,
   parseContactMessageResponse,
+  parseCryptoPriceList,
   parseCurrentUserPrompt,
+  parseExchangeRateList,
+  parseGoldPriceList,
+  parseMarketNewsList,
   parseMemoryProfile,
   parseMemorySettings,
   parseMemoryStats,
@@ -1007,4 +1017,138 @@ export const BotRepository = {
   },
 };
 
+export const MarketsRepository = {
+  async goldLatest(params?: {
+    market?: GoldMarketScope;
+    sourceName?: string;
+    purity?: string;
+  }): Promise<GoldPriceItem[]> {
+    const res = await apiClient.get(`${Env.goldPath}/latest`, {
+      market: params?.market,
+      source_name: params?.sourceName,
+      purity: params?.purity,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load gold prices');
+    return parseGoldPriceList(json);
+  },
 
+  async goldHistory(params?: {
+    market?: GoldMarketScope;
+    sourceName?: string;
+    purity?: string;
+    unit?: string;
+    hours?: number;
+    limit?: number;
+  }): Promise<GoldPriceItem[]> {
+    const res = await apiClient.get(`${Env.goldPath}/history`, {
+      market: params?.market,
+      source_name: params?.sourceName,
+      purity: params?.purity,
+      unit: params?.unit,
+      hours: params?.hours ?? 24,
+      limit: params?.limit ?? 200,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load gold price history');
+    return parseGoldPriceList(json);
+  },
+
+  async goldNews(params?: {
+    hours?: number;
+    limit?: number;
+  }): Promise<MarketNewsArticle[]> {
+    const res = await apiClient.get(`${Env.goldPath}/news`, {
+      hours: params?.hours ?? 72,
+      limit: params?.limit ?? 20,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load gold news');
+    return parseMarketNewsList(json, 'gold');
+  },
+
+  async cryptoLatest(params?: {
+    sourceName?: string;
+    symbol?: string;
+  }): Promise<CryptoPriceItem[]> {
+    const res = await apiClient.get(`${Env.cryptoPath}/latest`, {
+      source_name: params?.sourceName,
+      symbol: params?.symbol,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load crypto prices');
+    return parseCryptoPriceList(json);
+  },
+
+  async cryptoHistory(params?: {
+    sourceName?: string;
+    symbol?: string;
+    hours?: number;
+    limit?: number;
+  }): Promise<CryptoPriceItem[]> {
+    const res = await apiClient.get(`${Env.cryptoPath}/history`, {
+      source_name: params?.sourceName,
+      symbol: params?.symbol,
+      hours: params?.hours ?? 24,
+      limit: params?.limit ?? 200,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load crypto price history');
+    return parseCryptoPriceList(json);
+  },
+
+  async cryptoNews(params?: {
+    lang?: MarketNewsLang;
+    hours?: number;
+    limit?: number;
+  }): Promise<MarketNewsArticle[]> {
+    const res = await apiClient.get(`${Env.cryptoPath}/news`, {
+      lang: params?.lang ?? 'all',
+      hours: params?.hours ?? 72,
+      limit: params?.limit ?? 20,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load crypto news');
+    return parseMarketNewsList(json, 'crypto');
+  },
+
+  async exchangeRatesLatest(params?: {
+    sourceName?: string;
+    baseCurrency?: string;
+    targetCurrency?: string;
+  }): Promise<ExchangeRateItem[]> {
+    const res = await apiClient.get(`${Env.exchangeRatesPath}/latest`, {
+      source_name: params?.sourceName,
+      base_currency: params?.baseCurrency,
+      target_currency: params?.targetCurrency,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load exchange rates');
+    return parseExchangeRateList(json);
+  },
+
+  async exchangeRatesHistory(params?: {
+    sourceName?: string;
+    baseCurrency?: string;
+    targetCurrency?: string;
+    hours?: number;
+    limit?: number;
+  }): Promise<ExchangeRateItem[]> {
+    const res = await apiClient.get(`${Env.exchangeRatesPath}/history`, {
+      source_name: params?.sourceName,
+      base_currency: params?.baseCurrency,
+      target_currency: params?.targetCurrency,
+      hours: params?.hours ?? 72,
+      limit: params?.limit ?? 200,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load exchange rate history');
+    return parseExchangeRateList(json);
+  },
+
+  async exchangeRatesNews(params?: {
+    lang?: MarketNewsLang;
+    hours?: number;
+    limit?: number;
+  }): Promise<MarketNewsArticle[]> {
+    const res = await apiClient.get(`${Env.exchangeRatesPath}/news`, {
+      lang: params?.lang ?? 'all',
+      hours: params?.hours ?? 72,
+      limit: params?.limit ?? 20,
+    });
+    const json = ensureEnvelopeOkJson(res, 'Failed to load exchange rate news');
+    return parseMarketNewsList(json, 'exchange-rates');
+  },
+};

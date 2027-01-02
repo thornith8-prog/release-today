@@ -8,6 +8,7 @@ Release Today aggregates real-time stories from verified media partners in Cambo
 ## Core Pages (ទំព័រសំខាន់ៗ)
 
 - [Home / ទំព័រដើម](https://www.releasetoday.online/): Real-time breaking news carousel, verified media partners, and bilingual conversational AI news search (ព័ត៌មានទាន់ហេតុការណ៍ និងស្វែងរកព័ត៌មានដោយ AI ជាភាសាខ្មែរ និងអង់គ្លេស).
+- [Markets / ទីផ្សារ](https://www.releasetoday.online/markets): Live gold prices, cryptocurrency quotes (USD/KHR), official foreign exchange rates, interactive history charts, quick FX converter, and market news (តម្លៃមាស គ្រីបតូ អត្រាប្តូរប្រាក់ ក្រាហ្វប្រវត្តិ និងព័ត៌មានទីផ្សារថ្មីៗ).
 - [More News / ព័ត៌មានបន្ថែម](https://www.releasetoday.online/more): Continuously updated feed of latest Cambodia and global news with direct publisher attribution (ព័ត៌មានថ្មីៗចុងក្រោយពីប្រភពដៃគូផ្លូវការ).
 - [News Assistant Agent / ភ្នាក់ងារជំនួយការព័ត៌មាន AI](https://www.releasetoday.online/agent): Multi-step AI news research workspace supporting Deep Briefing, Source Check, and Trend Scan modes (សង្ខេបស៊ីជម្រៅ ផ្ទៀងផ្ទាត់ប្រភព និងតាមដាននិន្នាការព័ត៌មាន).
 - [For Fun – Khmer Voice Studio / បំប្លែងអក្សរខ្មែរជាសំឡេង](https://www.releasetoday.online/for-fun): Free Khmer text-to-speech generator supporting Woman and Man voices up to 40 seconds, with interactive waveform playback, WAV download, social sharing, and zero saved history (បំប្លែងអក្សរខ្មែរជាសំឡេងស្រី ឬប្រុសដល់ ៤០ វិនាទី ទាញយក WAV និងចែករំលែកដោយមិនរក្សាទុកប្រវត្តិ).
@@ -19,10 +20,11 @@ Release Today aggregates real-time stories from verified media partners in Cambo
 ## Key Capabilities (សមត្ថភាពសំខាន់ៗ)
 
 - **Bilingual News Discovery (`km` & `en`) / ស្វែងរកព័ត៌មានពីរភាសា**: Full Khmer (ភាសាខ្មែរ) and English interface, headlines, conversational search, and AI briefings.
+- **Live Markets & Exchange Rates (`/markets`) / ទីផ្សារ និងអត្រាប្តូរប្រាក់**: Unified dashboard for gold quotes, crypto prices in USD/KHR, official FX rates, interactive price history charts, quick converter, and market news.
 - **News Assistant Agent / ភ្នាក់ងារជំនួយការព័ត៌មាន AI**: Deep Briefing, Source Check, and Trend Scan grounded in live verified publisher articles.
 - **Verified Publisher Attribution / ប្រភពដៃគូដែលបានផ្ទៀងផ្ទាត់**: Every summary cites the original newsroom and links directly via canonical share URLs (`/s/{article_id}`).
 - **Khmer Voice Studio (`/for-fun`) / កម្មវិធីបំប្លែងអក្សរខ្មែរជាសំឡេង**: Ephemeral Khmer text-to-speech with Woman and Man voices up to 40 seconds (~360 characters), WAV download, and zero history saved.
-- **Cross-Platform Access**: Web app (`https://www.releasetoday.online`) and Telegram Mini App (`https://t.me/releasetodays`).
+- **Cross-Platform Access**: Web app (`https://www.releasetoday.online`), Flutter mobile/desktop/web app, and Telegram Mini App (`https://t.me/releasetodays`).
 
 ## Machine-Readable Resources
 

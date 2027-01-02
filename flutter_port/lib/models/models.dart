@@ -1746,3 +1746,331 @@ class BotLeaveData {
     );
   }
 }
+
+// --- Markets (Gold, Crypto, Exchange Rates) ---
+
+enum MarketKind { gold, crypto, fx }
+
+extension MarketKindX on MarketKind {
+  String get key {
+    switch (this) {
+      case MarketKind.gold:
+        return 'gold';
+      case MarketKind.crypto:
+        return 'crypto';
+      case MarketKind.fx:
+        return 'fx';
+    }
+  }
+}
+
+enum GoldMarketScope { all, world, cambodia }
+
+extension GoldMarketScopeX on GoldMarketScope {
+  String get key {
+    switch (this) {
+      case GoldMarketScope.all:
+        return 'all';
+      case GoldMarketScope.world:
+        return 'world';
+      case GoldMarketScope.cambodia:
+        return 'cambodia';
+    }
+  }
+}
+
+enum MarketNewsLang { all, en, km }
+
+extension MarketNewsLangX on MarketNewsLang {
+  String get key {
+    switch (this) {
+      case MarketNewsLang.all:
+        return 'all';
+      case MarketNewsLang.en:
+        return 'en';
+      case MarketNewsLang.km:
+        return 'km';
+    }
+  }
+}
+
+double? toNullableDecimal(Object? val) {
+  if (val == null) return null;
+  if (val is num) return val.isFinite ? val.toDouble() : null;
+  if (val is String) {
+    final cleaned = val.trim().replaceAll(',', '');
+    if (cleaned.isEmpty) return null;
+    final parsed = double.tryParse(cleaned);
+    return (parsed != null && parsed.isFinite) ? parsed : null;
+  }
+  return null;
+}
+
+List<dynamic> extractMarketArray(Object? raw) {
+  if (raw is List) return raw;
+  final map = asMap(raw);
+  if (map == null) return const [];
+  final data = map['data'];
+  if (data is List) return data;
+  final nested = asMap(data);
+  if (nested != null) {
+    for (final k in const ['items', 'results', 'rows', 'data']) {
+      final candidate = nested[k];
+      if (candidate is List) return candidate;
+    }
+  }
+  for (final k in const ['items', 'results', 'rows']) {
+    final candidate = map[k];
+    if (candidate is List) return candidate;
+  }
+  return const [];
+}
+
+class GoldPriceItem {
+  const GoldPriceItem({
+    required this.id,
+    required this.sourceName,
+    required this.market,
+    this.itemName,
+    this.purity,
+    required this.currency,
+    required this.unit,
+    this.buyPrice,
+    this.sellPrice,
+    this.spotPrice,
+    this.priceUsdPerGram,
+    this.quotedAt,
+    required this.scrapedAt,
+  });
+
+  final int id;
+  final String sourceName;
+  final String market;
+  final String? itemName;
+  final String? purity;
+  final String currency;
+  final String unit;
+  final double? buyPrice;
+  final double? sellPrice;
+  final double? spotPrice;
+  final double? priceUsdPerGram;
+  final String? quotedAt;
+  final String scrapedAt;
+
+  double? get primaryPrice =>
+      spotPrice ?? sellPrice ?? buyPrice ?? priceUsdPerGram;
+
+  String get identityKey =>
+      '$market|${sourceName.toLowerCase()}|${(purity ?? '').toLowerCase()}|${unit.toLowerCase()}';
+}
+
+class CryptoPriceItem {
+  const CryptoPriceItem({
+    required this.id,
+    required this.sourceName,
+    required this.symbol,
+    this.name,
+    this.priceUsd,
+    this.priceKhr,
+    this.change24hPct,
+    this.marketCapUsd,
+    this.volume24hUsd,
+    this.quotedAt,
+    required this.scrapedAt,
+  });
+
+  final int id;
+  final String sourceName;
+  final String symbol;
+  final String? name;
+  final double? priceUsd;
+  final double? priceKhr;
+  final double? change24hPct;
+  final double? marketCapUsd;
+  final double? volume24hUsd;
+  final String? quotedAt;
+  final String scrapedAt;
+}
+
+class ExchangeRateItem {
+  const ExchangeRateItem({
+    required this.id,
+    required this.sourceName,
+    required this.baseCurrency,
+    required this.targetCurrency,
+    this.buyRate,
+    this.sellRate,
+    this.midRate,
+    this.quotedAt,
+    required this.scrapedAt,
+  });
+
+  final int id;
+  final String sourceName;
+  final String baseCurrency;
+  final String targetCurrency;
+  final double? buyRate;
+  final double? sellRate;
+  final double? midRate;
+  final String? quotedAt;
+  final String scrapedAt;
+
+  String get pairLabel => '$baseCurrency/$targetCurrency';
+
+  double? get primaryRate => midRate ?? sellRate ?? buyRate;
+}
+
+class MarketNewsArticle {
+  const MarketNewsArticle({
+    required this.marketKind,
+    this.id,
+    this.source,
+    this.url,
+    required this.title,
+    this.slug,
+    this.summary,
+    this.imageUrl = '',
+    this.logoUrl,
+    this.category,
+    this.language,
+    this.publishedAt,
+    this.scrapedAt,
+  });
+
+  final MarketKind marketKind;
+  final int? id;
+  final String? source;
+  final String? url;
+  final String title;
+  final String? slug;
+  final String? summary;
+  final String imageUrl;
+  final String? logoUrl;
+  final String? category;
+  final String? language;
+  final String? publishedAt;
+  final String? scrapedAt;
+}
+
+List<GoldPriceItem> parseGoldPriceList(Object? raw) {
+  final out = <GoldPriceItem>[];
+  for (final entry in extractMarketArray(raw)) {
+    final json = asMap(entry);
+    if (json == null) continue;
+    final id = toInt(json['id']) ?? out.length + 1;
+    out.add(
+      GoldPriceItem(
+        id: id,
+        sourceName: toStr(json['source_name'] ?? json['sourceName']) ?? '',
+        market: (toStr(json['market']) ?? 'world').toLowerCase(),
+        itemName: toStr(json['item_name'] ?? json['itemName']),
+        purity: toStr(json['purity']),
+        currency: (toStr(json['currency']) ?? 'USD').toUpperCase(),
+        unit: toStr(json['unit']) ?? '',
+        buyPrice: toNullableDecimal(json['buy_price'] ?? json['buyPrice']),
+        sellPrice: toNullableDecimal(json['sell_price'] ?? json['sellPrice']),
+        spotPrice: toNullableDecimal(json['spot_price'] ?? json['spotPrice']),
+        priceUsdPerGram: toNullableDecimal(
+          json['price_usd_per_gram'] ?? json['priceUsdPerGram'],
+        ),
+        quotedAt: toStr(json['quoted_at'] ?? json['quotedAt']),
+        scrapedAt: toStr(json['scraped_at'] ?? json['scrapedAt']) ?? '',
+      ),
+    );
+  }
+  return out;
+}
+
+List<CryptoPriceItem> parseCryptoPriceList(Object? raw) {
+  final out = <CryptoPriceItem>[];
+  for (final entry in extractMarketArray(raw)) {
+    final json = asMap(entry);
+    if (json == null) continue;
+    final symbol = (toStr(json['symbol']) ?? '').trim().toUpperCase();
+    if (symbol.isEmpty) continue;
+    out.add(
+      CryptoPriceItem(
+        id: toInt(json['id']) ?? out.length + 1,
+        sourceName: toStr(json['source_name'] ?? json['sourceName']) ?? '',
+        symbol: symbol,
+        name: toStr(json['name']),
+        priceUsd: toNullableDecimal(json['price_usd'] ?? json['priceUsd']),
+        priceKhr: toNullableDecimal(json['price_khr'] ?? json['priceKhr']),
+        change24hPct:
+            toNullableDecimal(json['change_24h_pct'] ?? json['change24hPct']),
+        marketCapUsd:
+            toNullableDecimal(json['market_cap_usd'] ?? json['marketCapUsd']),
+        volume24hUsd:
+            toNullableDecimal(json['volume_24h_usd'] ?? json['volume24hUsd']),
+        quotedAt: toStr(json['quoted_at'] ?? json['quotedAt']),
+        scrapedAt: toStr(json['scraped_at'] ?? json['scrapedAt']) ?? '',
+      ),
+    );
+  }
+  return out;
+}
+
+List<ExchangeRateItem> parseExchangeRateList(Object? raw) {
+  final out = <ExchangeRateItem>[];
+  for (final entry in extractMarketArray(raw)) {
+    final json = asMap(entry);
+    if (json == null) continue;
+    final base =
+        (toStr(json['base_currency'] ?? json['baseCurrency']) ?? '')
+            .trim()
+            .toUpperCase();
+    final target =
+        (toStr(json['target_currency'] ?? json['targetCurrency']) ?? '')
+            .trim()
+            .toUpperCase();
+    if (base.isEmpty || target.isEmpty) continue;
+    out.add(
+      ExchangeRateItem(
+        id: toInt(json['id']) ?? out.length + 1,
+        sourceName: toStr(json['source_name'] ?? json['sourceName']) ?? '',
+        baseCurrency: base,
+        targetCurrency: target,
+        buyRate: toNullableDecimal(json['buy_rate'] ?? json['buyRate']),
+        sellRate: toNullableDecimal(json['sell_rate'] ?? json['sellRate']),
+        midRate: toNullableDecimal(json['mid_rate'] ?? json['midRate']),
+        quotedAt: toStr(json['quoted_at'] ?? json['quotedAt']),
+        scrapedAt: toStr(json['scraped_at'] ?? json['scrapedAt']) ?? '',
+      ),
+    );
+  }
+  return out;
+}
+
+List<MarketNewsArticle> parseMarketNewsList(
+  Object? raw,
+  MarketKind marketKind,
+) {
+  final out = <MarketNewsArticle>[];
+  for (final entry in extractMarketArray(raw)) {
+    final json = asMap(entry);
+    if (json == null) continue;
+    final title = toStr(json['title']) ?? '';
+    final url = toSafeHttpUrl(toStr(json['url']));
+    if (title.isEmpty && url == null) continue;
+    out.add(
+      MarketNewsArticle(
+        marketKind: marketKind,
+        id: toInt(json['id']),
+        source: toStr(json['source']),
+        url: url,
+        title: title,
+        slug: toStr(json['slug']),
+        summary: toStr(json['summary']),
+        imageUrl: toSafeHttpUrl(toStr(json['image_url'] ?? json['imageUrl'])) ??
+            '',
+        logoUrl: toSafeHttpUrl(toStr(json['logo_url'] ?? json['logoUrl'])),
+        category: toStr(json['category']),
+        language: toStr(json['language']),
+        publishedAt: toStr(json['published_at'] ?? json['publishedAt']),
+        scrapedAt: toStr(json['scraped_at'] ?? json['scrapedAt']),
+      ),
+    );
+  }
+  return out;
+}
+

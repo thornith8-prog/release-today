@@ -319,6 +319,7 @@ function renderNavigationFooter(siteOrigin: string): string {
     '## Navigation & Machine-Readable Resources',
     '',
     `- [Home](${siteOrigin}/)`,
+    `- [Markets – Gold, Crypto & Exchange Rates](${siteOrigin}/markets)`,
     `- [More News](${siteOrigin}/more)`,
     `- [News Assistant Agent](${siteOrigin}/agent)`,
     `- [Khmer Voice Studio](${siteOrigin}/for-fun)`,
@@ -362,6 +363,7 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
       '## Core Capabilities',
       '',
       `- **Conversational AI News Search** ([${siteOrigin}/search](${siteOrigin}/search)): Search verified Khmer and English news stories with multi-turn follow-up questions.`,
+      `- **Markets & Exchange Rates** ([${siteOrigin}/markets](${siteOrigin}/markets)): Live gold prices, cryptocurrency quotes (USD/KHR), official foreign exchange rates, quick currency converter, and market news.`,
       `- **News Assistant Agent** ([${siteOrigin}/agent](${siteOrigin}/agent)): Deep Briefing, Source Check, and Trend Scan modes grounded in live publisher reporting.`,
       `- **Khmer Voice Studio** ([${siteOrigin}/for-fun](${siteOrigin}/for-fun)): Free, ephemeral Khmer text-to-speech supporting Woman and Man voices up to 40 seconds with WAV download.`,
       '',
@@ -422,6 +424,26 @@ async function renderRouteMarkdown(routePath: string, siteOrigin: string): Promi
       '- **Duration**: Up to 40 seconds (~360 Khmer characters) per generation.',
       '- **Playback & Export**: Interactive waveform player with speed control (0.75x–1.5x), local WAV download, and social sharing.',
       '- **Privacy-First**: Strictly ephemeral—no generated audio clips or text prompts are saved.',
+      '',
+      renderNavigationFooter(siteOrigin),
+      '',
+    ].join('\n');
+  }
+
+  if (routePath === '/markets') {
+    return [
+      '# Markets — Gold, Crypto & Exchange Rates | Release Today',
+      '',
+      `Canonical URL: ${siteOrigin}/markets`,
+      '',
+      'Unified live dashboard tracking gold prices, cryptocurrency quotes in USD and KHR, official foreign exchange rates, interactive price history charts, a quick FX converter, and bilingual market news.',
+      '',
+      '## Sections',
+      '',
+      '- **Overview**: Snapshot cards for gold, cryptocurrency, and foreign exchange markets plus latest market headlines.',
+      '- **Gold**: World and Cambodia gold quotes with historical chart view and gold news.',
+      '- **Crypto**: Sortable live cryptocurrency prices in USD and KHR with 24h change, market cap, volume, and interactive history chart.',
+      '- **Exchange Rates**: Official FX pairs, live currency quick converter (using live upstream rates only), and historical rate charts.',
       '',
       renderNavigationFooter(siteOrigin),
       '',

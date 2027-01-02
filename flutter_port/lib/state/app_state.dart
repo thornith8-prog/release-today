@@ -20,6 +20,7 @@ import '../utils/region_utils.dart';
 
 enum AppRouteType {
   home,
+  markets,
   more,
   results,
   articleDetail,
@@ -75,6 +76,8 @@ class AppRoute {
     switch (type) {
       case AppRouteType.home:
         return '/';
+      case AppRouteType.markets:
+        return '/markets';
       case AppRouteType.more:
         return '/more';
       case AppRouteType.results:
@@ -113,6 +116,8 @@ class AppRoute {
     switch (type) {
       case AppRouteType.home:
         return 'HomeScreen';
+      case AppRouteType.markets:
+        return 'MarketsScreen';
       case AppRouteType.more:
         return 'MoreScreen';
       case AppRouteType.results:
